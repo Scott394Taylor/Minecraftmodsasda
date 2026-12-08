@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A Provincial Decree (spec 10 section 5; docs/overhaul/design.md 7 and 7.1; Historical Basis 22.2)",
+  "type": "object",
+  "properties": {
+    "government": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "effects": {"$ref": "#/$defs/terms"},
+    "drawbacks": {"$ref": "#/$defs/terms"},
+    "upkeep": {
+      "type": "object",
+      "properties": {
+        "emeralds": {"type": "number", "minimum": 0},
+        "perPeople": {"type": "integer", "minimum": 0},
+        "influence": {"type": "number", "minimum": 0},
+        "influenceEvery": {"type": "integer", "minimum": 0}
+      },
+      "required": ["emeralds", "perPeople", "influence", "influenceEvery"],
+      "additionalProperties": false
+    },
+    "durationDays": {"type": "integer", "minimum": 0},
+    "gameCost": {"type": "boolean"},
+    "status": {"enum": ["confirmed", "corrected", "thesis"]},
+    "sources": {"type": "array", "items": {"type": "string", "pattern": "^([A-Z][0-9]+|[A-Z][a-z]+ S[0-9]+)$"}, "minItems": 1, "uniqueItems": true},
+    "target": {"enum": ["seat", "temple", "largest", "smallest"]}
+  },
+  "required": ["effects", "drawbacks", "upkeep", "durationDays", "gameCost"],
+  "additionalProperties": false,
+  "$defs": {
+    "terms": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(tax|order|output|growth|build|garrison|food_days|food_price|devotion|culture|allegiance|happiness|rebellion|walls_minor|legitimacy|legitimacy_unstable|dismiss_governor|output_wood|output_ore|defence|famine|famine_from_capital|price|levy|rent|pledge|plunder|migrate)(_target|_minority|_village|_conquered|_water)?$"
+      },
+      "additionalProperties": {"type": "number"},
+      "minProperties": 1
+    }
+  }
+}

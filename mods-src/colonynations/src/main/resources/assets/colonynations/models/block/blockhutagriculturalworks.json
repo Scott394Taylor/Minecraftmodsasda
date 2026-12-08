@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutfarmer",
+  "render_type": "minecraft:cutout"
+}

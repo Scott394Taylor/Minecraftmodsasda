@@ -77,6 +77,62 @@ public final class WallDay
     }
 
     /**
+     * Phase 5b part 2 (design 12.2, D-O105): the style the outpost's wall is built in: the pinned {@code r.wallStyle} while it
+     * is loaded, else the faction's (read only; {@link #pin} sets it).
+     */
+    public static WallStyleDef style(final Content content, final Nation n, final OutpostRecord r)
+    {
+        if (r != null && r.wallStyle != null)
+        {
+            final WallStyleDef d = content.wallStyles.get(r.wallStyle);
+            if (d != null)
+            {
+                return d;
+            }
+        }
+        return style(content, n);
+    }
+
+    /**
+     * Phase 5b part 2 (D-O105): pins {@code r.wallStyle}, so that a new owner or a change of government does not count the
+     * standing wall as damaged and rebuild it in another style. When a level is started on a wall with no piece standing
+     * ({@code wallTarget} above 0), the faction's style is pinned; while no piece stands and nothing is being raised, the pin
+     * is cleared. A standing wall without a pin was built before Phase 5b part 2 (the field is new, design 2.3) and pins its
+     * culture's style, the only lookup there was then. Returns the style to build with
+     * ({@link #style(Content, Nation, OutpostRecord)}).
+     */
+    public static WallStyleDef pin(final Content content, final Nation n, final OutpostRecord r)
+    {
+        if (r == null)
+        {
+            return style(content, n);
+        }
+        boolean standing = false;
+        if (r.wall != null)
+        {
+            for (final com.aexm.colonynations.outpost.wall.WallPlan.Cell c : r.wall.loop)
+            {
+                if (c.built > 0)
+                {
+                    standing = true;
+                    break;
+                }
+            }
+        }
+        final boolean known = r.wallStyle != null && content.wallStyles.containsKey(r.wallStyle);
+        if (!standing && r.wallTarget <= 0)
+        {
+            r.wallStyle = null;
+        }
+        else if (!known)
+        {
+            final WallStyleDef d = standing ? content.wallStyle(n == null ? null : n.culture, null) : style(content, n);
+            r.wallStyle = d == null ? null : d.id;
+        }
+        return style(content, n, r);
+    }
+
+    /**
      * The AI rule (D-O54): starts the next level when nothing is being built, the plan is ok, the level is below the
      * purpose's highest and funds cover reserve x fee. Returns true when a level was started (fee paid).
      */
@@ -125,7 +181,7 @@ public final class WallDay
         {
             stocks.add(parent.stock);
         }
-        final int built = WallBuild.simulateDay(r.wall, r.wallTarget, content.outpostRules(), style(content, n), stocks);
+        final int built = WallBuild.simulateDay(r.wall, r.wallTarget, content.outpostRules(), pin(content, n, r), stocks);
         if (built > 0)
         {
             for (final Map<String, Double> st : stocks)
@@ -136,8 +192,17 @@ public final class WallDay
         return built;
     }
 
-    /** Sets {@code r.wallLevel} and {@code r.defense} (design 7.8) and returns the rating. */
+    /** Sets {@code r.wallLevel} and {@code r.defense} (design 7.8) and returns the rating (no government form). */
     public static double rate(final Content content, final Settlement s, final OutpostRecord r)
+    {
+        return rate(content, s, r, null);
+    }
+
+    /**
+     * Same, with the owner's {@code government} (Phase 5b, design 12.1): its outpost form's garrison factor weighs the
+     * guards (game balance); null = no form.
+     */
+    public static double rate(final Content content, final Settlement s, final OutpostRecord r, final String government)
     {
         final WallPlan p = r.wall;
         final int level = WallBuild.level(p);
@@ -145,27 +210,41 @@ public final class WallDay
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
         // Phase 3 (design 8.2, 8.3): the garrison's supply morale once the supply rule ran, else the settlement's.
         final double morale = r.morale >= 0 ? r.morale : s.morale;
-        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), morale, readiness));
+        final double garrison = government == null ? 1.0 : content.outpostForm(government).bonus.garrison;
+        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), morale, readiness,
+            garrison));
         return r.defense;
     }
 
-    /** The rating last recorded for an outpost ({@code OutpostRecord.defense}); 0 for any other settlement. */
+    /**
+     * The rating last recorded for an outpost, or for a settlement chartered from one (design 9.4: its wall stays and
+     * keeps its term) ({@code OutpostRecord.defense}); 0 for any other settlement.
+     */
     public static double recorded(final WorldState state, final Settlement s)
     {
-        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        OutpostRecord r = Outposts.record(state, s);
+        if (r == null)
+        {
+            r = Outposts.chartered(state, s);
+        }
         return r == null ? 0 : r.defense;
     }
 
-    /** The whole day: decide, build, rate. Returns the rating to add to {@code Settlement.defense}; 0 for a non-outpost. */
+    /**
+     * The whole day: decide, build, rate. Returns the rating to add to {@code Settlement.defense}; 0 for a non-outpost. A
+     * settlement chartered from an outpost (design 9.4) only rates the wall it has: nothing more is raised or built.
+     */
     public static double day(final WorldState state, final Content content, final Nation n, final Settlement s, final long day)
     {
-        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        final OutpostRecord r = Outposts.record(state, s);
         if (r == null)
         {
-            return 0;
+            final OutpostRecord kept = Outposts.chartered(state, s);
+            return kept == null ? 0 : rate(content, s, kept, n == null ? null : n.government);
         }
+        pin(content, n, r);
         decide(state, content, n, r, day);
         build(state, content, n, s, r);
-        return rate(content, s, r);
+        return rate(content, s, r, n == null ? null : n.government);
     }
 }

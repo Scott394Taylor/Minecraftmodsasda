@@ -1,0 +1,64 @@
+{
+  "unlocks": [
+    {
+      "building": "garrison",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C156",
+        "basis-sultanate S3",
+        "basis-capitals C157"
+      ],
+      "name": "colonynations.core.garrison",
+      "note": "colonynations.core.garrison.sultanate.note"
+    },
+    {
+      "building": "grand_market",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C154"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.sultanate.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C149",
+        "basis-capitals C162",
+        "basis-sultanate S7"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.sultanate.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C158",
+        "basis-capitals C151"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.sultanate.note"
+    },
+    {
+      "building": "arsenal",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C155"
+      ],
+      "name": "colonynations.core.arsenal",
+      "note": "colonynations.core.arsenal.sultanate.note"
+    },
+    {
+      "building": "observatory",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C161",
+        "basis-capitals C158"
+      ],
+      "name": "colonynations.core.observatory",
+      "note": "colonynations.core.observatory.sultanate.note"
+    }
+  ]
+}

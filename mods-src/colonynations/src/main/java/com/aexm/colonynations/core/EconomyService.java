@@ -60,6 +60,8 @@ public final class EconomyService
         {
             countNow(svc);
         }
+        // Phase 4b part 1 (design 5.1, 20.11): emerald country read once, towns' richness sampled a slice a tick.
+        EmeraldCountryService.tick(svc);
     }
 
     /**
@@ -170,6 +172,104 @@ public final class EconomyService
             Component.translatable("colonynations.economy.category." + category)).withStyle(paid < want ? ChatFormatting.GOLD : ChatFormatting.GREEN);
     }
 
+    /** Phase 4a part 2 (design 6, 20.9): the Coin Mint's raw ore, the item tag {@code colonynations:mint_ore}. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> MINT_ORE = net.minecraft.tags.TagKey.create(
+        net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "mint_ore"));
+
+    /** Why the faction cannot mint, or null when it can (design 6: a player faction whose government strikes coin). */
+    public static String mintRefusal(final com.aexm.colonynations.data.Content content, final Nation self)
+    {
+        if (!EconomySettings.get().enabled() || !com.aexm.colonynations.economy.tax.Taxes.active)
+        {
+            return "off";
+        }
+        return self == null || self.isAi() || !com.aexm.colonynations.economy.mode.ExchangeModes.of(content, self).mint ? "no_mint" : null;
+    }
+
+    /** Today's mint cap of a faction: price rules, the {@code mint} institution and the Treasury and Mint (spec 08). */
+    public static double mintCap(final com.aexm.colonynations.data.Content content, final Nation self)
+    {
+        final com.aexm.colonynations.data.PriceRulesDef rules = com.aexm.colonynations.economy.market.PriceFormula.rules(content,
+            com.aexm.colonynations.economy.mode.ExchangeModes.of(content, self));
+        return com.aexm.colonynations.economy.tax.Taxes.mintCap(rules,
+            com.aexm.colonynations.government.Institutions.has(content, self, com.aexm.colonynations.economy.tax.Taxes.MINT),
+            com.aexm.colonynations.economy.tax.Taxes.capital(self, com.aexm.colonynations.economy.tax.Taxes.CAPITAL_MINT_CAP));
+    }
+
+    /**
+     * The player's Coin Mint (design 6, 20.9): raw ore from the player's inventory becomes emeralds, booked to the faction
+     * (MINTED) and delivered to its treasury as items at dawn (design 2.5), up to today's cap. Returns the status.
+     */
+    public static Component mint(final NationsService svc, final ServerPlayer player, final Nation self)
+    {
+        final WorldState state = svc.state();
+        final String why = mintRefusal(svc.content(), self);
+        if (player == null || why != null)
+        {
+            return Component.translatable("colonynations.economy.mint." + (why == null ? "no_mint" : why)).withStyle(ChatFormatting.RED);
+        }
+        final EconomyRecord rec = MoneyLedger.record(state);
+        final long day = state.day;
+        final double cap = mintCap(svc.content(), self);
+        final double left = com.aexm.colonynations.economy.mint.CoinMint.left(rec, self.id, cap, day);
+        if (left <= 0)
+        {
+            return Component.translatable("colonynations.economy.mint.full", fmt2(cap)).withStyle(ChatFormatting.GOLD);
+        }
+        final Map<String, Integer> carried = new java.util.LinkedHashMap<>();
+        final Map<String, net.minecraft.world.item.Item> byId = new java.util.HashMap<>();
+        final net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++)
+        {
+            final net.minecraft.world.item.ItemStack st = inv.getItem(i);
+            if (!st.isEmpty() && st.is(MINT_ORE))
+            {
+                final String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString();
+                carried.merge(id, st.getCount(), Integer::sum);
+                byId.put(id, st.getItem());
+            }
+        }
+        final com.aexm.colonynations.data.PriceRulesDef rules = com.aexm.colonynations.economy.market.PriceFormula.rules(svc.content(),
+            com.aexm.colonynations.economy.mode.ExchangeModes.of(svc.content(), self));
+        final List<com.aexm.colonynations.economy.mint.CoinMint.Lot> lots = com.aexm.colonynations.economy.mint.CoinMint.lots(rules,
+            com.aexm.colonynations.economy.barter.Valuation.current(), List.copyOf(carried.entrySet()));
+        if (lots.isEmpty())
+        {
+            return Component.translatable("colonynations.economy.mint.no_ore").withStyle(ChatFormatting.GRAY);
+        }
+        final com.aexm.colonynations.economy.mint.CoinMint.Plan plan = com.aexm.colonynations.economy.mint.CoinMint.plan(lots, left);
+        if (plan.items() <= 0 || plan.minted() <= 0)
+        {
+            // what is left of today's cap is worth less than one item: no ore is used up for nothing
+            return Component.translatable("colonynations.economy.mint.full", fmt2(cap)).withStyle(ChatFormatting.GOLD);
+        }
+        int used = 0;
+        double minted = 0;
+        for (int i = 0; i < lots.size(); i++)
+        {
+            final int n = plan.take()[i];
+            if (n > 0 && TradeService.take(player, byId.get(lots.get(i).item()), n))
+            {
+                used += n;
+                minted += n * lots.get(i).perItem();
+            }
+        }
+        minted = com.aexm.colonynations.util.MathUtil.round2(minted);
+        if (used <= 0 || minted <= 0 || MoneyLedger.credit(state, com.aexm.colonynations.economy.treasury.Account.faction(self.id), minted,
+            com.aexm.colonynations.economy.treasury.Category.MINTED, day, "coin mint") != MoneyLedger.Result.OK)
+        {
+            return Component.translatable("colonynations.economy.mint.no_ore").withStyle(ChatFormatting.GRAY);
+        }
+        com.aexm.colonynations.economy.mint.CoinMint.record(rec, self.id, minted, day);
+        svc.markDirty();
+        return Component.translatable("colonynations.economy.mint.done", fmt2(minted), String.valueOf(used)).withStyle(ChatFormatting.GREEN);
+    }
+
+    private static String fmt2(final double v)
+    {
+        return String.format(java.util.Locale.ROOT, "%.2f", v);
+    }
+
     /** Each tick, before anything moves money: the config's settings for the pure rules. */
     static void applySettings()
     {
@@ -186,12 +286,37 @@ public final class EconomyService
         {
             ColonyNations.LOGGER.info("Colony Nations economy: faction {} changes its exchange mode from day {}", f, state.day);
         }
+        // Phase 2b (design 9.1, 9.2): each town's prices, history and spikes.
+        for (final com.aexm.colonynations.economy.market.MarketDay.Spike sp
+            : com.aexm.colonynations.economy.market.MarketDay.dawn(state, svc.content(), state.day))
+        {
+            NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.PriceSpikeEvent(sp.settlement(), sp.resource(), sp.mean(), sp.price()));
+        }
+        // Phase 4b part 1 (design 5.2, 20.11): AI towns mine emeralds into their purses before taxes take their share.
+        EmeraldCountryService.applySettings();
+        com.aexm.colonynations.economy.geo.EmeraldCountry.dawn(state, svc.content(), state.day);
+        // Phase 4a part 1 (design 11.1, 11.2, 6): coin taxes, coin wages and the simulated Mint, at today's prices.
+        // Part 2 (design 20.9): player colonies' taxes, unless War 'N Taxes taxes them (D-E7).
+        com.aexm.colonynations.economy.tax.Taxes.playerTaxes = !warNTaxes();
+        com.aexm.colonynations.economy.tax.Taxes.dawn(state, svc.content(), state.day);
+        // Phase 4b part 5 (design 11.1, 12, 20.15): taxes in kind and labour into the capital's storehouse, the ration
+        // issue of rations and redistribution governments, and their towns' adequacy (after MarketDay's morale term).
+        com.aexm.colonynations.economy.tax.Storehouse.active = !NationsConfig.loaded() || NationsConfig.ECONOMY_STOREHOUSE.get();
+        com.aexm.colonynations.economy.tax.Storehouse.dawn(state, svc.content(), state.day);
+        // Phase 4b part 3 (design 5.3, 20.13): emerald-poor factions for today's AI choices, R_near measured again.
+        EmeraldCountryService.politicsDawn(svc);
         deliver(svc, state.day);
         for (final String f : r.writtenOff())
         {
             ColonyNations.LOGGER.info("Colony Nations economy: arrears of faction {} written off on day {}", f, state.day);
         }
         svc.markDirty();
+    }
+
+    /** Whether War 'N Taxes is installed (it taxes player colonies itself, design 19, D-E7). */
+    public static boolean warNTaxes()
+    {
+        return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(com.aexm.colonynations.war.WarAddons.WAR_N_TAXES);
     }
 
     /** Each tick, after the day's work: one TreasuryChangedEvent per faction whose funds moved, and new bankruptcies. */

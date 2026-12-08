@@ -203,7 +203,20 @@ public class WindowNations extends AbstractWindowTownHall
         {
             return;
         }
+        final String action = rows.get(index).action();
+        if (action.startsWith(com.aexm.colonynations.ledger.pages.TownHallLinks.PREFIX))
+        {
+            // Realm Ledger (spec 09 Phase 3c): open this page in the book, on the client.
+            final com.aexm.colonynations.ledger.book.LinkId link =
+                com.aexm.colonynations.ledger.book.LinkId.parse(action.substring(com.aexm.colonynations.ledger.pages.TownHallLinks.PREFIX.length()));
+            if (link != null)
+            {
+                close();
+                com.aexm.colonynations.ledger.client.LedgerClient.openAt(link);
+            }
+            return;
+        }
         setStatus(Component.translatable("colonynations.gui.loading"));
-        send(rows.get(index).action());
+        send(action);
     }
 }

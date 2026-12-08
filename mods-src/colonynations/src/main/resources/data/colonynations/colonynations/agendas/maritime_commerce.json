@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "maritime_commerce",
+  "likes": [
+    "treaty:trade_agreement",
+    "trade_partner"
+  ],
+  "dislikes": [
+    "embargo"
+  ]
+}

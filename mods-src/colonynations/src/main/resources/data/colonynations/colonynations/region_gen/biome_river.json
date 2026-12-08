@@ -1,0 +1,14 @@
+{
+  "type": "biome",
+  "priority": 20,
+  "tags": [
+    "c:is_river",
+    "minecraft:is_river"
+  ],
+  "habitability": 0.9,
+  "farmland": 0.7,
+  "timber": 0.2,
+  "stone": 0.2,
+  "ore": 0.0,
+  "fish": 1.0
+}

@@ -36,9 +36,21 @@ class SultanateTest
     private static final long DAY = 100;
     private static final AiDiplomacy.Settings AI = new AiDiplomacy.Settings(1.0, 3, false, 200, m -> false);
 
+    /**
+     * These worked examples are the government module's own (design section 24): the jizya comes into the treasury as
+     * before the Emerald Economy. With the economy on, each town's purse pays it instead (Phase 4b part 2,
+     * {@code TaxesTest#theJizyaAndTheMeticsTaxAreTownLines}).
+     */
+    @org.junit.jupiter.api.BeforeEach
+    void economyOff()
+    {
+        com.aexm.colonynations.economy.EconomySettings.set(new com.aexm.colonynations.economy.EconomySettings(false, 2000, 10, 60, 5, 5, true));
+    }
+
     @AfterEach
     void switchesBack()
     {
+        com.aexm.colonynations.economy.EconomySettings.reset();
         Sultanate.active = true;
         Sultanate.protectedShare = Sultanate.DEFAULT_PROTECTED_SHARE;
         Captives.active = true;

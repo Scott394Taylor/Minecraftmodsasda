@@ -53,6 +53,17 @@ neoForge {
             type = 'gameTestServer'
             sourceSet = sourceSets.gametest
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // Capitals Phase 7 (design 15.22): no capital pack is generated for other tests' colonies; CapitalGenGameTests asks itself
+            systemProperty 'colonynations.capitalgen.autoScan', 'false'
+            // Capitals design 15.25: other tests' AI capitals keep their template layouts; CapitalKitGameTests turns the kit on
+            systemProperty 'colonynations.aiCapitalKit', 'false'
+            // Overhaul design 1.1: no region cells for other tests' players and settlements; RegionGameTests asks for its own
+            systemProperty 'colonynations.overhaul.autoPlan', 'false'
+            // Spec 10 culture borders replace 03's model only in the dimension a test names (BorderService.testDimension).
+            systemProperty 'colonynations.overhaul.cultureBorders', 'false'
+            // Spec 10 Phase 5 (design 8.8): Reliability, grievances, friendship and denouncement stay off for the other modules'
+            // tests (their wars and deals keep 01's numbers); the overhaul's DiplomacyGameTests sets DiplomacyRules.settings itself.
+            systemProperty 'colonynations.overhaul.diplomacyRules', 'false'
             jvmArgument '-Xmx4G'
         }
     }

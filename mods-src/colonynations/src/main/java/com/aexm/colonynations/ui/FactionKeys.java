@@ -1,7 +1,6 @@
 package com.aexm.colonynations.ui;
 
 import com.aexm.colonynations.ColonyNations;
-import com.aexm.colonynations.network.RequestFactionListPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -12,7 +11,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -36,7 +34,26 @@ public final class FactionKeys
     public static final KeyMapping TERRITORY_MAP = new KeyMapping("key.colonynations.territory_map", KeyConflictContext.IN_GAME,
         InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
 
+    /**
+     * Realm Ledger chapter keys (spec 09 section 7 "Keybind registry", Phase 3c): one per chapter, unbound by default;
+     * a bound one opens the book at that chapter's cover. Ids {@code key.colonynations.ledger.<chapter>}.
+     */
+    public static final java.util.Map<com.aexm.colonynations.ledger.book.Chapter, KeyMapping> CHAPTERS = chapterKeys();
+
     private static boolean checked;
+
+    private static java.util.Map<com.aexm.colonynations.ledger.book.Chapter, KeyMapping> chapterKeys()
+    {
+        final java.util.Map<com.aexm.colonynations.ledger.book.Chapter, KeyMapping> out =
+            new java.util.EnumMap<>(com.aexm.colonynations.ledger.book.Chapter.class);
+        for (final com.aexm.colonynations.ledger.book.Chapter c : com.aexm.colonynations.ledger.book.Chapter.values())
+        {
+            // GLFW_KEY_UNKNOWN (-1) is "not bound" (vanilla's InputConstants.UNKNOWN is KEYSYM -1).
+            out.put(c, new KeyMapping("key.colonynations.ledger." + c.id(), KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+        }
+        return out;
+    }
 
     private FactionKeys()
     {
@@ -56,6 +73,7 @@ public final class FactionKeys
         event.register(PANEL);
         event.register(TERRITORY_LAYER);
         event.register(TERRITORY_MAP);
+        CHAPTERS.values().forEach(event::register);
     }
 
     private static void onClientTick(final ClientTickEvent.Post event)
@@ -73,8 +91,9 @@ public final class FactionKeys
         TerritoryClient.clientTick();
         while (PANEL.consumeClick())
         {
-            WindowFactions.requestOpen();
-            PacketDistributor.sendToServer(RequestFactionListPayload.INSTANCE);
+            // Realm Ledger (spec 09, D-L3): the key opens the book; the server answers with the Faction panel instead
+            // while the world has the Ledger off (D-L14).
+            com.aexm.colonynations.ledger.client.LedgerClient.keyPressed();
         }
         while (TERRITORY_LAYER.consumeClick())
         {
@@ -84,6 +103,13 @@ public final class FactionKeys
         while (TERRITORY_MAP.consumeClick())
         {
             mc.setScreen(new ScreenTerritoryMap());
+        }
+        for (final java.util.Map.Entry<com.aexm.colonynations.ledger.book.Chapter, KeyMapping> e : CHAPTERS.entrySet())
+        {
+            while (e.getValue().consumeClick())
+            {
+                com.aexm.colonynations.ledger.client.LedgerClient.openAt(com.aexm.colonynations.ledger.book.LinkId.cover(e.getKey()));
+            }
         }
     }
 

@@ -37,6 +37,12 @@ class MarketTest
     private Nation ai;
     private Settlement village;
 
+    @org.junit.jupiter.api.AfterEach
+    void resetEconomy()
+    {
+        com.aexm.colonynations.economy.EconomySettings.reset();
+    }
+
     @BeforeEach
     void setUp()
     {
@@ -106,10 +112,31 @@ class MarketTest
     }
 
     @Test
+    void anExchangeRaisesWhatTheSellerGetsOnly()
+    {
+        // Emerald Economy Phase 4a part 3 (docs/economy/design.md 20.10): the capital Exchange's trade bonus (spec 08).
+        final Market.Terms bonus = CORDIAL.withTrade(0.12);
+        assertEquals(0.12, bonus.trade(), 1e-9);
+        assertEquals(0, CORDIAL.trade(), 1e-9, "none by default");
+        assertEquals(0.22, Market.quoteSell(good("bread"), "bread", village, bonus, 1, 0).unitPrice(), 1e-9, "round2(0.2 x 1.12)");
+        assertEquals(14, Market.quoteSell(good("bread"), "bread", village, bonus, 4, 0).total(), "floor(0.22 x 64)");
+        assertEquals(12, Market.quoteSell(good("bread"), "bread", village, CORDIAL, 4, 0).total(), "floor(0.2 x 64) without it");
+        assertEquals(0.25, Market.quoteBuy(good("bread"), "bread", village, bonus, 1, 0).unitPrice(), 1e-9, "buying is unchanged");
+        assertEquals(0.25, Market.quoteSell(good("bread"), "bread", village, bonus.withFair(0.9), 1, 0).unitPrice(), 1e-9,
+            "with a fair: round2(0.2 x 1.1 x 1.12) = round2(0.2464)");
+        assertEquals(0.12, bonus.withFair(0.9).trade(), 1e-9, "the fair keeps the bonus");
+        assertEquals(0, CORDIAL.withTrade(Double.NaN).trade(), 1e-9, "NaN counts as no bonus");
+    }
+
+    @Test
     void tradingMovesStockPurseAndPrice()
     {
-        // Purse: cap 32 + 4 x 8 = 64, starts at 32, +3 a day (1 + 0.25 x 8).
+        // Emerald Economy Phase 4b part 2 (D-E34): by default a purse no longer refills by itself.
         assertEquals(32, Market.purse(village, 0), 1e-9);
+        assertEquals(32, Market.purse(village, 3), 1e-9, "no refill with economy.money.legacyPurseIncome off");
+        // The legacy refill (the pre-06 behaviour, still a config switch): cap 32 + 4 x 8 = 64, +3 a day (1 + 0.25 x 8).
+        com.aexm.colonynations.economy.EconomySettings.set(com.aexm.colonynations.economy.EconomySettings.DEFAULT.withPurseRefill(true));
+        village.purseDay = 0;
         assertEquals(41, Market.purse(village, 3), 1e-9);
         assertEquals(64, Market.purse(village, 100), 1e-9, "capped");
 

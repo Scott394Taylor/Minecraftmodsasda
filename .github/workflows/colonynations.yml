@@ -35,6 +35,22 @@ jobs:
         run: python -I tools/blueprints/gen_walls.py . --check
       - name: Check generated temple blueprints match the generator
         run: python3 -I tools/blueprints/gen_temples.py . --check
+      - name: Check generated Market blueprints match the generator
+        # Emerald Economy Phase 2b part 2 (docs/economy/design.md 13): the three markets_* packs.
+        run: python3 -I tools/blueprints/gen_markets.py . --check
+      - name: Faction leader skins match their generator
+        # Capitals design 15.27: tools/art/gen_leader_skins.py writes the 520 leader skins; --check fails on a stale,
+        # missing or extra file in assets/colonynations/textures/entity/citizen/default/leader.
+        run: python3 -I tools/art/gen_leader_skins.py . --check
+      - name: Realm Ledger item texture matches its generator
+        # Realm Ledger (spec 09) Phase 1: tools/art/realm_ledger.py draws the book item (original pixel art).
+        run: python3 -I tools/art/realm_ledger.py --check
+      - name: Realm Ledger one-line texts fit (estimate) and the pseudo-locale pack builds
+        # Realm Ledger (spec 09) Phase 6 part 2 (docs/ledger/design.md 23): fails when an English label or title of the
+        # book's own overflows its room (estimated glyph widths); pseudo-locale overflows are reported only.
+        run: |
+          python3 -I tools/l10n/ledger_text.py check
+          python3 -I tools/l10n/ledger_text.py pseudo "$RUNNER_TEMP/ledger-pseudo"
       - name: Capital generator self-tests, shared vectors, blueprint digests and the shipped capital packs
         # Capitals Phase 3 (docs/capitals/design.md section 8, 15.6): tools/capitalgen; --check generates every capital
         # blueprint, fails on a blueprint that fails V1 to V7 and on a stale vectors.json or digests.json. Phase 4 (15.7):

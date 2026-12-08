@@ -45,6 +45,7 @@ CAUSES = {
     "left": "its owner left the faction",
     "transferred": "capital status moved here",
     "admin": "set by an admin",
+    "liberated": "freed in the same war, the capital again",
 }
 
 BANDS = {"low": "low", "normal": "normal", "high": "high", "severe": "severe"}
@@ -83,6 +84,7 @@ LANG = {
     # News (design 4.4, 9.4): a political event, no depiction of violence (Rule 1)
     "colonynations.news.capital.lost": "%1$s lost its capital %2$s (%3$s). Its capital is now %4$s.",
     "colonynations.news.capital.lost_last": "%1$s lost its capital %2$s (%3$s) and holds no settlement any more.",
+    "colonynations.news.capital.returned": "%1$s freed %2$s in the war, and it is the capital again (instead of %3$s).",
     "colonynations.news.capital.selected": "%1$s made %2$s its capital.",
     "colonynations.news.capital.set": "%1$s's capital is now %2$s.",
     "colonynations.news.capital.shock": "Legitimacy %1$s, Stability %2$s (capital loss: %3$s).",
@@ -125,8 +127,8 @@ LANG = {
     "colonynations.capital.huts.upkeep": "Upkeep: %1$s emeralds a day, owed on the Treasury page.",
     "colonynations.capital.huts.upkeep_off": "Upkeep: %1$s emeralds a day, not charged while the Emerald Economy is off.",
     "colonynations.capital.huts.unpaid": "Upkeep has been owed since day %1$s, more than %2$s days: the capital huts give nothing until it is paid on the Treasury page.",
-    "colonynations.capital.huts.tax": "Treasury: tax collection +%1$s%%, used once the Emerald Economy collects taxes.",
-    "colonynations.capital.huts.trade": "Exchange: trade income +%1$s%% and price drift %2$s%% smaller, used once the Emerald Economy sets market prices.",
+    "colonynations.capital.huts.tax": "Treasury: tax collection +%1$s%% on your colonies' taxes (Emerald Economy).",
+    "colonynations.capital.huts.trade": "Exchange: your sales to other factions' markets pay +%1$s%%, and your towns' prices drift %2$s%% less from their value (Emerald Economy).",
     "colonynations.capital.huts.storehouse": "Storehouse administration: storehouse adequacy +%1$s, used once the Emerald Economy runs storehouses.",
     "colonynations.capital.huts.treasury_racks": "Your faction's emeralds are the ones in the Treasury's %1$s racks.",
     "colonynations.capital.huts.treasury_empty": "The Treasury has no rack registered, so your faction's treasury counts no emeralds. Its builder registers the racks as it builds.",
@@ -142,11 +144,27 @@ LANG = {
     "colonynations.capital.festival.no_host": "The Feast Hall has no host yet; hire one first.",
     "colonynations.capital.festival.unpaid": "The capital huts' upkeep is unpaid, so the Feast Hall holds no festival. Pay it on the Treasury page.",
     "colonynations.capital.festival.no_food": "A festival needs %1$s food in the capital's warehouses; they hold %2$s.",
-    "colonynations.command.capital.preview_unknown": "No capital blueprint for hut %1$s, form %2$s, theme %3$s. Huts: %4$s. Themes: %5$s.",
+    "colonynations.command.capital.preview_unknown": "No capital blueprint for building %1$s, form %2$s, theme %3$s. Buildings: %4$s. Themes: %5$s.",
     "colonynations.command.capital.preview_busy": "Another preview is still loading; try again in a moment.",
     "colonynations.command.capital.preview_loading": "Loading %1$s from %2$s...",
     "colonynations.command.capital.preview_missing": "The blueprint %2$s could not be read from %1$s.",
     "colonynations.command.capital.preview_pasted": "Pasting %1$s from %2$s at %3$s (%4$s blocks).",
+    # Phase 7 part 2 (design 15.22): capital packs generated at runtime
+    "colonynations.command.capital.gen_queued": "Generating the capital pack \"%1$s\" from style pack %2$s on a background thread; the log says when it is done (/colonynations capital gen shows it).",
+    "colonynations.command.capital.gen_refused.empty": "Name a style pack, in quotes if it has spaces.",
+    "colonynations.command.capital.gen_refused.shipped": "%1$s has a shipped capital theme, so nothing is generated for it.",
+    "colonynations.command.capital.gen_refused.ours": "%1$s is a Colony Nations pack, not a style pack.",
+    "colonynations.command.capital.gen_refused.off": "Runtime capital packs are turned off (capitals.gen.runtime in the server config).",
+    "colonynations.command.capital.gen_unknown": "No structure pack named %1$s is installed.",
+    "colonynations.command.capital.gen_head": "Capital packs: %1$s generated this session; background thread %2$s s in all; longest server tick %3$s ms. Capitals' style packs that get one: %4$s.",
+    "colonynations.command.capital.gen_none": "No capital pack was asked for in this session.",
+    "colonynations.command.capital.gen_row": "%1$s: %2$s, %3$s blueprints, %4$s fallbacks, %5$s s %6$s",
+    "colonynations.command.capital.gen_state.queued": "waiting",
+    "colonynations.command.capital.gen_state.running": "being generated",
+    "colonynations.command.capital.gen_state.generated": "generated",
+    "colonynations.command.capital.gen_state.reused": "up to date",
+    "colonynations.command.capital.gen_state.skipped": "not generated",
+    "colonynations.command.capital.gen_state.failed": "failed",
 }
 
 # Phase 4 (design 6.1): the huts' generic names and jobs. MineColonies builds these keys from the registry names:
@@ -255,3 +273,6 @@ def write(data, lang, write_json):
     for bid, text in BANDS.items():
         lang[f"colonynations.capital.band.{bid}"] = text
     lang.update(LANG)
+    # Phase 5 part 1 (design 7, 10.1): the core buildings and the unlocks per government
+    import capitals_core
+    capitals_core.write(data, lang, write_json)

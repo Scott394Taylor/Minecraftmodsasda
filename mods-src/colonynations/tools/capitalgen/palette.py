@@ -222,6 +222,13 @@ def extract(source, folder):
     files = pack_files(source, folder)
     if not files:
         raise SystemExit(f"no blueprints for {folder} in {source}")
+    return extract_files(pack_name(source, folder), folder, files)
+
+
+def extract_files(pack, folder, files):
+    """The palette of a pack from its (relative path, bytes) files, sorted by path (capital/gen/GenPalette.extract does
+    the same in Java; gen_capitals.py writes a shared test vector)."""
+    files = sorted(files)
     total = Counter()
     digest = hashlib.sha256()
     huts = 0
@@ -251,7 +258,7 @@ def extract(source, folder):
                 entry["textureData"] = json.loads(tex)
             cands.append(entry)
         roles[role] = {"blocks": size, "candidates": cands}
-    return {"pack": pack_name(source, folder), "folder": folder, "huts": huts, "digest": digest.hexdigest(), "roles": roles}
+    return {"pack": pack, "folder": folder, "huts": huts, "digest": digest.hexdigest(), "roles": roles}
 
 
 def all_files(source):

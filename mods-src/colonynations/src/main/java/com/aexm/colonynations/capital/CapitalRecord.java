@@ -43,6 +43,75 @@ public final class CapitalRecord
     public double luxuryCarry;
     /** Which luxury trade good the next unit is made of (an index into the sorted list, taking turns). Additive. */
     public int luxuryNext;
+    /**
+     * Phase 5 (design 7): the core buildings this faction built, wherever they stand now (a building stays where it is
+     * when the capital moves or the settlement changes hands, design 4.5 and 7.7). Additive.
+     */
+    public List<Core> core = new ArrayList<>();
+    /** Day each core slot (index = slot) may be filled again after a demolition (design 7.5); missing = free. Additive. */
+    public List<Long> slotFree = new ArrayList<>();
+    /** The last council review day on which an AI faction looked at its core buildings (design 7.4), -1 = never. */
+    public long coreReview = -1;
+    /** The last day core upkeep was charged and the buildings' strength set. */
+    public long coreDay = -1;
+    /** The last day an AI faction could not pay its core upkeep in full (its buildings work at s = 0 that day). */
+    public long coreUnpaidDay = -1;
+    /**
+     * Q-C6 (Scott, 2026-12-08; design 4.2, D-C81): the capital an enemy's occupation took from this faction, and the war's
+     * id, while that war runs; it becomes the capital again when freed in that war. Null = none. Additive.
+     */
+    public String takenCapital;
+    public String takenWar;
+    /**
+     * Design 15.26 (Scott, 2026-12-08): an AI faction's leader as a citizen of its capital. The settlement whose colony the
+     * citizen lives in, the citizen's UUID, and the name it had before it took the leader's name (given back when the
+     * capital moves away). Null = none chosen yet. Additive.
+     */
+    public String leaderSettlement;
+    public String leaderCitizen;
+    public String leaderBornName;
+
+    /** One core building (design 7.1, 7.3). */
+    public static final class Core
+    {
+        /** {@link #pos} of a building with no real hut. */
+        public static final long NO_POS = Long.MIN_VALUE;
+
+        public String type;
+        /** Settlement it stands in (the capital when it was built). */
+        public String settlement;
+        public int slot;
+        public int level;
+        /** Workers at work (a player's real hut, Phase 5 part 2); an AI capital's are counted full. */
+        public int workers;
+        /** The resource it produces, for a building with choices (design 7.3 rows 7-9); null = the first choice. */
+        public String choice;
+        public long builtDay;
+        /** Today's strength k = L x s (0 when unpaid, idle or disabled), set at dawn. */
+        public double k;
+        /** Today's use: {@code slot} (in its builder's capital), {@code held} (by a captor that unlocks it), {@code idle}, {@code disabled}. */
+        public String use = "";
+        /** The faction that uses it today (its builder, a captor, or nobody). */
+        public String usedBy;
+        /**
+         * A player's real hut ({@code BlockPos#asLong}) in the settlement's colony, Phase 5 part 2; {@link #NO_POS} for an
+         * AI faction's simulated building. Removing that hut frees the slot (design 7.5).
+         */
+        public long pos = NO_POS;
+
+        public Core()
+        {
+        }
+
+        public Core(final String type, final String settlement, final int slot, final int level, final long builtDay)
+        {
+            this.type = type;
+            this.settlement = settlement;
+            this.slot = slot;
+            this.level = level;
+            this.builtDay = builtDay;
+        }
+    }
 
     /** One line of the record's history. {@code by} is the captor's faction id, or empty. */
     public static final class Entry
@@ -102,6 +171,27 @@ public final class CapitalRecord
         }
         luxuryNext = Math.max(0, luxuryNext);
         discountLeft = Math.max(0, discountLeft);
+        if (core == null)
+        {
+            core = new ArrayList<>();
+        }
+        core.removeIf(c -> c == null || c.type == null || c.settlement == null);
+        for (final Core c : core)
+        {
+            c.level = Math.max(1, Math.min(5, c.level));
+            c.workers = Math.max(0, c.workers);
+            c.slot = Math.max(0, c.slot);
+            c.k = Double.isFinite(c.k) ? Math.max(0, c.k) : 0;
+            if (c.use == null)
+            {
+                c.use = "";
+            }
+        }
+        if (slotFree == null)
+        {
+            slotFree = new ArrayList<>();
+        }
+        slotFree.replaceAll(v -> v == null ? -1L : v);
         if (history == null)
         {
             history = new ArrayList<>();

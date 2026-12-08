@@ -1,0 +1,79 @@
+{
+  "unlocks": [
+    {
+      "building": "craft_quarter",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C188",
+        "basis-capitals C189"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.shogunate.note"
+    },
+    {
+      "building": "agricultural_works",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C187"
+      ],
+      "name": "colonynations.core.agricultural_works",
+      "note": "colonynations.core.agricultural_works.shogunate.note"
+    },
+    {
+      "building": "garrison",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C164",
+        "basis-capitals C193",
+        "basis-capitals C194",
+        "basis-capitals C195"
+      ],
+      "name": "colonynations.core.garrison",
+      "note": "colonynations.core.garrison.shogunate.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C179",
+        "basis-capitals C180",
+        "basis-capitals C181",
+        "basis-capitals C182",
+        "basis-capitals C172"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.shogunate.note"
+    },
+    {
+      "building": "monastery_school",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C183",
+        "basis-capitals C184",
+        "basis-capitals C179"
+      ],
+      "name": "colonynations.core.monastery_school",
+      "note": "colonynations.core.monastery_school.shogunate.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C173",
+        "basis-capitals C174"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.shogunate.note"
+    },
+    {
+      "building": "observatory",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C185",
+        "basis-capitals C186"
+      ],
+      "name": "colonynations.core.observatory",
+      "note": "colonynations.core.observatory.shogunate.note"
+    }
+  ]
+}

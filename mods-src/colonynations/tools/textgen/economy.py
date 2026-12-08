@@ -16,12 +16,15 @@ LANG = {
     "colonynations.command.economy.none": "nothing",
     "colonynations.command.economy.yes": "yes",
     "colonynations.command.economy.no": "no",
+    "colonynations.command.economy.citizens": "Citizen trade: %1$s citizens with a purse; %2$s batches since start; last %3$s us, worst batch %4$s us, worst tick %5$s us (budget 2000 us)",
     "colonynations.command.economy.supply": "Money supply on day %1$s: %2$s emeralds = baseline %3$s + created %4$s - destroyed %5$s + not yet booked %6$s (unexplained: %7$s)",
     "colonynations.command.economy.by": "Created: %1$s. Destroyed: %2$s",
     "colonynations.command.economy.log": "Last %1$s of %2$s transfers:",
     "colonynations.command.economy.row": "day %1$s: %2$s from %3$s to %4$s (%5$s) %6$s",
     "colonynations.command.economy.given": "%1$s emeralds to %2$s (admin): %3$s",
     "colonynations.command.economy.taken": "%1$s emeralds from %2$s (admin): %3$s",
+    # Phase 4b part 4 (design 20.14): under each neighbour of /colonynations territory adjacency
+    "colonynations.command.economy.emerald_border": "  emerald country: %1$s of the %2$s chunk sides on this border (share %3$s); border pressure %4$s",
     # Phase 1b: the Treasury page of the Government bookmark (design 2.5 and 14)
     "colonynations.economy.title": "Treasury",
     "colonynations.economy.menu": "Treasury: %1$s emeralds, owes %2$s",
@@ -44,6 +47,19 @@ LANG = {
     "colonynations.economy.payout_sent": "%1$s emeralds owed to your faction are on their way to %2$s.",
     "colonynations.economy.creditor.world": "upkeep",
     "colonynations.economy.mode_line": "Exchange: %1$s (%2$s%% of the capital's trade in emeralds)",
+    # Phase 4a part 2 (design 6, 11.1, 20.9): taxes on player colonies and the Coin Mint
+    "colonynations.economy.tax_line": "Taxes: %1$s%% of your citizens' wages each dawn (tax policy x%2$s, Treasury +%3$s%%), paid into your treasury",
+    "colonynations.economy.tax_war_n_taxes": "Taxes on your colonies are collected by War 'N Taxes, not by Colony Nations.",
+    "colonynations.economy.mint_line": "Coin Mint: %1$s of %2$s emeralds struck today. One raw iron gives %3$s, one raw copper %4$s.",
+    "colonynations.economy.mint_button": "Mint",
+    "colonynations.economy.mint.no_mint": "Your government strikes no coin.",
+    "colonynations.economy.mint.off": "The Emerald Economy or its taxes are switched off.",
+    "colonynations.economy.mint.full": "The Coin Mint has struck all it can today (%1$s emeralds). It strikes again tomorrow.",
+    "colonynations.economy.mint.no_ore": "Carry raw ore (raw iron or raw copper) to mint it.",
+    # Phase 4a part 3 (design 7.3, 20.10; D-E3): in-person trade at an AI town's market
+    "colonynations.trade.refusal.state_only": "Their people may not trade with foreigners. Trade with their state from your Town Hall's Nations page instead.",
+    "colonynations.trade.refusal.sell_friendly": "They buy from you in person only when they are Friendly or better. You can still buy here.",
+    "colonynations.economy.mint.done": "Minted %1$s emeralds from %2$s raw ore. They reach your treasury with the next delivery at dawn.",
     "colonynations.panel.tab.economy": "Economy",
     "colonynations.trade.barter_refused": "Your faction and theirs do not barter goods for goods.",
     "colonynations.trade.barter_gone": "That swap is no longer on offer.",
@@ -54,6 +70,32 @@ LANG = {
     "colonynations.gui.market_barter_line": "Get %1$s %2$s for %3$s %4$s",
     "colonynations.gui.barter": "Swap",
     "colonynations.trade.plunder_sent": "The cargo your forces took (%1$s) is on its way to %2$s.",
+    # Phase 2b part 2 (design 13): the Market hut and the Merchant. Keys as for the temple: BuildingEntry
+    # "com.<ns>.building.<path>" (+ ".desc"), JobEntry "com.<ns>.job.<path>" (MineColonies tag v1.21.1-1.1.1420).
+    "block.colonynations.blockhutmarket": "Market",
+    "com.colonynations.building.cn_market": "Market",
+    "com.colonynations.building.cn_market.desc": "The town's market: stalls where citizens will buy and swap goods, run by a Merchant (Colony Nations Markets packs).",
+    "com.colonynations.job.merchant": "Merchant",
+    # The Markets page of the Government bookmark (design 9, 13; D-E21).
+    "colonynations.market.title": "Markets",
+    "colonynations.market.menu": "Markets and prices (%1$s towns)",
+    "colonynations.market.open": "Your Markets trade.",
+    "colonynations.market.closed.off": "Markets are closed: the Emerald Economy is switched off.",
+    "colonynations.market.closed.institution": "Markets are closed: your government runs no internal market.",
+    "colonynations.market.closed.mode": "Markets are closed: your exchange mode has no internal market.",
+    "colonynations.market.town": "%1$s: Market level %2$s, %3$s stalls",
+    "colonynations.market.town_none": "%1$s: no Market",
+    "colonynations.market.unpriced": "  Not priced yet (prices are set at dawn).",
+    "colonynations.market.price": "  %1$s: %2$s emeralds a unit (week %3$s)",
+    "colonynations.market.price_spike": "  %1$s: %2$s emeralds a unit, up from %3$s this week",
+    "colonynations.market.price_new": "  %1$s: %2$s emeralds a unit (value %3$s)",
+    "colonynations.market.citizens": "  Citizens can afford %1$s of their needs on average; %2$s of %3$s are priced out.",
+    "colonynations.market.citizens_none": "  No citizen has traded a full day yet.",
+    "colonynations.market.payroll": "  Wages fund: %1$s emeralds",
+    "colonynations.market.payroll.button": "Pay %1$s",
+    "colonynations.market.payroll.paid": "Paid %1$s emeralds into %2$s's wages fund.",
+    "colonynations.market.payroll.none": "You carry no emeralds to pay wages with.",
+    "colonynations.market.payroll.refused": "You can only pay wages in your own faction's towns.",
     "colonynations.economy.fact.unverified": "%1$s (not confirmed in the sources)",
     "colonynations.economy.fact.mint_yes": "Strikes its own coin (a Mint is allowed)",
     "colonynations.economy.fact.mint_no": "Strikes no coin of its own",
@@ -90,7 +132,7 @@ CATEGORIES = {
     "bribe": "bribes", "compensation": "compensation", "outpost": "outposts", "upkeep": "upkeep",
     "construction": "construction", "companies": "hired companies", "janissaries": "Janissaries", "arrears": "arrears",
     "attrition": "attrition", "written_off": "written off", "plunder": "plunder", "admin": "admin", "other": "other",
-    "religion": "religion",
+    "religion": "religion", "land": "land bought",
 }
 
 
@@ -173,10 +215,41 @@ REFERENCE_ITEMS = {
 # Price and barter rules (design 8.2, 9.1, 9.2): game balance.
 PRICE_RULES = {
     "default": {"barterFriction": 0.10, "weighedFriction": 0.02, "epsilon": 0.6, "floor": 0.5, "ceiling": 2.0,
-                "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5},
+                "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
+                "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2,
+                "taxCoin": 0.10, "wagePerWorker": 0.05, "unpaidWagesStability": 2,
+                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10,
+                "taxKind": 0.10, "labourShare": 0.20, "issueDays": 1, "adequacyFloor": 0.8,
+                "adequacyFood": 3, "adequacyGoods": 1, "adequacyLuxury": 0.5},
     "controlled": {"barterFriction": 0.10, "weighedFriction": 0.02, "epsilon": 0.6, "floor": 0.5, "ceiling": 2.0,
-                   "foodCeiling": 1.25, "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5},
+                   "foodCeiling": 1.25, "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
+                   "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2,
+                "taxCoin": 0.10, "wagePerWorker": 0.05, "unpaidWagesStability": 2,
+                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10,
+                "taxKind": 0.10, "labourShare": 0.20, "issueDays": 1, "adequacyFloor": 0.8,
+                "adequacyFood": 3, "adequacyGoods": 1, "adequacyLuxury": 0.5},
 }
+
+
+# Phase 4a part 2 (design 6, 20.9): raw ores the player's Coin Mint takes, each valued as the ingot it smelts into
+# one to one (vanilla 1.21.1 recipes iron_ingot_from_smelting_raw_iron and copper_ingot_from_smelting_raw_copper,
+# misode/mcmeta 1.21.1-data). Raw gold is left out: the table has no gold value to give it.
+MINT_ORES = {"minecraft:raw_iron": "minecraft:iron_ingot", "minecraft:raw_copper": "minecraft:copper_ingot"}
+
+
+# Phase 4b part 1 (design 5.1, 20.11): emerald country. The ten vanilla 1.21.1 biomes whose features list
+# minecraft:ore_emerald (ground truth 4: worldgen/biome/<id>.json, misode/mcmeta 1.21.1-data). The server also marks any
+# biome whose generation settings place an ore of #c:ores/emerald, so a pack's own emerald biomes need no entry here.
+EMERALD_BIOMES = ["minecraft:cherry_grove", "minecraft:frozen_peaks", "minecraft:grove", "minecraft:jagged_peaks",
+                  "minecraft:meadow", "minecraft:snowy_slopes", "minecraft:stony_peaks", "minecraft:windswept_forest",
+                  "minecraft:windswept_gravelly_hills", "minecraft:windswept_hills"]
+# Terralith biomes (ground truth 4: Terralith's GitHub branch 1.20 lists ore_emerald in the first ten; emerald_peaks has
+# an emerald geode, not an ore feature, so the runtime scan would miss it). Terralith 2.6.2's own data is UNVERIFIED,
+# so each is an optional tag entry ("required": false, minecraft-tag schema, schemastore.org): a missing biome is skipped.
+EMERALD_BIOMES_OPTIONAL = ["terralith:alpine_grove", "terralith:blooming_plateau", "terralith:haze_mountain",
+                           "terralith:painted_mountains", "terralith:rocky_mountains", "terralith:snowy_cherry_grove",
+                           "terralith:stony_spires", "terralith:volcanic_crater", "terralith:volcanic_peaks",
+                           "terralith:windswept_spires", "terralith:emerald_peaks"]
 
 
 def valuation():
@@ -184,10 +257,27 @@ def valuation():
     items = {"minecraft:emerald": 1.0}
     for _gid, (item, _resource, price) in sorted(C.TRADE_GOODS.items()):
         items[item] = price
+    for raw, ingot in MINT_ORES.items():
+        items[raw] = items[ingot]
     return {"items": items, "resources": REFERENCE_ITEMS}
 
 
+# Phase 3b (design 10.2, D-E24): what a citizen buys at a Market stall as clothing and as luxury. Game choices: the
+# spec names "leather and wool items" for clothing and "luxury goods"; MineColonies has no such tags.
+CLOTHING_TAG = ["#minecraft:wool", "minecraft:leather_helmet", "minecraft:leather_chestplate", "minecraft:leather_leggings",
+                "minecraft:leather_boots", "minecraft:leather"]
+LUXURY_TAG = ["minecraft:cake", "minecraft:cookie", "minecraft:pumpkin_pie", "minecraft:honey_bottle", "#minecraft:candles",
+              "minecraft:painting", "minecraft:flower_pot", "minecraft:book"]
+
+
 def write(data, lang, write_json):
+    tags = os.path.join(os.path.dirname(data), "tags", "item")
+    write_json(os.path.join(tags, "clothing.json"), {"replace": False, "values": CLOTHING_TAG})
+    write_json(os.path.join(tags, "luxury.json"), {"replace": False, "values": LUXURY_TAG})
+    write_json(os.path.join(tags, "mint_ore.json"), {"replace": False, "values": list(MINT_ORES)})
+    biome_tags = os.path.join(os.path.dirname(data), "tags", "worldgen", "biome")
+    write_json(os.path.join(biome_tags, "emerald_biomes.json"), {"replace": False, "values": EMERALD_BIOMES
+                                                                 + [{"id": b, "required": False} for b in EMERALD_BIOMES_OPTIONAL]})
     for gov, d in EXCHANGE_MODES.items():
         write_json(os.path.join(data, "exchange_modes", gov + ".json"), d)
     write_json(os.path.join(data, "valuations", "default.json"), valuation())

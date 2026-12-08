@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutschool",
+  "render_type": "minecraft:cutout"
+}

@@ -85,17 +85,12 @@ public final class TerritoryAdjacency
     /** Counts between two factions over every dimension, oriented (a, b). */
     public Adjacency.Counts counts(final String a, final String b)
     {
-        int border = 0;
-        int ac = 0;
-        int bc = 0;
+        Adjacency.Counts sum = Adjacency.Counts.NONE;
         for (final TerritoryService.Dim d : svc.territory().dims().values())
         {
-            final Adjacency.Counts c = d.adjacency.between(d.engine.map, a, b);
-            border += c.border();
-            ac += c.aContested();
-            bc += c.bContested();
+            sum = sum.plus(d.adjacency.between(d.engine.map, a, b));
         }
-        return new Adjacency.Counts(border, ac, bc);
+        return sum;
     }
 
     /** Every touching pair over every dimension, keyed by {@link BorderDay#key}, oriented to the key's order. */
@@ -110,8 +105,7 @@ public final class TerritoryAdjacency
                 final String b = e.getKey()[1];
                 final String k = BorderDay.key(a, b);
                 final Adjacency.Counts c = k.startsWith(a + "|") ? e.getValue() : e.getValue().flip();
-                out.merge(k, c, (x, y) -> new Adjacency.Counts(x.border() + y.border(), x.aContested() + y.aContested(),
-                    x.bContested() + y.bContested()));
+                out.merge(k, c, Adjacency.Counts::plus);
             }
         }
         return out;

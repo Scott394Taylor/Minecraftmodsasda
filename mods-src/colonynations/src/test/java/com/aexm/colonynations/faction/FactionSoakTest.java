@@ -23,6 +23,7 @@ import com.aexm.colonynations.territory.Influence;
 import com.aexm.colonynations.territory.TerrainRules;
 import com.aexm.colonynations.territory.TerritoryEngine;
 import com.aexm.colonynations.territory.TerritoryInputs;
+import com.aexm.colonynations.war.Cession;
 import com.aexm.colonynations.war.Wars;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
@@ -67,9 +68,39 @@ class FactionSoakTest
     private static final int SPACING = 3000;
     private static final int CAP = 200;
     private static final int FORCED_WAR_DAY = 31;
+    /**
+     * Capitals Phase 7 part 1: with forced {@code capture_capital} wars, on this day each of the five attackers also takes
+     * its target's capital as a won war of that goal would ({@code Cession.atUltimatum}; skipped where nothing can be
+     * ceded, such as a faction's last settlement), so the loss, the shock and the captured core buildings are measured.
+     */
+    private static final int FORCED_CAPTURE_DAY = 120;
+    private static final int SHOCK_WATCH_DAYS = 30;
     /** Balance of Power Phase 4: factions that may get the economic head start (the merchant republic, the sultanate) and the gift. */
     private static final int MERCHANTS = 5;
     private static final int SULTANATE = 4;
+    /**
+     * Emerald Economy Phase 4b part 2: null runs with the default purse refill switch, true or false forces it
+     * ({@code economy.money.legacyPurseIncome}); reset after each run.
+     */
+    static Boolean purseRefill = null;
+
+    /** Emerald Economy Phase 4b part 3 (design 5.3): emeralds in AI choices; off for a comparison run, reset after each run. */
+    static boolean emeraldPolitics = true;
+    /** Emerald Economy Phase 4b part 5: taxes in kind and labour, the storehouse and rations (on in play). */
+    static boolean storehouse = true;
+    /** Emerald Economy Phase 5 (design 18.2, 20.16): print one {@code [economy-day]} row a day (M, P, flows, cost). */
+    static boolean economyTrace = false;
+
+    /**
+     * Emerald Economy Phase 4b part 1 (design 5.2) in the soak, a soak choice (no world is sampled here): one town in four
+     * lies in emerald country with a richness drawn evenly from 0.25 to 1.0, the rest have none. Stable per seed and town.
+     */
+    static double soakRichness(final long seed, final String settlementId)
+    {
+        final SplittableRandom r = new SplittableRandom(seed * 31 + settlementId.hashCode());
+        return r.nextInt(4) == 0 ? Math.round((0.25 + 0.75 * r.nextDouble()) * 1000) / 1000.0 : 0;
+    }
+
     private static final double HEAD_START_FUNDS = 2000;
     private static final int HEAD_START_PEOPLE = 60;
 
@@ -78,7 +109,7 @@ class FactionSoakTest
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
                   int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate,
-                  Map<String, Integer> institutions, Map<String, Double> borders, Map<String, Double> power)
+                  Map<String, Integer> institutions, Map<String, Double> borders, Map<String, Double> power, Map<String, Double> capitals, Map<String, Double> econ)
     {
         double rate(final String cls)
         {
@@ -173,24 +204,66 @@ class FactionSoakTest
     static Report run(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory, final boolean power,
                       final int headStart)
     {
+        return run(seed, days, events, forcedWars, territory, power, headStart, false, "tribute");
+    }
+
+    /**
+     * Capitals Phase 7 part 1 (docs/capitals/design.md 15.20): {@code capitals} runs spec 08's pure day as the server does.
+     * After the wars, the cessions' faction changes and {@link Factions#checkCapitals} (as {@code WarService.announce})
+     * go through {@link com.aexm.colonynations.capital.Capitals#transferred} (loss record, shock, a captured AI ruler's
+     * succession); at dawn before the government day, {@code Capitals.refresh} and the core buildings' day
+     * ({@link com.aexm.colonynations.capital.CoreDay#run}, economy on), as {@code CapitalService.beforeFactionDay}. AI factions
+     * have no capital huts (those are real MineColonies buildings of players). Records losses, shocks, core-building
+     * changes, the buildings standing at the end by government, and core upkeep against income. {@code forcedGoal} is
+     * the war goal of the forced wars ({@code tribute} before this phase; {@code capture_capital} needs no casus belli
+     * either, {@code Wars.NO_CB_GOALS}). Both settings of {@code capitals} also record the factions' spending by
+     * category, their funds and arrears at the end ("money ..." keys), so the two runs can be compared.
+     */
+    static Report run(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory, final boolean power,
+                      final int headStart, final boolean capitals, final String forcedGoal)
+    {
         try
         {
-            return runOnce(seed, days, events, forcedWars, territory, power, headStart);
+            // The soaks' worlds and baselines were measured with joinDistance (3000 x reach); the expansion border
+            // (docs/territory/expansion-border.md) is a soak choice left off here, measured in ExpansionBorderTest.
+            com.aexm.colonynations.territory.ExpansionBorder.settings =
+                com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults().withEnabled(false);
+            if (!emeraldPolitics)
+            {
+                com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = false;
+            }
+            com.aexm.colonynations.economy.tax.Storehouse.active = storehouse;
+            if (purseRefill != null)
+            {
+                com.aexm.colonynations.economy.EconomySettings.set(com.aexm.colonynations.economy.EconomySettings.DEFAULT.withPurseRefill(purseRefill));
+            }
+            return runOnce(seed, days, events, forcedWars, territory, power, headStart, capitals, forcedGoal);
         }
         finally
         {
+            com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
+            com.aexm.colonynations.economy.EconomySettings.reset();
+            com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = true;
+            com.aexm.colonynations.economy.tax.Storehouse.active = true;
+            Goals.resetHooks();
             // static hooks the power pipeline sets, back to their defaults for the other tests
             com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
             com.aexm.colonynations.diplomacy.Subordination.enabled = true;
             TerritoryInputs.balanceOfPower = id -> 1.0;
+            if (capitals)
+            {
+                com.aexm.colonynations.war.Cession.drain();
+            }
         }
     }
 
     private static Report runOnce(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory,
-                                  final boolean power, final int headStart)
+                                  final boolean power, final int headStart, final boolean capitals, final String forcedGoal)
     {
         final Content content = content();
         final WorldState state = new WorldState();
+        // Phase 4b part 3: an emerald-poor faction trades and raids more (as EmeraldCountryService hooks it on the server).
+        Goals.actionHook = (n, a) -> n == null ? 1.0 : com.aexm.colonynations.economy.geo.EmeraldPolitics.actionFactor(state, n.id, a);
         final List<Nation> factions = new ArrayList<>();
         for (int i = 0; i < FACTIONS.length; i++)
         {
@@ -210,6 +283,14 @@ class FactionSoakTest
         }
         // Balance of Power Phase 4: what the pipeline did (only when on)
         final Map<String, Double> powerStats = new TreeMap<>();
+        // Capitals Phase 7 part 1: what spec 08 did (only when on); cessions of earlier soaks are dropped first
+        final Map<String, Double> capitalStats = new TreeMap<>();
+        final Map<String, Long> shockWatch = new HashMap<>();
+        if (capitals)
+        {
+            com.aexm.colonynations.war.Cession.drain();
+            com.aexm.colonynations.capital.Capitals.refresh(state, 0, com.aexm.colonynations.capital.Capitals.Settings.defaults());
+        }
         final Set<String> coalitionIds = new java.util.HashSet<>();
 
         final Goals.Settings goalCfg = Goals.Settings.defaults();
@@ -259,6 +340,8 @@ class FactionSoakTest
             cache.put(cx, cz, rules.classify(Set.of("c:is_plains"), h, h), h, false);
             return true;
         };
+        // Emerald Economy Phase 4a part 1: what taxes, wages and the Mint moved over the run.
+        final Map<String, Double> econ = new TreeMap<>();
         long first = 0;
         long worst = 0;
         long total = 0;
@@ -269,6 +352,124 @@ class FactionSoakTest
             final long t0 = System.nanoTime();
             // Emerald Economy Phase 1a: the dawn step runs first, as in NationsService#newDay
             com.aexm.colonynations.economy.EconomyDay.dawn(state, day);
+            final long e1 = System.nanoTime();
+            // Emerald Economy Phases 2a, 2b and 3a, as in EconomyService#onNewDay: exchange-mode changes, then each town's
+            // prices and its household's purchasing power (the morale term WorldSim adds).
+            com.aexm.colonynations.economy.mode.ExchangeModes.dawn(state, content, day);
+            com.aexm.colonynations.economy.market.MarketDay.dawn(state, content, day);
+            // Phase 4b part 1: towns in emerald country mine before taxes, as in EconomyService#onNewDay (soak richness).
+            for (final Settlement s : state.settlements.values())
+            {
+                if (s.emeraldRichness < 0)
+                {
+                    s.emeraldRichness = soakRichness(seed, s.id);
+                }
+            }
+            for (final com.aexm.colonynations.economy.geo.EmeraldCountry.Mined m
+                : com.aexm.colonynations.economy.geo.EmeraldCountry.dawn(state, content, day))
+            {
+                econ.merge("mined", m.amount(), Double::sum);
+            }
+            // Phase 4a part 1: coin taxes, wages and the Mint, as in EconomyService#onNewDay.
+            for (final com.aexm.colonynations.economy.tax.Taxes.Day td : com.aexm.colonynations.economy.tax.Taxes.dawn(state, content, day))
+            {
+                econ.merge("taxed", td.taxed(), Double::sum);
+                econ.merge("wages due", td.wagesDue(), Double::sum);
+                econ.merge("wages paid", td.wagesPaid(), Double::sum);
+                econ.merge("minted", td.minted(), Double::sum);
+            }
+            // Phase 4b part 5: taxes in kind and labour, rations and adequacy, as in EconomyService#onNewDay.
+            for (final com.aexm.colonynations.economy.tax.Storehouse.Day sd : com.aexm.colonynations.economy.tax.Storehouse.dawn(state, content, day))
+            {
+                econ.merge("kind and labour (units)", sd.collectedTotal(), Double::sum);
+                econ.merge("rations issued (units)", sd.issuedTotal(), Double::sum);
+                if (!Double.isNaN(sd.adequacy()))
+                {
+                    econ.merge("ration faction-days", 1.0, Double::sum);
+                    econ.merge("lowest adequacy", sd.adequacy(), Math::min);
+                }
+            }
+            // Phase 4b part 3: emerald-poor factions for today's AI choices, as in EconomyService#onNewDay.
+            com.aexm.colonynations.economy.geo.EmeraldPolitics.dawn(state, day);
+            // Phase 5 (design 18.2): the cost of EconomyDay and of the whole economy dawn; day 1 has class loading.
+            final long e2 = System.nanoTime();
+            final double dayMs = (e1 - t0) / 1e6;
+            final double dawnMs = (e2 - t0) / 1e6;
+            if (day == 1)
+            {
+                econ.put("economy dawn day 1 ms", dawnMs);
+            }
+            else
+            {
+                econ.merge("EconomyDay worst ms", dayMs, Math::max);
+                econ.merge("economy dawn worst ms", dawnMs, Math::max);
+                econ.merge("economy dawn total ms", dawnMs, Double::sum);
+            }
+            // Phase 5 (design 4.4): the population-weighted price level after today's market day.
+            final double priceLevel = com.aexm.colonynations.economy.market.PriceLevel.mean(state.settlements.values(),
+                com.aexm.colonynations.economy.barter.Valuation.current());
+            if (Double.isNaN(priceLevel) || Double.isInfinite(priceLevel))
+            {
+                econ.merge("price level NaN days", 1.0, Double::sum);
+            }
+            else
+            {
+                econ.merge("price level min", priceLevel, Math::min);
+                econ.merge("price level max", priceLevel, Math::max);
+            }
+            if (state.economy != null)
+            {
+                econ.merge("emerald-poor faction-days", (double) state.economy.poor.size(), Double::sum);
+                // Sinks a day (design 4.2): today's change in everything destroyed, averaged over the first and the last
+                // ten days of the second half.
+                final double destroyedNow = com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.destroyed);
+                final double createdNow = com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.created);
+                final double sinkToday = destroyedNow - econ.getOrDefault("destroyed so far", 0.0);
+                final double sourceToday = createdNow - econ.getOrDefault("created so far", 0.0);
+                econ.put("destroyed so far", destroyedNow);
+                econ.put("created so far", createdNow);
+                if (day > days / 2 && day <= days / 2 + 10)
+                {
+                    econ.merge("sinks a day, early second half", sinkToday / 10, Double::sum);
+                    econ.merge("sources a day, early second half", sourceToday / 10, Double::sum);
+                }
+                if (day > days - 10)
+                {
+                    econ.merge("sinks a day, last ten days", sinkToday / 10, Double::sum);
+                    econ.merge("sources a day, last ten days", sourceToday / 10, Double::sum);
+                }
+                if (day == days / 2)
+                {
+                    econ.put("created day " + day, createdNow);
+                    econ.put("destroyed day " + day, destroyedNow);
+                }
+                if (economyTrace)
+                {
+                    System.out.printf("[economy-day] seed %d day %d: M %.2f, P %.4f, sources %.2f, sinks %.2f, EconomyDay %.3f ms, economy dawn %.3f ms%n",
+                        seed, day, com.aexm.colonynations.economy.treasury.MoneySupply.total(state), priceLevel, sourceToday, sinkToday, dayMs,
+                        dawnMs);
+                }
+            }
+            if (day == 1 || day == days || day == days / 2)
+            {
+                econ.put("price level day " + day, priceLevel);
+            }
+            if (state.economy != null)
+            {
+                final long bd = day;
+                econ.merge("bankrupt faction-days", (double) factions.stream()
+                    .filter(n -> state.economy.lastBankruptDay.getOrDefault(n.id, -1L) == bd).count(), Double::sum);
+            }
+            if (day == 1 || day == days || day == days / 2)
+            {
+                econ.put("supply day " + day, com.aexm.colonynations.economy.treasury.MoneySupply.total(state));
+                double treasuries = 0;
+                for (final Nation n : factions)
+                {
+                    treasuries += n.treasury.getOrDefault(com.aexm.colonynations.economy.treasury.MoneyLedger.CURRENCY, 0.0);
+                }
+                econ.put("treasuries day " + day, treasuries);
+            }
             // Goals first (FactionService#runGoals at dawn), so day 1 already has them.
             for (final Nation n : factions)
             {
@@ -382,7 +583,7 @@ class FactionSoakTest
             {
                 for (int i = 0; i < 5; i++)
                 {
-                    final Wars.Declaration dec = Wars.declare(state, content, factions.get(i), factions.get(i + 5), null, "tribute", day, warCfg,
+                    final Wars.Declaration dec = Wars.declare(state, content, factions.get(i), factions.get(i + 5), null, forcedGoal, day, warCfg,
                         (k, a, b) -> true);
                     wars.merge(dec.war() == null ? "forced_refused" : "forced", 1, Integer::sum);
                 }
@@ -404,6 +605,18 @@ class FactionSoakTest
                     raids += e.day == day && FactionEvent.RAIDED.equals(e.type) ? 1 : 0;
                 }
             }
+            if (Cession.CAPTURE_CAPITAL.equals(forcedGoal) && day == FORCED_CAPTURE_DAY)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    final Cession.Result taken = Cession.atUltimatum(state, Cession.CAPTURE_CAPITAL, factions.get(i), factions.get(i + 5), day);
+                    wars.merge(taken == null ? "forced_capture_skipped" : "forced_capture", 1, Integer::sum);
+                }
+            }
+            if (capitals)
+            {
+                capitalMoves(state, content, day, seed, ai, capitalStats, shockWatch);
+            }
             Succession.day(state, content, day, rng, ai);
             // Government Phase 2: stats drift, heirs, AI policy reviews (no player factions in this soak).
             // Captives: taken in today's battles and sieges (war counters, by war, so ended wars still count) and handed
@@ -418,6 +631,10 @@ class FactionSoakTest
             }
             captives.merge("taken", takenToday, Integer::sum);
             captives.merge("returned at peace", heldBefore + takenToday - heldAfterWars, Integer::sum);
+            if (capitals)
+            {
+                capitalDawn(state, content, day, factions, capitalStats);
+            }
             final GovernmentDay.Day govDay = GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(),
                 f -> Delegation.Context.UNKNOWN, f -> 50, reformCfg, eventCfg);
             int dailyOut = 0;
@@ -475,6 +692,24 @@ class FactionSoakTest
             {
                 powerDay(state, content, engine, rules, touching, day, leader, powerStats, coalitionIds);
             }
+            if (capitals)
+            {
+                capitalIncome(state, day, factions, capitalStats);
+                for (final Map.Entry<String, Long> w : shockWatch.entrySet())
+                {
+                    final Nation n = state.nation(w.getKey());
+                    if (n != null && n.gov != null && day - w.getValue() == SHOCK_WATCH_DAYS)
+                    {
+                        capitalStats.merge("shocked Legitimacy " + SHOCK_WATCH_DAYS + " days later (sum)", n.gov.legitimacy, Double::sum);
+                        capitalStats.merge("shocked Stability " + SHOCK_WATCH_DAYS + " days later (sum)", n.gov.stability, Double::sum);
+                        capitalStats.merge("shocked factions watched", 1.0, Double::sum);
+                    }
+                }
+            }
+            if (!"tribute".equals(forcedGoal) || capitals)
+            {
+                money(state, day, factions, capitalStats, day == days);
+            }
             // Emerald Economy (design 2.2): every emerald the factions and towns hold is explained by the ledger, every day
             assertEquals(0, com.aexm.colonynations.economy.treasury.MoneySupply.drift(state), 0.05,
                 "money supply on day " + day + ": " + com.aexm.colonynations.economy.treasury.MoneySupply.total(state));
@@ -490,6 +725,75 @@ class FactionSoakTest
             }
             total += dt;
         }
+        if (state.economy != null)
+        {
+            econ.put("attrition", state.economy.destroyed.getOrDefault(com.aexm.colonynations.economy.treasury.Category.ATTRITION.id(), 0.0));
+            econ.put("town income (refill)", state.economy.created.getOrDefault(com.aexm.colonynations.economy.treasury.Category.TOWN_INCOME.id(), 0.0));
+            econ.put("created", com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.created));
+            econ.put("destroyed", com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.destroyed));
+            econ.remove("created so far");
+            econ.remove("destroyed so far");
+            // Phase 5 (design 18.2): sources and sinks by category, and each government's treasury and 30-day income
+            for (final Map.Entry<String, Double> e : state.economy.created.entrySet())
+            {
+                econ.put("source " + e.getKey(), e.getValue());
+            }
+            for (final Map.Entry<String, Double> e : state.economy.destroyed.entrySet())
+            {
+                econ.put("sink " + e.getKey(), e.getValue());
+            }
+            if (economyTrace)
+            {
+                final Map<String, double[]> byGov = new TreeMap<>();
+                for (final Nation n : factions)
+                {
+                    if (state.nations.get(n.id) != n)
+                    {
+                        continue;
+                    }
+                    final double[] g = byGov.computeIfAbsent(n.government, k -> new double[3]);
+                    g[0] += n.treasury.getOrDefault(com.aexm.colonynations.economy.treasury.MoneyLedger.CURRENCY, 0.0);
+                    final double inc = com.aexm.colonynations.economy.EconomyDay.income(state, n, days);
+                    g[1] += Double.isNaN(inc) ? 0 : inc;
+                    g[2]++;
+                }
+                for (final Map.Entry<String, double[]> e : byGov.entrySet())
+                {
+                    econ.put("treasury " + e.getKey(), e.getValue()[0] / e.getValue()[2]);
+                    econ.put("income a day " + e.getKey(), e.getValue()[1] / e.getValue()[2]);
+                }
+                // which resources move P: each one's population-weighted price factor and the share of towns at the floor
+                final com.aexm.colonynations.data.PriceRulesDef pr = com.aexm.colonynations.economy.market.PriceFormula.rules(content, null);
+                for (final com.aexm.colonynations.settlement.Resource res : com.aexm.colonynations.settlement.Resource.values())
+                {
+                    double f = 0;
+                    double people = 0;
+                    double atFloor = 0;
+                    for (final Settlement s : state.settlements.values())
+                    {
+                        if (s.population <= 0 || s.state == com.aexm.colonynations.settlement.SettlementState.RUIN)
+                        {
+                            continue;
+                        }
+                        final Double x = s.priceFactor == null ? null : s.priceFactor.get(res.id());
+                        final double fx = x == null || x.isNaN() ? 1 : x;
+                        f += s.population * fx;
+                        atFloor += fx <= pr.floor + 1e-9 ? s.population : 0;
+                        people += s.population;
+                    }
+                    if (people > 0)
+                    {
+                        econ.put("price factor " + res.id(), f / people);
+                        econ.put("at the floor " + res.id(), atFloor / people);
+                    }
+                }
+            }
+        }
+        econ.put("bankrupt factions at the end", (double) factions.stream()
+            .filter(n -> state.economy != null && state.economy.lastBankruptDay.getOrDefault(n.id, -1L) == days).count());
+        econ.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
+        System.out.printf("[econ-soak] seed %d, %d days (events %s, wars %s, territory %s, power %s): %s%n", seed, days, events, forcedWars, territory,
+            power, econ);
         int conflicts = 0;
         int hostile = 0;
         for (final Relation r : state.relations.values())
@@ -558,9 +862,202 @@ class FactionSoakTest
             }
         }
         sultanate.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
+        if (capitals)
+        {
+            capitalEnd(state, content, factions, days, capitalStats);
+        }
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders, powerStats);
+            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders, powerStats, capitalStats, econ);
+    }
+
+    // ------------------------------------------------------------------------------------------------ capitals (spec 08)
+
+    /**
+     * After the wars, as {@code WarService.announce} and {@code CapitalService.onChange}: the cessions' faction changes and
+     * any capital an enemy now holds; each move records the loss, applies the shock and, for a captured AI capital, seats
+     * a new ruler (own random stream, so the rest of the soak rolls as before).
+     */
+    private static void capitalMoves(final WorldState state, final Content content, final long day, final long seed, final AiDiplomacy.Settings ai,
+                                     final Map<String, Double> stats, final Map<String, Long> watch)
+    {
+        final List<Factions.Change> changes = new ArrayList<>(com.aexm.colonynations.war.Cession.drain());
+        changes.addAll(Factions.checkCapitals(state, day));
+        for (final Factions.Change c : changes)
+        {
+            final Nation n = state.nation(c.faction());
+            if (n == null)
+            {
+                continue;
+            }
+            if (c.type() == Factions.Type.ENDED)
+            {
+                stats.merge("factions ended", 1.0, Double::sum);
+                continue;
+            }
+            if (c.type() != Factions.Type.CAPITAL_CHANGED)
+            {
+                continue;
+            }
+            final com.aexm.colonynations.capital.Capitals.Transfer t = com.aexm.colonynations.capital.Capitals.transferred(state, content, n, c.who(),
+                c.other(), day, com.aexm.colonynations.capital.Capitals.settings);
+            stats.merge("moves", 1.0, Double::sum);
+            stats.merge("moves:" + t.cause(), 1.0, Double::sum);
+            if (com.aexm.colonynations.capital.Capitals.isLoss(t.cause()))
+            {
+                if (n.gov != null)
+                {
+                    stats.merge("shocked Legitimacy before (sum)", n.gov.legitimacy - t.legitimacy(), Double::sum);
+                    stats.merge("shocked Stability before (sum)", n.gov.stability - t.stability(), Double::sum);
+                    watch.put(n.id, day);
+                }
+                stats.merge("losses", 1.0, Double::sum);
+                stats.merge("losses in band " + t.band(), 1.0, Double::sum);
+                stats.merge("loss Legitimacy (sum)", t.legitimacy(), Double::sum);
+                stats.merge("loss Stability (sum)", t.stability(), Double::sum);
+                stats.merge("loss Legitimacy (most)", -t.legitimacy(), Math::max);
+                stats.merge("losses of " + n.government, 1.0, Double::sum);
+            }
+            if (t.succession())
+            {
+                Succession.succeed(state, content, n, day, new SplittableRandom(seed * 104_723 + day * 31 + n.id.hashCode()), ai);
+                stats.merge("rulers captured", 1.0, Double::sum);
+            }
+        }
+    }
+
+    /**
+     * Dawn before the government day, as {@code CapitalService.beforeFactionDay}: the records refreshed, every faction's
+     * capital effects cleared ({@code CapitalHutDay.run}; AI factions have no huts), then the core buildings' day with
+     * the economy on. Core upkeep and construction fees are what today's book rows grew by during that call.
+     */
+    private static void capitalDawn(final WorldState state, final Content content, final long day, final List<Nation> factions,
+                                    final Map<String, Double> stats)
+    {
+        final long t0 = System.nanoTime();
+        com.aexm.colonynations.capital.Capitals.refresh(state, day, com.aexm.colonynations.capital.Capitals.settings);
+        for (final Nation n : state.nations.values())
+        {
+            if (n.gov != null)
+            {
+                n.gov.repair();
+                n.gov.capital.clear();
+            }
+        }
+        final Map<String, double[]> before = new HashMap<>();
+        for (final Nation n : factions)
+        {
+            before.put(n.id, new double[] {spent(state, n, day, "upkeep"), spent(state, n, day, "construction")});
+        }
+        final List<com.aexm.colonynations.capital.CoreDay.Change> changes = com.aexm.colonynations.capital.CoreDay.run(state, content, day,
+            com.aexm.colonynations.capital.CoreBuildings.Settings.defaults(), new com.aexm.colonynations.capital.CoreDay.Inputs(Set.of(), true,
+                com.aexm.colonynations.capital.CapitalHuts.upkeepGraceDays));
+        final double ms = (System.nanoTime() - t0) / 1e6;
+        stats.merge("capital ms (total)", ms, Double::sum);
+        if (day > 1)
+        {
+            stats.merge("capital ms (worst day after day 1)", ms, Math::max);
+            stats.merge("capital ms (days over 5 ms)", ms > 5 ? 1.0 : 0.0, Double::sum);
+        }
+        for (final com.aexm.colonynations.capital.CoreDay.Change c : changes)
+        {
+            stats.merge("core " + c.action().toLowerCase(java.util.Locale.ROOT), 1.0, Double::sum);
+        }
+        for (final Nation n : factions)
+        {
+            final double[] b = before.get(n.id);
+            final double upkeep = spent(state, n, day, "upkeep") - b[0];
+            final double fees = spent(state, n, day, "construction") - b[1];
+            stats.merge("core upkeep paid", upkeep, Double::sum);
+            stats.merge("core construction fees", fees, Double::sum);
+            stats.merge("core upkeep paid by " + n.government, upkeep, Double::sum);
+            final com.aexm.colonynations.capital.CapitalRecord r = state.capitals.get(n.id);
+            if (r != null && r.coreUnpaidDay == day)
+            {
+                stats.merge("core upkeep unpaid faction-days", 1.0, Double::sum);
+            }
+            // Invariants: a faction uses at most its slots, and only buildings in its own capital
+            int used = 0;
+            for (final com.aexm.colonynations.capital.CapitalRecord c : state.capitals.values())
+            {
+                for (final com.aexm.colonynations.capital.CapitalRecord.Core core : c.core)
+                {
+                    if (com.aexm.colonynations.capital.CoreBuildings.SLOT.equals(core.use) && n.id.equals(core.usedBy))
+                    {
+                        used++;
+                        assertEquals(n.capital, core.settlement, "day " + day + ": " + n.name + " uses a core building outside its capital");
+                    }
+                }
+            }
+            assertTrue(used <= com.aexm.colonynations.capital.CoreBuildings.Settings.defaults().slots(), "day " + day + ": " + n.name + " uses " + used
+                + " core slots");
+            stats.merge("core slots used (faction-days)", (double) used, Double::sum);
+        }
+    }
+
+    /** What {@code n}'s funds paid out today under {@code category} (its book row, design 2.8 of the economy). */
+    private static double spent(final WorldState state, final Nation n, final long day, final String category)
+    {
+        final com.aexm.colonynations.economy.treasury.FactionBook b = state.economy == null ? null : state.economy.books.get(n.id);
+        return b == null ? 0 : b.total(false, day, 1).getOrDefault(category, 0.0);
+    }
+
+    /** Both runs of the capital soak: spending by category every day; funds and arrears on the last day. */
+    private static void money(final WorldState state, final long day, final List<Nation> factions, final Map<String, Double> stats, final boolean last)
+    {
+        for (final Nation n : factions)
+        {
+            final com.aexm.colonynations.economy.treasury.FactionBook b = state.economy == null ? null : state.economy.books.get(n.id);
+            if (b != null)
+            {
+                b.total(false, day, 1).forEach((k, v) -> stats.merge("money spent " + k, v, Double::sum));
+            }
+            if (last && !n.ended())
+            {
+                stats.merge("money funds at the end", com.aexm.colonynations.government.Treasury.funds(state, n, day), Double::sum);
+                stats.merge("money arrears at the end", com.aexm.colonynations.economy.treasury.Bankruptcy.arrears(state, n.id), Double::sum);
+            }
+        }
+    }
+
+    /** End of the day: each faction's income today (money in less what moved to other factions), for the upkeep share. */
+    private static void capitalIncome(final WorldState state, final long day, final List<Nation> factions, final Map<String, Double> stats)
+    {
+        for (final Nation n : factions)
+        {
+            final com.aexm.colonynations.economy.treasury.FactionBook b = state.economy == null ? null : state.economy.books.get(n.id);
+            if (n.ended() || b == null)
+            {
+                continue;
+            }
+            final double income = b.income(day, 1);
+            stats.merge("income", income, Double::sum);
+            stats.merge("income of " + n.government, income, Double::sum);
+        }
+    }
+
+    /** End of the soak: every faction's record matches its capital; the core buildings standing, by government and type. */
+    private static void capitalEnd(final WorldState state, final Content content, final List<Nation> factions, final int days,
+                                   final Map<String, Double> stats)
+    {
+        for (final Nation n : factions)
+        {
+            if (n.ended())
+            {
+                continue;
+            }
+            final com.aexm.colonynations.capital.CapitalRecord r = state.capitals.get(n.id);
+            assertNotNull(r, n.name + " has no capital record");
+            assertEquals(n.capital, r.settlement, n.name + "'s capital record names another settlement");
+            for (final com.aexm.colonynations.capital.CapitalRecord.Core c : r.core)
+            {
+                stats.merge("standing " + n.government + " " + c.type + " (levels)", (double) c.level, Double::sum);
+                stats.merge("standing " + c.use, 1.0, Double::sum);
+            }
+            stats.merge("core buildings standing", (double) r.core.size(), Double::sum);
+        }
+        stats.merge("faction-days", (double) days * factions.size(), Double::sum);
+        stats.replaceAll((k, v) -> Math.round(v * 1000) / 1000.0);
     }
 
     /**
@@ -890,6 +1387,158 @@ class FactionSoakTest
     }
 
     /**
+     * Emerald Economy Phase 4b part 2 (docs/economy/design.md 4.2, 4.3, 20.12): the 200-day soak with events, once with
+     * the legacy purse refill and once without, with mining (soak richness) and attrition in both. Reports the money
+     * supply, where it came from and went, treasuries and bankruptcies, and the wars and treaties for side effects.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutThePurseRefill()
+    {
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            for (final boolean refill : new boolean[] {true, false})
+            {
+                purseRefill = refill;
+                final Report r;
+                try
+                {
+                    r = run(seed, 200, true);
+                }
+                finally
+                {
+                    purseRefill = null;
+                }
+                final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                System.out.printf("[refill-soak] seed %d refill %s: wars %s, treaties %d, lowest Stability %.1f; %s%n", seed, refill, r.wars(), signed,
+                    r.lowestStability(), r.econ());
+                assertTrue(r.econ().getOrDefault("attrition", 0.0) > 0, "attrition takes coin: " + r.econ());
+                assertTrue(r.econ().getOrDefault("mined", 0.0) > 0, "towns in emerald country mine: " + r.econ());
+            }
+        }
+    }
+
+    /**
+     * Emerald Economy Phase 4b part 3 (docs/economy/design.md 5.3, 20.13): the 200-day soak with events and the default
+     * money rules (no purse refill), once with emeralds in AI choices and once without. Reports emerald-poor faction-days,
+     * wars, treaties and the money supply. Mineral Wealth needs a sampled world, so only the emerald-poor rules and the
+     * conquest of emerald country (soak richness) act here.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutEmeraldPolitics()
+    {
+        double poorDays = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            for (final boolean on : new boolean[] {false, true})
+            {
+                emeraldPolitics = on;
+                final Report r;
+                try
+                {
+                    r = run(seed, 200, true);
+                }
+                finally
+                {
+                    emeraldPolitics = true;
+                }
+                final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                System.out.printf("[politics-soak] seed %d politics %s: wars %s, treaties %d, raids %d, hostile pairs %d, lowest Stability %.1f; %s%n",
+                    seed, on, r.wars(), signed, r.raids(), r.hostilePairs(), r.lowestStability(), r.econ());
+                final double poor = r.econ().getOrDefault("emerald-poor faction-days", 0.0);
+                if (!on)
+                {
+                    assertEquals(0.0, poor, 1e-9, "politics off: nobody is emerald-poor");
+                }
+                poorDays += on ? poor : 0;
+            }
+        }
+        assertTrue(poorDays > 0, "some faction ran short of emeralds in 6,000 faction-days of soak");
+    }
+
+    /**
+     * Emerald Economy Phase 4b part 5 (design 11.1, 12, 20.15): the 200-day soak run for each seed without and with taxes
+     * in kind and labour, the storehouse and rations, so their effect on the factions is measured.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutTheStorehouse()
+    {
+        double collected = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            for (final boolean on : new boolean[] {false, true})
+            {
+                storehouse = on;
+                final Report r;
+                try
+                {
+                    r = run(seed, 200, true);
+                }
+                finally
+                {
+                    storehouse = true;
+                }
+                final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                System.out.printf("[storehouse-soak] seed %d storehouse %s: wars %s, treaties %d, raids %d, hostile pairs %d, lowest Stability %.1f; %s%n",
+                    seed, on, r.wars(), signed, r.raids(), r.hostilePairs(), r.lowestStability(), r.econ());
+                final double c = r.econ().getOrDefault("kind and labour (units)", 0.0);
+                if (!on)
+                {
+                    assertEquals(0.0, c, 1e-9, "storehouse off: nothing collected in kind");
+                }
+                assertEquals(0.0, r.econ().getOrDefault("bankrupt factions at the end", 0.0), 1e-9);
+                collected += on ? c : 0;
+            }
+        }
+        assertTrue(collected > 0, "taxes in kind or labour were collected");
+    }
+
+    /**
+     * Emerald Economy Phase 5 (design 18.2, as built 20.16): the economy soak. 200 days, 10 AI factions, 3 seeds, government
+     * events, territory and Balance of Power on, every economy step at its default, the shipped valuation table. Prints one
+     * {@code [economy-day]} row a day and an {@code [economy-soak]} summary per seed. Asserted per seed: conservation every
+     * day (inside the run); no NaN price level; P within 0.5 to 2.0 every day; over days 101 to 200 the supply grows no
+     * faster than the sinks (D-E42: g_M = M(200)/M(100) - 1 at most g_K = K(200)/K(100) - 1, K the emeralds destroyed so
+     * far); the worst economy dawn under 20 ms.
+     */
+    @Test
+    void twoHundredDaysEconomySoak()
+    {
+        final Content content = content();
+        com.aexm.colonynations.economy.barter.Valuation.setCurrent(com.aexm.colonynations.economy.barter.Valuation.of(content));
+        economyTrace = true;
+        try
+        {
+            for (final long seed : new long[] {1, 2, 3})
+            {
+                final Report r = run(seed, 200, true, false, true, true, -1);
+                final Map<String, Double> e = r.econ();
+                final double m100 = e.get("supply day 100");
+                final double m200 = e.get("supply day 200");
+                final double k100 = e.get("destroyed day 100");
+                final double k200 = e.get("destroyed");
+                final double gM = m100 <= 0 ? 0 : m200 / m100 - 1;
+                final double gK = k100 <= 0 ? Double.POSITIVE_INFINITY : k200 / k100 - 1;
+                System.out.printf("[economy-soak] seed %d: M day 1 %.2f, day 100 %.2f, day 200 %.2f; supply growth days 101-200 %.3f,"
+                        + " sinks' growth %.3f; P day 1 %.2f, day 100 %.2f, day 200 %.2f, min %.2f, max %.2f; EconomyDay worst %.2f ms,"
+                        + " economy dawn worst %.2f ms; %s%n",
+                    seed, e.get("supply day 1"), m100, m200, gM, gK, e.get("price level day 1"), e.get("price level day 100"),
+                    e.get("price level day 200"), e.get("price level min"), e.get("price level max"), e.get("EconomyDay worst ms"),
+                    e.get("economy dawn worst ms"), e);
+                assertEquals(0.0, e.getOrDefault("price level NaN days", 0.0), 1e-9, "price level is a number every day");
+                assertTrue(e.get("price level min") >= 0.5 && e.get("price level max") <= 2.0, "P within 0.5 to 2.0: " + e);
+                assertTrue(gM <= gK, "supply growth " + gM + " at most the sinks' growth " + gK + " over days 101 to 200");
+                assertTrue(e.get("economy dawn worst ms") < 20,
+                    "worst economy dawn " + e.get("economy dawn worst ms") + " ms");
+            }
+        }
+        finally
+        {
+            economyTrace = false;
+            com.aexm.colonynations.economy.barter.Valuation.setCurrent(com.aexm.colonynations.economy.barter.Valuation.BUILT_IN);
+        }
+    }
+
+    /**
      * Territory Phase 5 (docs/territory/design.md section 11.5, risk R-T20): the 200-day soak with government events, run
      * for each seed once without territory and once with it (borders every day, the "Shared border" opinion drift and
      * Border Disputes between AI factions), so the effect of borders on wars, incidents and treaties is measured.
@@ -984,6 +1633,75 @@ class FactionSoakTest
         // start, now draws Balance (it drew none before the rule)
         assertTrue(merchants.getOrDefault("strategy-days toward the leader:balance", 0.0) > 0,
             "nobody balanced against the far-ahead merchant republic: " + merchants);
+    }
+
+    /**
+     * Capitals Phase 7 part 1 (docs/capitals/design.md 15.20, roadmap Phase 7 "balance soak"): the 200 days with events
+     * and five wars declared on day 31 with the goal {@code capture_capital}, once without spec 08's day and once with
+     * it, on three seeds. Reports how often capitals are lost and what the shocks cost, the core buildings each
+     * government ends with, the core buildings' upkeep and fees against the factions' income, and the factions' money
+     * at the end against the run without; asserts the invariants (records follow capitals, slots, money) and the cost.
+     */
+    @Test
+    void twoHundredDaysWithCapitalsOn()
+    {
+        final Map<String, Double> on = new TreeMap<>();
+        final Map<String, Double> offMoney = new TreeMap<>();
+        final Map<String, Integer> warsOff = new TreeMap<>();
+        final Map<String, Integer> warsOn = new TreeMap<>();
+        final double[] stats = new double[6];
+        double warScore = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            final Report off = run(seed, 200, true, true, false, false, -1, false, Cession.CAPTURE_CAPITAL);
+            final Report with = run(seed, 200, true, true, false, false, -1, true, Cession.CAPTURE_CAPITAL);
+            assertTrue(off.capitals().keySet().stream().allMatch(k -> k.startsWith("money ")), "spec 08's day ran while off: " + off.capitals());
+            off.wars().forEach((k, v) -> warsOff.merge(k, v, Integer::sum));
+            with.wars().forEach((k, v) -> warsOn.merge(k, v, Integer::sum));
+            stats[0] += off.lowestStability() / 3;
+            stats[1] += with.lowestStability() / 3;
+            stats[2] += off.unrestDays();
+            stats[3] += with.unrestDays();
+            stats[4] += off.statMeans()[1] / 3;
+            stats[5] += with.statMeans()[1] / 3;
+            System.out.printf("[capital-soak] seed %d: wars off %s / on %s; lowest Stability %.1f / %.1f; faction-days below 35: %d / %d; "
+                + "money off %s; capitals %s%s%n", seed, off.wars(), with.wars(), off.lowestStability(), with.lowestStability(), off.unrestDays(),
+                with.unrestDays(), off.capitals(), with.capitals(), with.goals());
+            merge(on, with.capitals());
+            merge(offMoney, off.capitals());
+            warScore = Math.max(warScore, with.warScore()[0]);
+        }
+        final double factionDays = on.getOrDefault("faction-days", 0.0);
+        final double losses = on.getOrDefault("losses", 0.0);
+        final double income = on.getOrDefault("income", 0.0);
+        final double upkeep = on.getOrDefault("core upkeep paid", 0.0);
+        final double fees = on.getOrDefault("core construction fees", 0.0);
+        System.out.printf("[capital-soak] 3 seeds x 200 days x 10 factions, five capture_capital wars a seed: capital losses %.0f (%.2f per 100 "
+            + "faction-days), moves %.0f, rulers captured %.0f; core upkeep %.1f and fees %.1f of income %.1f = %.1f%% and %.1f%%; funds at day 200 "
+            + "off %.1f / on %.1f, arrears off %.1f / on %.1f; lowest Stability off %.1f / on %.1f (mean of seeds); faction-days below 35 off %.0f / "
+            + "on %.0f; mean Legitimacy at day 200 off %.1f / on %.1f; wars off %s / on %s%n", losses, factionDays <= 0 ? 0 : 100 * losses / factionDays,
+            on.getOrDefault("moves", 0.0), on.getOrDefault("rulers captured", 0.0), upkeep, fees, income, income <= 0 ? 0 : 100 * upkeep / income,
+            income <= 0 ? 0 : 100 * fees / income, offMoney.getOrDefault("money funds at the end", 0.0), on.getOrDefault("money funds at the end", 0.0),
+            offMoney.getOrDefault("money arrears at the end", 0.0), on.getOrDefault("money arrears at the end", 0.0), stats[0], stats[1], stats[2],
+            stats[3], stats[4], stats[5], warsOff, warsOn);
+        final double watched = on.getOrDefault("shocked factions watched", 0.0);
+        System.out.printf("[capital-soak] capital losses: forced captures %d (skipped %d), war captures %.0f; by band %s; mean shock Legitimacy %.1f, "
+            + "Stability %.1f; the losers' Legitimacy before / %d days later %.1f / %.1f, Stability %.1f / %.1f (%.0f watched); highest war score "
+            + "at a peace %.1f%n", warsOn.getOrDefault("forced_capture", 0), warsOn.getOrDefault("forced_capture_skipped", 0),
+            on.getOrDefault("moves:captured", 0.0), on.entrySet().stream().filter(e -> e.getKey().startsWith("losses in band ")).toList(),
+            losses <= 0 ? 0 : on.getOrDefault("loss Legitimacy (sum)", 0.0) / losses, losses <= 0 ? 0 : on.getOrDefault("loss Stability (sum)", 0.0) / losses,
+            SHOCK_WATCH_DAYS, losses <= 0 ? 0 : on.getOrDefault("shocked Legitimacy before (sum)", 0.0) / losses,
+            watched <= 0 ? 0 : on.getOrDefault("shocked Legitimacy " + SHOCK_WATCH_DAYS + " days later (sum)", 0.0) / watched,
+            losses <= 0 ? 0 : on.getOrDefault("shocked Stability before (sum)", 0.0) / losses,
+            watched <= 0 ? 0 : on.getOrDefault("shocked Stability " + SHOCK_WATCH_DAYS + " days later (sum)", 0.0) / watched, watched, warScore);
+        System.out.printf("[capital-soak] money without spec 08: %s%n", offMoney);
+        System.out.printf("[capital-soak] all counters with it: %s%n", on);
+        assertTrue(on.getOrDefault("core built", 0.0) > 0, "no AI faction built a core building: " + on);
+        assertTrue(warsOn.getOrDefault("forced_capture", 0) > 0 && losses >= warsOn.getOrDefault("forced_capture", 0),
+            "every forced capture is a capital loss: " + warsOn + " " + on);
+        assertTrue(on.getOrDefault("loss Legitimacy (sum)", 0.0) < 0, "capital losses shock Legitimacy: " + on);
+        assertTrue(on.getOrDefault("capital ms (worst day after day 1)", 0.0) < 20, "spec 08's day took "
+            + on.get("capital ms (worst day after day 1)") + " ms for 10 factions");
     }
 
     /** Sums the soak's power counters over seeds; worst, most and highest keep the maximum, last-day and day-1 values the last seed's. */

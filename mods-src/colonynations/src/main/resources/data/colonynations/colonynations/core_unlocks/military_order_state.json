@@ -1,0 +1,62 @@
+{
+  "unlocks": [
+    {
+      "building": "garrison",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C41",
+        "basis-capitals C40",
+        "basis-capitals C42",
+        "basis-military_order_state S1"
+      ],
+      "name": "colonynations.core.garrison",
+      "note": "colonynations.core.garrison.military_order_state.note"
+    },
+    {
+      "building": "arsenal",
+      "status": "corrected",
+      "basis": [
+        "basis-capitals C41",
+        "basis-capitals C40",
+        "basis-capitals C42",
+        "basis-capitals C45",
+        "basis-capitals C46",
+        "basis-capitals C43",
+        "basis-capitals C47"
+      ],
+      "name": "colonynations.core.arsenal",
+      "note": "colonynations.core.arsenal.military_order_state.note",
+      "drop": [
+        "naval"
+      ]
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C41",
+        "basis-capitals C40"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.military_order_state.note"
+    },
+    {
+      "building": "craft_quarter",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C42"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.military_order_state.note"
+    },
+    {
+      "building": "royal_storehouse",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C42"
+      ],
+      "name": "colonynations.core.royal_storehouse",
+      "note": "colonynations.core.royal_storehouse.military_order_state.note"
+    }
+  ]
+}

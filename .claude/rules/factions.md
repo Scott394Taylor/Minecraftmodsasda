@@ -753,7 +753,8 @@ paths:
   `IAssignsCitizen.java:34,46`, `IModuleContainer.java:220`, `IColony.java:56`). Lang keys 4,158 (4 new).
   `OutpostsTest#oneFromTheParentPerEmptyJob`; pure suite 669 of 669 (sandbox 2026-12-07). R-O48 (staffing not exercised
   on a server; in-game check), R-O49 (walled marker and glyph unseen in game; in-game check).
-- Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
+- Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, merged (merge 6316c5a), CI green, 43 of 43 GameTests (the territory timing
+  GameTest failed once at p95 2302 us against its 2184 us limit and passed on the one rerun at 661 us); branch `claude/project-thread-y3grm8`, code commit
   e660a40, fix 4f1bded, merges of main c01f162 and after Religion PR #89 and Economy PR #90; main before it 0.73.0-economy1b (merge 3a8f15e)): the Outpost window; as-built notes in outposts design 13 and 18.1.
   Bookmark: `ui/TownHallTabs` loads `townhall_outpost_tab.xml` ("Outpost", stock MineColonies textures only) below the
   Nations and Government bookmarks only when `ui/OutpostClient.isOutpost(dimension, colonyId)`; it opens
@@ -772,8 +773,369 @@ paths:
   merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
   charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
   R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
-- Next in this thread: Outposts Phase 4 (AI site selection, design 11), then 5a and 5b
-  (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Outposts Phase 4 part 1 (0.79.0-outposts4, one version for all of Phase 4, PR #95, merged 2026-12-07 (merge
+  b50dac1), CI green, 44 of 44 GameTests; branch `claude/project-thread-y3grm8`, commits 9689c2b feature and 67db326
+  (a `start()` failure is logged, not thrown), docs 48ba2d8, merge 37c4cb5 of main 0.75.0 (Capitals PR #92, merge
+  1fb3206)): AI site selection; as-built notes in outposts design 11 and 18. Roadmap row 4 split (D-O82): part 1 score,
+  search, AI founding, first hut; part 2 soak (expansionist against secluded governments) and tick cost measured on a
+  real server (GameTest); AI charters (design 11.4 last line, 9.4) move to 5a. Pure `outpost/SiteScore`: R, B, L, D per
+  design 11.2, score per 11.3 = (wR E_w R + wL E_w L + wB E_m B + wD E_m D) / ((wR + wL) E_w + (wB + wD) E_m), weights
+  0.30/0.20/0.25/0.25; purpose "resource" when the Works half of the numerator is larger, else "defense"; rel war 1,
+  HOSTILE 1, UNFRIENDLY 0.8, COLD 0.6, NEUTRAL 0.4, CORDIAL 0.2, FRIENDLY/ALLIED 0, any tie (alliance,
+  marriage_alliance, defensive_pact, vassal_treaty) 0, unmet faction 0.4; chance = clamp(0.3 x foundingReach, 0, 0.6)
+  from `nation/Founding.foundingReach`. Pure `outpost/SiteSearch`: ring points on absolute 4-chunk grid multiples at
+  Euclidean distance 12 to 30 chunks from each own settlement (152 per settlement, deduplicated), points within 12
+  chunks of any own settlement skipped, spec 3.1 rules 3 and 4; R over the 7 x 7 chunks, a site skipped when its own
+  chunk is unsampled or fewer than half (minSampled 0.5) of the 49 are sampled; `Job.step(deadline)` checks the time
+  every 8 points; ranked by score, then x, then z; identical results for any slice size (tested). Pure
+  `outpost/AiSites`: gate (Skip OFF, NOT_AI, ENDED, NO_CAPITAL, LIMIT, FUNDS, NO_HOME): funds >= 1.5 x `Outposts.cost`
+  at 12 chunks; homes = ABSTRACT non-player settlements with population - 3 >= 5 in the capital's dimension; need = mean
+  `Settlement.need(resource)` over ABSTRACT full settlements, 0.5 if none; seat E = stored `n.gov.effectiveness` for
+  `Council.WORKS` / `Council.MARSHAL` (0.5 to 1.5, vacant 0.5), 1 with no government record. Server
+  `core/OutpostSites`: queued on each AI faction's council day (`Ministries.councilDay`); founding roll before the
+  search, seeded per faction and day (D-O83); search within `outposts.siteSearchMicros` (200, 50 to 5000) microseconds
+  per tick, reads only `TerrainCache`/`TerrainRules` and the save, never loads or generates a chunk; foreign territory
+  read every 2 chunks within ringMax + 24 of each settlement; tries up to 3 best sites with score >= 0.40 through
+  `OutpostService.found`; site block = chunk centre, y = cached terrain height + 1; last 64 reports in memory only (not
+  saved); a RuntimeException in a search is logged and the job dropped. First hut (`Outposts.firstHut`,
+  `BuildPlanner.firstHut`, `WorldSim`): defense -> guard tower; ore or stone -> miner (D-O86); wood -> lumberjack; food
+  -> fisherman; `OutpostRecord.resource` (new optional field). Data `outpost_rules/default.json` "sites" block from
+  `tools/textgen/outposts.py`, `schemas/outpost_rules.schema.json` updated. Config `outposts.aiFounding` (true),
+  `outposts.siteSearchMicros` (200). Command `/colonynations outpost sites <faction> [found]` (op): last report or a
+  synchronous search, head line, up to 5 rows (chunk, score, R L B D, purpose), outcome reason. Lang keys 4,345 (data
+  validated). `SiteSearchTest` (6); pure suite 742 of 742 (sandbox 2026-12-07). D-O84 (steep chunks count as hills),
+  D-O85 (slope per chunk centre / 16; border sampled every 2 chunks), D-O87 (AI outposts need the Territory module);
+  R-O52 (flat featureless land scores about 0.24, no AI outposts there), R-O53 (server path not tested in game until
+  part 2; kill switch `outposts.aiFounding = false`), R-O54 (reports memory only).
+- Outposts Phase 4 part 2 (same PR #95, 0.79.0-outposts4, merged, CI green; commit c52c69e): soak and in-game
+  site search test; as-built notes in outposts design 11 and 18. Pure `outpost/AiSites` gains `terrain(TerritoryEngine)`
+  and `context(state, content, n, dimension, engine, settings, day)` (both moved from `core/OutpostSites`) and
+  `attempt(state, sites, ranked, dimension, terrain, Founder)` with records `Tried(check, outpost)`, `Attempt(outpost,
+  site, outcome)` and interface `Founder` (server `OutpostService.found`, soak `Outposts.check` + `Outposts.found`);
+  behaviour unchanged. D-O88 (a default): `AiSites.homes` requires the parent to hold the materials (30 wood, 20 stone)
+  and the food of a founding (`Outposts.food`) besides the settlers, so a faction without them is skipped
+  (`skip_no_home`) instead of searching and being refused (`refused_materials`; 22 of 67 searches in the first soak
+  run). `SiteSearch.Job.step` checks the clock after every point (was every 8): worst slice 1.97 ms before, 1.08 ms
+  after (first, cold run), 0.245 ms warm, against a 200 us budget. `OutpostAiSoakTest` (pure, 3): 24 AI factions (4
+  each of military_order_state, sapa_empire, sultanate: tier high, founding 1.25; shogunate, clan_chiefdom,
+  pharaonic_throne: low_consolidating, 0.75), valeborn culture, capitals 3,000 blocks apart, no goals, 120 days,
+  synthetic terrain through a real `TerritoryEngine`; each day `EconomyDay.dawn`, `WorldSim.catchUp`,
+  `Ministries.updateAi`, territory evaluation, `Outposts.refresh`, then on council days gate, roll, `SiteSearch.Job` in
+  200 us slices, `AiSites.attempt`. Equal means (D-O89, a soak choice: capital topped up each dawn to settlers,
+  materials, food and 3 x the founding cost): expansionist 24 outposts, 1,854 outpost-days, first on mean day 26.1;
+  secluded 19, 1,333, day 56.7 (asserted high > low and first day high < low); 47 searches, 2,774 sites scored, mean
+  search 0.62 ms, worst search 5.9 ms; purposes resource:food 42, resource:wood 1 (R-O56). Own economies (reported, only
+  sanity asserted): expansionist 18, 693, day 77.2; secluded 17, 1,054, day 65.8; skip_no_home 65 against 40 (R-O55:
+  the economies outweigh the founding drive; spec 05's "expansionist found more" holds only with equal means). Same
+  seed twice, same results. GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite` (batch
+  `colonynations_outpostsite`, X 360000 Z 100000, timeout 400; AI faction "cns_sites", forest terrain cache within 36
+  chunks; `OutpostSites.searchNow(act false)`, then new public hook `OutpostSites.queueForTest`; founded, purpose
+  resource / wood, first hut lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`), passed in CI (run 47896103969).
+  Pure suite 746 of 746 (sandbox 2026-12-07). R-O53 updated (the GameTest ran green). R-O57: CI run 47893304391 on
+  commit 3996dd1 had failed this GameTest with "worst tick 3.086 ms is over 2.272 ms". Cause: `OutpostSites.start()`
+  built the search context (the foreign-territory scan around each home) in one tick. Fix (commit eb3f353, the last
+  before the merge): `AiSites.ContextBuilder` builds it one scan row at a time, in the same 200 us slices as the
+  search (`core/OutpostSites.Running.step`); the soak slices the same way. CI run 47896103969 on eb3f353 (green): 154
+  points scored in 4.50 ms; the sliced search founded after 16 ticks, 3.47 ms in all, worst tick 1.611 ms (limit 2 ms
+  x runner speed, calibration 1275 us, x 1.00); outpost Thalgard, first hut lumberjack. The worst tick is still 8 x
+  the 200 us budget; the founding tick is counted in it and was not measured separately. An earlier green run (commit
+  da5896c, 44 of 44) needed the test capital's wood need pinned (`lastNeed` wood 0.8), because the best score was
+  0.390 < 0.40 with wood need 0. Pure suite after the fix: 763 of 763 (sandbox 2026-12-07).
+- Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, merged 2026-12-07 (merge b064bbf), CI green, 45 of 45 GameTests;
+  branch `claude/project-thread-y3grm8`): outposts without a real colony change hands, are abandoned and chartered;
+  as-built notes in outposts design 9.5. Feature commit on main b50dac1, then a merge of main de69aea
+  (0.80.0-capitals5a); after it Capitals PR #102 took 0.84.0 (merge b72a50a) and Economy PR #101 took
+  0.85.0-economy2b (merge 5b7e219); Capitals PR #104 took 0.86.0-capitals6 (merge 52e65fe), so part 2 is 0.87.0.
+  Phase 5a split (D-O90): part 1 is outposts without a real colony (never materialized), on faction records only; part
+  2 is real colonies (`IPermissions#setOwner`, ranks, citizens home, `captureStep` for players, outposts as siege
+  objectives, `abandonMode` RUINS/REMOVE, `aiCapturesPlayerOutposts`, `playerSurrender`), the player's charter and
+  abandon buttons, and the GameTests "capture transfers ownership" and "abandonment returns citizens and loses no
+  items". New pure `outpost/Fates`: `Settings(capture, charter, charterDays, charterEmeralds)`, defaults true, true,
+  10, 100 (static volatile `settings`). `mayTake(outpost, captor)`: module on, `capture` on, captor not ended, outpost
+  standing (not RUIN), no real colony; every government may hold outposts until Phase 5b's forms (`allowsOutposts`,
+  D-O91). `taken(state, outpost, from, how, day)`: the record gets `capturedFrom` and `heldSince` = day, the parent
+  becomes the new owner's nearest standing non-outpost settlement (`Outposts.nearestParent`, D-O92), charter progress,
+  `unpaidDays` and `lowMoraleDays` are reset, `wallTarget` is lowered to `wallLevel` and `wallStop` is cleared. `RULE`
+  is the `Cession.outpostRule` while the module runs; `listener(contentSupplier)` is a `Cession.Listener`: for an
+  outpost the loser gets every casus belli with source `settlement_lost` (that is `claim`) against the winner via
+  `Wars.fromSource`, and the record is `taken` ("captured" for goal `siege`, else "ceded"). Surrender (design 9.2):
+  `givesUp` = AI owner and `lowMoraleDays` >= 3; `surrenderTo(state, outpost, owner, nearChunks)` = of the factions at
+  war with the owner that own chunks within 16 chunks, the one with the most chunks, then the smaller id, that
+  `mayTake` (D-O94); `surrender(...)` moves the record with `Factions.moveSettlement`. Abandonment (9.3): `unpaid` =
+  AI owner and `unpaidDays` >= 30; `abandon(state, outpost, reason, day)`: people and stocks go to the parent (else
+  the owner's nearest standing non-outpost settlement; with none they stay), state RUIN, faction history
+  `outpost_abandoned`; false for a real colony or a ruin (D-O93); reasons abandoned, surrendered, unpaid. Charter
+  (9.4): `connected` (AI: a chain of finished `FactionRoad`s from the outpost to a standing non-outpost settlement of
+  the faction, also through its other outposts; player faction: not cut off), `charterBlock` (off, ruin, real, road,
+  days; days = day - `heldSince` >= 10), `charterCost` 100, `charter` (needs funds >= cost, pays through
+  `Treasury.spend(..., Category.OUTPOST)`, clears `kind` and `role`, keeps the record with `OutpostRecord.charteredDay`
+  (design 9.4: `Outposts.record` returns null for a non-outpost, `Outposts.chartered` gives the kept record,
+  `Outposts.refresh` keeps it, `WallDay` rates the wall without raising it, `WorldSim` keeps its term in defense),
+  history `outpost_chartered`),
+  `aiCharter` (funds >= `charterFunds` 2 x cost; at most one per council day, lowest id first) (D-O95). `Change(kind,
+  settlement, from, to, reason, paid, day)` records wait in `Fates.drain()`; kinds captured, ceded, surrendered,
+  abandoned, chartered. `war/Cession` (agreed with the Capitals thread 2026-12-07; `capture_capital` behaviour and the
+  order of `Cession.LISTENERS` unchanged; `Cession.reset()` still restores `NO_OUTPOSTS`): constants
+  `BORDER_SETTLEMENT` and `SIEGE`; `cedes(goal)` (capture_capital or border_settlement); `target(...)` for
+  `border_settlement` gives `nearestOutpost(state, winner, loser)`, the loser's outpost that `allowed` lets go,
+  nearest (straight chunks, same dimension) any standing settlement of the winner, ties by id; `capture(state, winner,
+  loser, s, day)`: AI against AI, an outpost that `allowed` lets go changes faction at once with goal `siege`; false
+  otherwise. `war/Wars`: the two `CAPTURE_CAPITAL` goal checks (in `check` and `best`) now use `Cession.cedes(goal)`;
+  at a won siege between AI factions `Cession.capture` is tried first, and only if it returns false the settlement
+  joins `w.occupied` (D-O96: +15 siege score, no daily occupation points, no liberation by battle). Data:
+  `tools/textgen/war.py` war goal `border_settlement` now `available: true` (was false, "Territory borders (03) and
+  Outposts (05)"); `outpost_rules/default.json` new block `fate` {surrenderDays 3, surrenderChunks 16,
+  abandonUnpaidDays 30, charterFunds 2} (`OutpostRulesDef.Fate`, `tools/textgen/outposts.py`,
+  `schemas/outpost_rules.schema.json`). Config section `outposts`, new keys `capture` (true), `charter` (true),
+  `charterDays` (10, 0..365), `charterEmeralds` (100.0, 0..100000); `NationsConfig.fateSettings()`. Server
+  `core/OutpostService`: `applySettings(svc)` (every tick) sets `Fates.settings`, sets `Cession.outpostRule` to
+  `Fates.RULE` while the module is on (else `NO_OUTPOSTS`), adds the listener once per server and posts pending
+  changes (`postFates`); `clear()` (called from `NationsService.clear`) removes the listener. `fateDay(svc)` runs each
+  dawn after `supplyDay` while the module is on, for AI outposts without a real colony: an unpaid one is abandoned
+  ("unpaid"); one that gives up surrenders to `surrenderTo(... nearChunks(svc, s, 16))` if the owner keeps another
+  settlement, else it is abandoned ("surrendered"); `Factions.checkCapitals` posted when an outpost became a ruin; AI
+  factions on their council day (`Ministries.councilDay`) run `Fates.aiCharter`. `nearChunks`: with the Territory
+  module, chunk owners in a Euclidean circle of the radius around the outpost's chunk (own faction left out); without
+  it, factions with a standing settlement within the radius (1 each). API events (package `api/event`):
+  `OutpostCapturedEvent(settlementId, fromFactionId, toFactionId, how)` (how: captured, ceded, surrendered),
+  `OutpostAbandonedEvent(settlementId, factionId, reason)`, `OutpostCharteredEvent(settlementId, factionId, paid)`;
+  log line `[colonynations] outpost <name>: <kind> ...`; online members of a player faction on either side are told
+  (`colonynations.outpost.fate.<kind>`). `faction/FactionEvent`: `OUTPOST_ABANDONED` "outpost_abandoned",
+  `OUTPOST_CHARTERED` "outpost_chartered". Lang keys 4,778 after merging main (7 new:
+  `colonynations.faction.history.outpost_abandoned`, `.outpost_chartered`,
+  `colonynations.outpost.fate.captured|ceded|surrendered|abandoned|chartered`). `war/OutpostFatesTest` (6, all pass):
+  `border_settlement` cedes the outpost nearest the winner; without an outpost or with the rule off
+  `border_settlement` is not offered; a siege takes an outpost instead of occupying it; a starving garrison surrenders
+  to an enemy nearby, else abandons the outpost; an AI outpost unpaid for thirty days is abandoned; an AI faction
+  charters an outpost with a road after ten days with twice the cost. Pure suite before merging main: 769 tests, 768
+  passed; the 1 failure was a mistake in the new test (wrong war goal) and passed after the fix (6 of 6); after merging main
+  and the charter fix (`WallDayTest#aCharteredOutpostKeepsItsWallAndItsTermInDefense`) 782 of 782 (sandbox 2026-12-07). No GameTest
+  in part 1 (R-O59). D-O90 to D-O96; R-O58 (outposts are usually the weakest siege target, so AI wars may trade them
+  often; unmeasured until the 5b soak), R-O59, R-O60 (the history line of an abandoned outpost does not say why); text
+  in `mods-src/colonynations/docs/outposts/risks-and-questions.md`.
+- Outposts Phase 5a part 2 (0.87.0-outposts5a2; PR #105, merged 2026-12-07 (merge 5e01593), CI green, 49 of 49
+  GameTests (run 47940814590 on head 3f589bc); branch `claude/project-thread-y3grm8`):
+  outposts with a real colony change hands and are abandoned; as-built notes in outposts design 9.6 (R-O61 fix in
+  11.6, config in 16, tests in 18). Commits b2d989a (fix) and d2c8f37 (feature), then merge 39a94c2 of main b72a50a
+  (Capitals PR #102, 0.84.0-capitals5b), merge 6732b7d of main 5b7e219 (Economy PR #101, 0.85.0-economy2b) and merge
+  3f589bc of main 52e65fe (Capitals PR #104, 0.86.0-capitals6), which took 0.87.0. Phase 5a is now three parts (D-O99): part 3 = the player's charter and abandon buttons (Outpost window and
+  Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults,
+  "move in" restored); then 5b. Pure `outpost/Fates`: `Settings(capture, charter, charterDays, charterEmeralds,
+  aiTakesPlayers, playerSurrender, realColonies)`, defaults true, true, 10, 100, true, false, false;
+  `withRealColonies(boolean)`; `realColonies` is not a config key (`OutpostService.applySettings` turns it on; pure
+  tests and soaks keep part 1's rule). `mayTake(outpost, captor)`: module on, `capture` on, captor standing, an
+  outpost, not RUIN, not MATERIALIZING; a real colony only with `realColonies`; a player's faction only a real outpost;
+  an AI a player's outpost only with `aiTakesPlayers` (D-O97). `transfer(state, content, outpost, from, to, how, day,
+  changes)`: `Factions.moveSettlement`, then `Factions.checkCapitals` (an outpost that was its faction's capital passes
+  the capital on, as a cession does; agreed with the Capitals thread 2026-12-07), the loser gets the casus belli of
+  source `settlement_lost` (`claim`), `playerOwned` = the new faction is a player's, `ownerUuid` = that faction's
+  `ownerUuid` (its Sovereign) or null, then `taken`; an overload without `changes` queues them for
+  `Fates.drainFactions()`. `surrender(...)` = `transfer` with how "surrendered". `capturedInWar(state, content, w,
+  captor, loser, s, day)`: after a player's faction held an AI outpost's Town Hall area (`Sieges.captured` +15, +25 for
+  a capital), the outpost is removed from `w.heldBy(captor)` and goes through `transfer(..., "captured")`; false (stays
+  occupied) when `mayTake` refuses or it is the loser's last settlement. `givesUp`: AI owner, or a player's with
+  `playerSurrender`; `lowMoraleDays` >= 3. `home(state, outpost)`: the parent while it is a standing non-outpost
+  settlement of the same faction, else `Outposts.nearestParent`, else null. `abandon` refuses a non-outpost, a RUIN and
+  a MATERIALIZING colony (was: any real colony); a real colony's people are moved by the server. War:
+  `Sieges.outpostTarget(state, besieger, player)` (AI besieger, player target with more than one holding; of the
+  player's outposts `mayTake` allows, the one nearest any of the AI's standing settlements, straight chunks, same
+  dimension, ties by id; else null); `Sieges.besiegeOutpost(state, content, w, besieger, player, o, sb, so, u, day)`:
+  `w.sieges++`, local = `Wars.power(o)` x `Wars.factor(content, player)`, held = 1.25 x local + 0.5 x max(0, so -
+  local), P = `Wars.chance(sb, held)`; won (u < P): +15 (+25 the player's capital), `Fates.transfer(..., "captured")`
+  (queued), log "outpost_taken", news SIEGE_WON, the player's colony loses no people; lost: -8, the AI loses people
+  (`Wars.casualties` of its largest settlement, `LOSER_CASUALTIES`), the player takes captives (`Captives.take`), log
+  "outpost_held", news SIEGE_LOST. `Wars.engage` AI-against-player branch: after the joint-project objective
+  (unchanged), an AI besieger ahead (p >= 0.5 for it) besieges `outpostTarget` when there is one, else a battle as
+  before; raids still alternate (D-O100). `Cession.allowed`: for an outpost the REAL and MATERIALIZING refusals are
+  left to `Cession.outpostRule` (`Fates.RULE` = `mayTake`); other settlements unchanged (R-C42 still holds); agreed with
+  Capitals 2026-12-07. `core/WarService`: CAPTURED calls `Fates.capturedInWar` after `Sieges.captured`; `announce`
+  posts `Fates.drainFactions()` right after `Cession.drain()`. Server: `OutpostService.applySettings` sets
+  `Fates.settings = NationsConfig.fateSettings().withRealColonies(true)`; `postFates` (each tick) posts
+  `Fates.drainFactions()` through `svc.factions().post`, then calls `OutpostFates.apply` for each `Fates.Change` before
+  the event, log line and messages (`clear()` drains too); `fateDay` (dawn) now also takes outposts with a real colony
+  (skips non-outposts, RUIN, MATERIALIZING), unpaid stays AI only, giving up per `givesUp`, no own `checkCapitals`
+  (`transfer` does it). New `core/OutpostFates`: `apply(svc, change)` only for `colonyId >= 0`; captured, ceded,
+  surrendered: `handOver(svc, s, newFaction)`; abandoned: `leave(svc, s, abandonMode)`; a RuntimeException is logged.
+  `handOver` (D-O98): owner = `FakeOwners.get(level, to)`, the new faction's FakePlayer, player factions too (as at the
+  charter, `OutpostService.foundForPlayer`); `IPermissions#setOwner` when different (MineColonies
+  `Permissions.java:498-511`: removes the old owner from the player list, sets owner name and UUID, `fullyAbandoned`
+  false; needs only `getName` and `getUUID`); the FakePlayer removed from important players and close subscribers;
+  every other player in `getPlayers()` removed (`removePlayer`); `Settlement.grantedRanks` and `hostileTo` cleared;
+  `FactionService.syncRanks()` (Sovereign and Lords Officer, Members Friend); `WarService.syncHostile` while the war
+  runs; `OutpostColonies.apply` re-applies the hut cap; log "[colonynations] outpost <name>: colony <id> handed to
+  <faction> (<n> rank(s) taken away)". `leave(svc, s, mode)` (design 9.3): no colony gives "no_colony"; home =
+  `Fates.home`; a REAL home colony gets every citizen through `OutpostColonies.moveAll` (sorted by id, children and
+  captives too; the citizen-move fallback of ground-truth section 7: name, gender, skills, saturation, inventory,
+  spawned at the home's Town Hall or centre; with a home id the child flag and captive mark go along; items that do not
+  fit dropped at the home's hall); a simulated home gets the people added to its population; then `Removal.emptyOut`
+  (now public; any citizen left removed without dying, "move in" off), population 0. RUINS (default): colony,
+  buildings and containers stay, members keep their ranks to empty it ("ruins"); REMOVE: `colonyId` -1 and
+  `deleteColonyByDimension(id, false, dim)` (hut blocks removed, inventories drop as items; "removed"). Config section
+  `outposts`: `abandonMode` (RUINS|REMOVE, default RUINS, the existing `NationsConfig.Removal` enum),
+  `playerSurrender` (false), `aiCapturesPlayerOutposts` (true; AI wars against players need
+  `government.war.againstPlayers`, default off); no new lang keys. R-O61 fix (Phase 4 site search; main's push run
+  47934916108 on merge b064bbf failed `anaifactionfindsandfoundsanoutpostsite` with "worst tick 2.811 ms is over 2.000
+  ms"): `core/OutpostSites.tick` no longer founds in the tick that finishes the search; `Running.searched` is set and
+  the next tick runs `finish` alone, measured as `OutpostSites.worstFoundNanos()` (new public getter, reset by
+  `queueForTest` and `clear`); `worstTickNanos` and the report's `nanos` count the search only. GameTest
+  `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`: search ticks < 2 ms x `RunnerSpeed.factor`, the
+  founding tick logged and held above 0 and below 10 ms x factor (a game choice: a fifth of a 50 ms tick, at most once
+  per council day); earlier, with the founding counted in, 1.611 ms (PR #95 run 47896103969) and 1.493 ms (PR #103 run
+  47903234232). Tests: pure `war/OutpostFatesRealTest` (6); `war/OutpostFatesTest` (6, `Settings` with 7 arguments,
+  the unpaid test ends on "never while its colony is being pasted"); pure suite 788 of 788 before merging main b72a50a
+  (sandbox 2026-12-07), 800 of 800 after merging main 5b7e219. GameTests `OutpostFateGameTests` (batch `colonynations_outpostfate`, X 440000, timeout 600
+  each): `captureTransfersOwnership` (Z 60000: "CNFateHolder" founds an outpost 20 chunks east; AI faction "cnf_ai";
+  `government.war.againstPlayers` on for the test and restored; `besiegeOutpost` with a fixed roll u = 0 moves it to
+  the AI: owner the AI's FakePlayer, founder without Officer or Owner rank, `grantedRanks` empty, `capturedFrom`,
+  parent the AI capital, no bookmark, `claim` for the player, 3 people; then repeated `captureStep(60 s)` with the
+  founder in the Town Hall area takes it back: owner the player faction's FakePlayer, founder an Officer in
+  `grantedRanks`, parent the player's colony, bookmark back, 3 people) and `abandonmentReturnsCitizensAndLosesNoItems`
+  (Z 100000: "CNFateLeaver", a chest with 10 bread by the hub, a settler carrying 5 bread; `Fates.abandon(...,
+  "abandoned")`, what part 3's button will call, gives a RUIN with 0 people, the parent 8 again with every settler's
+  name and the 5 bread, the colony and Town Hall block still there, the chest still 10 bread, no item entity within 48
+  blocks of the hub or the parent, "move in" off, the founder still a member, not a holding, no bookmark, history
+  `outpost_abandoned`); both passed in CI (run 47940814590; in it the site search GameTest measured a worst search
+  tick of 0.215 ms and a founding tick of 1.095 ms); REMOVE mode not GameTested. D-O97 to D-O100; R-O61 (the founding
+  counted in the search's worst tick, fixed), R-O62 (a moved citizen is a new citizen: job, home, happiness history and
+  Colony Relations' relationships do not go with it; what else MineColonies carries is `UNVERIFIED`), R-O63 (REMOVE not
+  GameTested; dropped hut inventories vanish after 6,000 ticks unless picked up), R-O64 (the AI's siege choice in
+  `Wars.engage` is covered by the pure test only), R-O65 (an AI faction running a former player outpost is not tested in
+  game beyond the hand-over); R-O59 resolved by the two GameTests.
+- Outposts Phase 5a part 3 (0.89.0-outposts5a3; PR #108, merged (merge 08b8952), CI green, 50 of 50 GameTests (run
+  47945802553); 0.88.0 went to Economy PR #106 (merge bf528e3); branch `claude/project-thread-y3grm8`, commit 382bdd7
+  on merge 5e01593): the player's charter and
+  abandon buttons and the charter of a real outpost (D-O99); as-built notes in outposts design 9.7 (tests in 18,
+  in-game checks 11 and 12 in 18.1). Pure `outpost/Fates`: `charterBlock` reasons off, ruin, materializing (new), real
+  (only while `Settings.realColonies` is off: pure tests and soaks; the server turns it on, so real outposts are
+  chartered there), road, days; `charterItems()` = `Outposts.emeraldItems(charterCost())`, 100 emerald items (players
+  hold no abstract emeralds, D-O25); `charter` (AI and pure test path: treasury, `Category.OUTPOST`) calls new public
+  `completeCharter(state, n, outpost, day, paid)` (re-checks `charterBlock`, keeps the record with `charteredDay`,
+  drops a wall level being raised, resets morale, readiness, guards and `realHuts`, clears kind and role,
+  `Pressure.invalidate()`, history `OUTPOST_CHARTERED`, Change "chartered" with paid); new `playerCharterBlock(state, n,
+  uuid, outpost, day, emeraldItems)` (off, rank via `Outposts.mayCharter`, then `charterBlock`'s reasons, then
+  emeralds) and `playerAbandonBlock(state, n, uuid, outpost)` (off, rank, ruin, materializing, no_home when
+  `Fates.home` is null); the abandonment is the existing `Fates.abandon(..., "abandoned", day)`; `aiCharter` also
+  charters real outposts on the server. Server: `OutpostFates.apply` case "chartered" -> `lift(svc, s)` ->
+  new public `OutpostColonies.lift(svc, s, colony)` (kept record via `Outposts.chartered`; every `PLACE_HUTS` the cap
+  took given back with `HutCap.permissions(false, false, ranks, r.placeHutsOff, -1)`, the uninstall path's rule;
+  `r.placeHutsOff` cleared; "move in" on through `moveInOn`, MineColonies' default true, `BuildingModules.java:525` at
+  tag v1.21.1-1.1.1420; returns ranks given back or -1); log "[colonynations] settlement <name>: colony <id>
+  chartered, the outpost cap lifted (...)". Hub cap, allowed huts, level caps and population cap stop because it is no
+  longer an outpost; the Outpost bookmark goes. D-O101 (default, flagged for Scott): the colony stays owned by the
+  faction's FakePlayer and the Sovereign and Lords stay Officers (MineColonies looks a player's colony up by owner and
+  expects one: `ColonyManager#getIColonyByOwner`, `CreateColonyMessage.java:157` at tag v1.21.1-1.1.1420). UI:
+  `GovernmentService.fateRows(rows, player, self, o, r, prefix)` on the Government page's Outposts list ("gov:") and in
+  the Outpost window ("out:", header "Charter or abandon"): "Charter" (100 emerald items from the inventory, as the
+  wall fee) or the reason line (days, emeralds, road, ruin, materializing, real; nothing for off and rank); "Abandon"
+  asks, then a WARN line per `abandonMode` and "Confirm" within 600 ticks (`ABANDON_CONFIRM_TICKS`, 30 s), else "The
+  confirmation for <name> ran out; press Abandon again."; no_home shows a WARN line instead. Requests
+  `gov:`/`out:` `outpost_charter:<id>`, `outpost_abandon:<id>`, `outpost_abandon_confirm:<id>`, all re-checked on the
+  server. 24 lang keys in `tools/textgen/outposts.py` (4,858). Tests: `war/OutpostFatesRealTest` +3 (now 9); pure
+  suite 803 of 803 (sandbox 2026-12-07, on top of main 5e01593); GameTest `abandonmentReturnsCitizensAndLosesNoItems` now
+  presses "Abandon" then "Confirm"; new `OutpostFateGameTests#charterLiftsTheOutpostCap` (Z 140000, "CNFateCharter":
+  days and emeralds refusals, then chartered with 100 emeralds; next tick `PLACE_HUTS` back for the Officer rank,
+  "move in" on, no bookmark, owner still the faction's FakePlayer, founder still Officer, 3 people); both passed in CI
+  (run 47945802553).
+  R-O66 (charter paid in emerald items, not Economy's player treasury), R-O67 (MineColonies' Town Hall still shows the
+  FakePlayer as owner), R-O68 (pending "Abandon" kept in memory only, forgotten at a restart). In game for Scott:
+  "Charter" on an outpost held 10 days with 100 emeralds, then a 4th hut; "Abandon", then "Confirm".
+- Outposts Phase 5b part 1 (0.92.0-outposts5b1, after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
+  5faec1a, then merge f5feeba of main 13975fe (Capitals PR #107, tests and docs, no version bump); PR #111, merged
+  2026-12-08 (merge dc48b3a), CI green on head a0c5a18 (run 47955661893, 52 of 52 GameTests; the first run,
+  47951234379, failed only the known flaky `ProvisionGameTests` WAIT_CROPS stage, unrelated)):
+  government outpost forms, their game effects, `allowsOutposts` and the codex; as-built notes in outposts design 12.1
+  (and 7.8, 8.4, 9.1, 10.3, 11.3, 13, 14, 18; in-game check 13 in 18.1). Phase 5b is now three parts (D-O102): part 2
+  government-keyed wall styles for sunreach and jadecourt and the optional compact hub style; part 3 the soak (R-O58),
+  risk register update and spec 05 completion report. Data `outpost_forms/<government>.json` (13 files from
+  `tools/textgen/outposts.py`: `OUTPOST_FORMS`, `outpost_form()`, `OUTPOST_FORM_FILES`, `FORM_BUILDING_ROLES`,
+  `FORM_NAMES`, `FIT_NAMES`, `FORM_NOTES`, `FORM_LANG`, `form_buildings()`; schema `outpost_forms.schema.json`: fit
+  supported/partial/corrected/departure/none, basis `^basis-outposts O[0-9]+$`, bonus keys garrison, sendCap, link,
+  coastal, staging): military_order_state convent_castle (supported, O1, O3, O4; garrison 1.5, hut cn_temple),
+  sapa_empire tambo (supported, O5, O6; sendCap 4), jarldom longphort (partial, O7, O8; coastal, staging 1.5),
+  merchant_republic port_of_call (corrected, O10, O11, O12; coastal, hut cn_market), shogunate sekisho (departure, O13
+  to O17; link 2.0), monarchy siege_castle (partial, O18, O19), pharaonic_throne colonial_settlement (supported, O20,
+  O21; wall material `UNVERIFIED` in the note), polis frontier_fort (supported, O23, O24, O25), sultanate palanka
+  (supported, O26, O27, "partial in period" in the note; link 1.5); clan_chiefdom, holy_lordship,
+  ecclesiastical_principality, mining_free_town "generic", fit none, `available: false`; every form `allowsOutposts:
+  true` (D-O22). `outpost_buildings/military_order_state.json` and `merchant_republic.json`: the default 11 huts plus
+  the form's hut (maxLevel 3; role enum gains "trade"). `outpost_rules` `sites.inlandFactor` 0.5 (clamped in `repair`,
+  which now also replaces a null `sites`). Java: `data/OutpostFormDef` (`Bonus` defaults garrison 1.0, sendCap 0 = the
+  rules', link 1.0, coastal false, staging 1.0; `sendCap(Supply rules)`; `repair()` clamps 0..10; `generic(government)`);
+  `Content.outpostForm(government)` (own file else generic, never null); `Content.wallStyle` honours a form's
+  `wallStyle` first (D-O13). Effects (game balance, D-O103): `WallBuild.rating(..., garrisonFactor)`, `WallDay.rate(content,
+  s, r, government)` (old 3-arg = 1.0; `OutpostWallWorks`, `GovernmentService.wallRows`, `OutpostCommands` use it);
+  `Supply.day(..., sendCap)` via `OutpostService.supplyDay` and the Outpost window's food line; `SiteScore.score(...,
+  linkWeight)` (wL x weight in numerator and denominator); `SiteSearch.Context` `linkWeight`, `coastal` (7-arg
+  constructor kept): no sampled river, lake or ocean chunk within `sites.window` 3 -> score x `inlandFactor` (R-O69);
+  `AiSites.ContextBuilder` reads the form; `Staging.stagingChunks(content, attacker)` used by `staged`. Not built: Sapa
+  network road, Merchant trade income, Shogunate seclusion bonus. `allowsOutposts` false (datapack only):
+  `Outposts.Failure.FORM` (after ENDED), `AiSites.Skip.FORM` (`skip_form`), `Fates.formAllows` (static volatile
+  `Predicate<Nation>`, set by `OutpostService.applySettings` when the content changes, reset by `clear`) in `mayTake`.
+  Codex (D-O104): pure `outpost/Forms.codex(content, government)` -> `GovernmentService.formRows` on the Government
+  page's Outposts page (after the page note, before the outpost rows) and at the end of the Outpost window's left
+  column; every effect line starts "Game effect:". Validator `outpost_form_checks` (after `wall_style_checks`; its first
+  run caught the Military Order note missing O4, fixed); `OUTPOST_FAILURES` gains "form". 43 lang keys (4,866 ->
+  4,909). Tests: `TestContent.with(folder, id, json)`; `outpost/FormsTest` (9); related classes 53 tests pass; pure
+  suite 817 of 817 (sandbox 2026-12-08, before merging main 13975fe) and 818 of 818 after it and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110); no new GameTest. R-O69 ("by water" = any sampled
+  water chunk within 3 chunks, a game number), R-O70 (codex rows and form huts unseen in game; AI Merchant Republic
+  outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
+  outpost; a market in a Merchant Republic outpost.
+- Outposts Phase 5b part 2 (0.96.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, 0.94.0 to Capitals PR #113, merge 446b23b, and 0.95.0 to Economy PR #115, merge 8161478; branch `claude/project-thread-y3grm8`,
+  restarted from main dc48b3a after PR #111 merged, commit d148d15, then a merge of main 446b23b; PR #114, merged
+  (merge 48ae282), CI green): government wall styles for
+  sunreach and jadecourt; as-built notes in outposts design 12.2 (and 2.2, 5.5, 7.6, 7.7, 7.9, 13, 14, 17, 18; in-game
+  check 14 in 18.1). `wall_styles/<id>.json` (9 files from `tools/textgen/outposts.py`; schema `wall_style.schema.json`
+  gains `named`): polis (O25) level 1 rubble enclosure (cobblestone, 2 high, no crenels), level 2 limestone-faced wall
+  (andesite body on a cobblestone footing, 4 high), towers andesite on cobblestone; sultanate (O26) palanka (three
+  blocks wide, oak logs on both faces, dirt between, 3 high, dirt bank row), tall palanka (coarse dirt core and bank, 5
+  high), towers oak logs on coarse dirt; shogunate (O15, O17) wooden barrier (dark oak log posts on a dirt bank),
+  granite wall (4 high), towers granite (a walled outpost stays a departure, D-O23 unchanged); holy_lordship (O29, home
+  sites) wooden palisade (jungle logs on a dirt bank), masonry wall with a palisade (cobblestone 3 high, 2 rows of
+  jungle logs on top, 5 high), towers cobblestone; sapa_empire (O6) low cut-block wall (stone bricks, 2 high),
+  cut-block wall three blocks thick (stone brick faces, cobblestone core, 4 high), towers stone bricks. Pharaonic
+  Throne generic (Old Kingdom material `UNVERIFIED`, O21); Merchant Republic its culture's style. Lookup unchanged
+  (`Content.wallStyle(culture, government)`: form's `wallStyle`, else the government's, else the culture's, else
+  generic, D-O13); a government style wins in any culture. Stand-ins (andesite for gray limestone, stone bricks for cut
+  blocks, cobblestone for Maya masonry, dark oak and jungle logs, oak logs for the palanka) are look choices (D-O107).
+  Per-piece materials for simulated building (levels 1, 2, 3) keep each level's generic total: polis stone 6, 12, 36;
+  sultanate wood 6, 12, 36; holy_lordship wood 6, then stone 8 + wood 4, then stone 30 + wood 6; sapa_empire stone 6,
+  12, 36; shogunate the default. Level names: `WallStyleDef.Level.named`, `WallStyleDef.levelKey(style, level)`
+  (`colonynations.wall_style.<style>.level.<level>`, else `colonynations.wall.level.<level>`), used by
+  `GovernmentService` wall rows (Government page and Outpost window) and `/colonynations outpost wall` lines; new row
+  `colonynations.gov.outposts.wall.style` "Wall style: %1$s"; 20 lang keys (4,944 after the rebase on main). D-O105:
+  `OutpostRecord.wallStyle` (additive, record version 1, schema 2); `WallDay.pin(content, nation, record)` pins the
+  faction's style when a level starts on a wall with no piece, clears it while no piece stands and nothing is raised,
+  pins a standing wall without a pin (saved before this part) to `content.wallStyle(culture, null)`; `WallDay.style` read-only; called by `WallDay.day`, `WallDay.build` and
+  `OutpostWallWorks.style` (every build, paste, repair and check), so a capture (`Fates.taken`) or a reform
+  (`Governments.reform`) no longer rebuilds a standing wall in another style. `tools/blueprints/gen_walls.py`: shapes
+  `palisade`, `masonry` (`crenels`, `top`, `height`), `thick` (`outer`, `core`, `bank`); gate opening max(2, height -
+  1), no lintel on a wall 2 high; optional `tower` materials; logs upright; 137 files (61 existing byte-identical,
+  `--check` in CI). Validator `wall_style_checks`: a named level needs its lang name; one style per government. Not
+  built: the compact hub style (D-O106; the faction style's Town Hall meets the deliverable). Tests:
+  `outpost/WallStylesTest` (6); `WallBuildTest` style test (polis -> polis, pharaonic -> generic, 9 styles); GameTest
+  `OutpostWallBuildGameTests#theWallBlueprintsLoadFromTheJar` loads 135 blueprints, timeout 400 -> 800 ticks; pure
+  suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it, 849 of 849 after merging main 446b23b and 856 of 856 after merging main 8161478 (Economy PR #115). R-O71 (new
+  shapes unseen in game; thick walls fill rows 1 to 3 of the cell), R-O72 (a wall saved before this part assumed in its culture's
+  style). In game for Scott (design 18.1 check 14): an outpost of each of the five governments raised to level 3;
+  shapes, gates, towers, wall rows.
+- Outposts Phase 5b part 3 (0.97.0-outposts5b3, provisional: the next free minor on `main` when it merges; PR #118):
+  the soak, the risk register update and the spec 05 completion report (D-O102); as-built notes in outposts design
+  9.8, 18 and 18.2, report `mods-src/colonynations/docs/outposts/completion-report.md`. Pure `outpost/Fates.dawn`
+  (the whole dawn fate step; per outpost: depopulated, else unpaid, else gives up -> surrender or abandon; then
+  `Factions.checkCapitals` and AI charters) and `outpost/Supply.dawn` (`Supply.Result` per outpost), which
+  `core/OutpostService.fateDay` and `supplyDay` now call (behaviour unchanged), so the soak runs the server's own
+  steps. New `Fates.depopulated` (population below `EconomyRules.ABANDON_POPULATION` 2) and abandon reason
+  "depopulated". D-O108: `faction/Network` migration skips outposts, as source and destination. D-O109: `sim/Economy`'s
+  ruin rule skips outposts while the module is on; `Fates.dawn` abandons them as "depopulated" (no silent ruin). Pure
+  `outpost/OutpostSoakTest` (3: 12 AI factions, 200 days, forced `border_settlement` wars; default, charters off,
+  determinism): default 27 founded, 17 chartered, 4 ruins, 6 standing, 3 sieges all on outposts; charters off 17
+  founded, 7 captured, 10 standing; worst outpost dawn 2.297 ms. R-O58 measured (outposts are the usual siege target;
+  kept), R-O73 (AI factions charter most outposts within about 10 days; question for Scott), R-O74 (the threat term
+  is small in play). New unit tests `OutpostFatesTest#aDepopulatedOutpostIsAbandonedAtDawnWithItsPeopleSentHome`,
+  `OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns`; pure suite 861 of 861; no new
+  GameTest. With it spec 05 is complete, pending Scott's in-game checks (outposts design 18.1) and his answers to the
+  questions in the completion report. (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder
+  `notes/factions-plans/`, not in the repo.)
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
@@ -817,6 +1179,84 @@ paths:
   transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
   the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
   `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
+- Emerald Economy (spec 06) Phase 2b part 1 (0.85.0-economy2b, design 20.4): `economy/market/PriceFormula` and
+  `MarketDay` price every resource in every town each dawn (design 9.1; `controlled` rules for governments with price
+  rules), keep a 30-day history in `EconomyRecord.priceHistory` and post `PriceSpikeEvent`; `trade/Prices` reads
+  `Settlement.priceFactor`, and `Market.refresh` re-prices after a trade. Economy off = the old need/surplus formula.
+  D-E18 (demand floor 0.1, open orders 0), D-E19 (2b in two parts, one PR), R-E20, R-E21.
+- Emerald Economy (spec 06) Phase 2b part 2 (0.85.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
+  (building `cn_market`, max level 3, job `merchant`, package `markethut/`, registered like the temple), stalls 2/4/6
+  racks, three jar packs "Colony Nations Markets: Valeborn/Northfolk/Sunreach" from `tools/blueprints/gen_markets.py`
+  (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
+  `MarketHut.closedReason` (economy off, Sapa `no_internal_market`, modes without an internal market). D-E20..D-E22,
+  R-E22, R-E23. GameTests `MarketGameTests`, TradeGameTests stage 6c. Next: Phase 3, citizen trade.
+- Emerald Economy (spec 06) Phase 3a (0.85.0-economy2b, same PR as 2b, design 20.6): `economy/citizen/Purchasing`; each
+  dawn `MarketDay` sets a simulated town's purchasing power (food, goods and luxury output per person over the needs
+  basket at its dawn prices, D-E23) and morale term 10 x h, which `WorldSim` adds; sharing formula ready for 3b.
+  `FactionSoakTest` runs the economy dawn (exchange modes, prices) as the server does. R-E24. Next: 3b, citizen trade.
+- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, design 20.7): ledger accounts HOUSEHOLD (`h:<sid>|<citizen>`) and
+  PAYROLL (`p:<sid>`) in `MoneySupply.total`; `EconomyRecord.households/payroll/citizens/paydays`;
+  `core/CitizenTradeService.tick` (after `EconomyService.tick`) runs `CitizenTrade.due` batches (8 adults, L slots a
+  minute, per-settlement phase), stalls = `BuildingMarket.getContainers` racks in loaded chunks, seller = payroll
+  (player town) or purse (AI town); `colonynations_economy` happiness once a minute; tags `colonynations:clothing`,
+  `colonynations:luxury` from `tools/textgen/economy.py`. GameTest TradeGameTests stage 6c `citizenTrade`.
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, design 20.8): pure `economy/tax/Taxes.dawn` runs in
+  `EconomyService.onNewDay` after `MarketDay` (and in `FactionSoakTest`); AI factions only, capital neither taxed nor
+  paid; categories TAX, WAGES, MINTED; `price_rules` fields taxCoin, wagePerWorker, unpaidWagesStability,
+  mintPerOreUnit, mintCap, mintBufferDays; institutions `mint` and `mine_wages` are mechanics (audit 68/2);
+  `-Dcolonynations.taxesOff=true` turns the step off. Kind and labour taxes wait for 4b (D-E27).
+- Emerald Economy (spec 06) Phase 4a part 2 (0.93.0-economy4b2, PR #112, design 20.9): `Taxes.playerColonies` taxes each citizen's
+  wage of yesterday (`CitizenTrade.State.wage`, `incomeDay`) from the household to the faction (a payout delivered as
+  emeralds), rate `Taxes.playerRate` = taxCoin x tax policy x (1 + the capital Treasury's `tax`) x coin share; `Taxes.playerTaxes`
+  false while War 'N Taxes is loaded (D-E7). Pure `economy/mint/CoinMint` (per item = mintPerOreUnit x item value / ore
+  unit value; tag `colonynations:mint_ore` = raw iron and raw copper valued as their ingots; whole items while they fit
+  the day's cap); `EconomyService.mint` (Treasury page button `gov:treasury_mint`; lang `colonynations.economy.mint.*`);
+  `Taxes.mintCap` = (rules.mintCap + capital `mintCap`) x 2 with the `mint` institution. Capitals OK'd the reworded
+  `colonynations.capital.huts.tax` line. GameTest TradeGameTests stage 8e.
+- Emerald Economy Phase 4a part 3 (0.93.0-economy4b2, design 20.10): `TradeService.personRefusal` (in-person selling
+  needs Friendly+, `Market.Refusal.NOT_FRIENDLY`; `foreignCitizenTrade` false refuses all in-person trade), `Market.Terms.trade`
+  (`unitSell` x (1 + trade), the town's purse pays), `MarketDay.damp` (capital `priceDrift`). Capitals OK'd the reworded
+  `colonynations.capital.huts.trade` line. GameTest TradeGameTests stage 5b.
+- Emerald Economy Phase 4b part 1 (0.93.0-economy4b2, design 20.11): pure `economy/geo/EmeraldCountry` (set, richness,
+  mining at dawn before taxes, booked `mined`), server `core/EmeraldCountryService` (scan once per start: tag + ore
+  features via `Biome#getGenerationSettings().features()` incl. nested + config; samples 9 chunks a tick at y 256 via
+  the biome source; `EconomyRecord.emeraldSet` fingerprint resamples), `Settlement.emeraldRichness` (-1 = unsampled),
+  `price_rules.emeraldsPerMineLevel` 0.10, config `economy.geography.mining`/`extraBiomes`, biome tag generated by
+  `tools/textgen/economy.py` (Terralith entries `required: false`). GameTest `EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks`.
+- Emerald Economy Phase 4b part 2 (0.93.0-economy4b2, design 20.12): `EconomySettings.legacyPurseIncome` default false
+  (`Market.purse` refills only when `purseRefill()`), `MoneyLedger.attrition` (0.002/day of AI town purses + households,
+  booked destroyed `attrition`), `Taxes.townLine` (each town purse pays its line to the faction; economy off =
+  `Treasury.income`), used by `Sultanate.day` (jizya) and `Institutions` (metics). `SultanateTest` runs with the economy
+  off. `FactionSoakTest.twoHundredDaysWithAndWithoutThePurseRefill` prints `[refill-soak]`.
+- Emerald Economy Phase 4b part 3 (0.95.0-economy4b4, PR #115, after Capitals PR #113 (0.94.0, merge 446b23b), design 20.13): pure `economy/geo/EmeraldPolitics`
+  (Mineral Wealth x(1 + 0.5 R_near), R_near on a 4-chunk grid within 24 chunks stored in `EconomyRecord.near`;
+  `contestedBonus` +2 to `Wars.Plan.emerald` for `Cession.cedes` goals when the target holds richness > 0 and the
+  attacker none; emerald-poor = 30-day income < upkeep (`EconomyRecord.poor`): `propose_trade` x1.25, `raid` x1.15,
+  conquest V x1.15, `AiDiplomacy.tributeFits` asks tribute as the stronger side). Hooks `Goals.goalHook`/`actionHook`
+  (default 1; `Goals.resetHooks()`), set by `EmeraldCountryService.hook`; config `economy.geography.politics`.
+  `Wars.Plan` has a new component `emerald` before `score`. `FactionSoakTest.twoHundredDaysWithAndWithoutEmeraldPolitics`.
+- Emerald Economy Phase 4b part 4 (same version, design 20.14): `territory/Adjacency.Counts` has a 4th component
+  `emerald` (emerald-country chunk sides of shared border edges; the 3-arg constructor stays; `Counts.plus`), counted
+  only while `Adjacency.emerald(test)` is set (unknown chunks queued, `drainUnknownEmerald`); `BorderEffects.pressure`
+  = min(1, base + `emeraldWeight` x emerald / (2 border)), `emeraldWeight` 0 unless the economy sets it (config
+  `economy.geography.borderWeight` 0.25). `EmeraldCountryService.borders` samples 9 queued chunks a tick.
+  `TerritoryGameTests` adjacency check compares the three territory counts only.
+- Emerald Economy Phase 4b part 5 (0.98.0-economy4b5, design 20.15): pure `economy/tax/Storehouse.dawn` after `Taxes.dawn` (server
+  `EconomyService.onNewDay`, `FactionSoakTest`): AI factions' non-capital ABSTRACT/REAL holdings (not outposts while
+  `Outposts.settings.enabled()`) move min(stock, min(0.9, kind + labour) x output, room) per resource to the capital
+  stock; kind = taxKind x pi x (1 - c) where the mode's `tax` has "kind", labour = labourShare x pi where it has
+  "labour"; modes `rations`/`redistribution` with `storehouse` issue shortfalls (need x issueDays - stock, shared by
+  need) and set `Settlement.economyMorale` = moraleWeight x h(adequacy, adequacyFloor). Goods only, no money.
+  `price_rules` taxKind, labourShare, issueDays, adequacyFloor, adequacyFood/Goods/Luxury; config `economy.storehouse`;
+  `Storehouse.active` (soak switch); `ration_economy` mechanic (audit 69/7/0/1). `StorehouseTest` (6), soak
+  `twoHundredDaysWithAndWithoutTheStorehouse` prints `[storehouse-soak]`.
+- Emerald Economy Phase 5 (0.99.0-economy5, design 20.16): pure `economy/market/PriceLevel` (weight, of, ratio, mean;
+  measurement only), `PriceLevelTest` (3). `FactionSoakTest.economyTrace` prints `[economy-day]` rows; every run's
+  `econ` map now has P (min, max, day 1/100/200, NaN days), "EconomyDay worst ms", "economy dawn worst ms", sources and
+  sinks a day (early second half, last ten days), "created/destroyed day 100", "source <cat>", "sink <cat>"; with the
+  trace, "treasury <gov>", "income a day <gov>", "price factor <res>", "at the floor <res>".
+  `twoHundredDaysEconomySoak` (territory + power on, shipped valuation table) prints `[economy-soak]` and asserts D-E42.
+  Spec 06 completion report: `docs/economy/completion-report.md`. R-E43 (P at the floor), R-E44 (treasuries no attrition).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
@@ -1059,5 +1499,435 @@ paths:
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99, merged de69aea, CI green 45 of 45 GameTests; capitals design
+  15.13, D-C58 to D-C63, R-C58 to R-C60): data `core_buildings/` (15) and `core_unlocks/` (13 governments, 77 unlocks)
+  from `tools/textgen/capitals_core.py`, which copies HB 21's unlock tables row by row and fails if they drift; validator
+  `core_checks`. Pure `capital/CoreBuildings` (frame, slots, fourth refused, cooldown, discount, AI score and 1.5x
+  replacement) and `capital/CoreDay` (use: slot / idle / held / disabled; AI review every 10 days, one action; upkeep
+  through `Treasury.upkeep`; effects into `GovState.capital` after the huts, town effects read by `WorldSim`; Balance of
+  Power `capital_<type>`; Great Temple pilgrimage destination weight 2). Shared, additive: `Wars.factor` x (1 +
+  warStrength), `Ministries.e` + council, `WorldSim.coreDay`, `Content` folders. `core/CoreBuildingKeeper` runs it from
+  `CapitalHutDay.run`, posts `CoreBuildingEvent`; `/colonynations capital core <faction> [review]`; config `capitals.
+  coreBuildings`, `slots`, `citySlots`, `replaceCost`, `replaceCooldownDays`, `coreReviewDays`. Tests `CoreBuildingsTest`
+  (4), `CoreDayTest` (4); pure 748/748. Phase 5 part 2 in the same PR (design 15.14, D-C64, D-C65, R-C61, R-C62): the 15 core buildings as players' huts
+  (`capitalhut/CoreHutBuildings`, `BlockHutCore`, `BuildingCore`, 19 jobs `colonynations:core_<job>` with `JobCore`
+  and an office AI; the Great Temple is `BuildingGreatTemple extends clergy.BuildingTemple` with Religion's clergy
+  module), pure `capital/CoreHuts` (names, jobs checked against the data, job slots, `place`/`admit`/`standing`/`bind`/
+  `sync`/`removed`), `core/CoreHutKeeper` (`canPlaceAt`, take-down net one tick after `BuildingAddedModEvent`, removal
+  on `BuildingRemovedModEvent`, dawn sync of level and workers; fees per level and the replacement cost are dues; an
+  unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
+  GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
+  (R-C61).
+- Capital Settlements (spec 08) Phase 5 part 3 (0.84.0-capitals5b, PR #102, merged b72a50a, CI green 45 of 45 GameTests; capitals design 15.15, check list 15.16, D-C66 to
+  D-C69, R-C63): no new window or payload (D-C66). Pure `capital/CoreView` (slots, elsewhere, unlocks with
+  `CoreBuildings.check`, `demolish` rules, `value` format, `PERCENT` keys) and `core/CoreViews` (rows; page `capital` =
+  `CoreViews.TAB`, own faction only, not a tab button: `FactionPanelService.detail` accepts it and routes
+  `cap:core:...` actions back to it through `CapitalService.panelAction(svc, player, uuid, action)` / `panelTab`; the
+  capital's crown row (`CapitalService.settlementRows(..., mine)`) has the "Core" button; selection rows on the page use
+  prefix `cap:core:`). "Demolish" = Sovereign only (D-C67), two presses `cap:core:ask:<slot>:<type>` then
+  `cap:core:demolish:<slot>:<type>` (memory map `CoreViews.ASKING`, cleared with `CapitalHutKeeper.clear`, D-C68);
+  `CoreHutKeeper.demolish` -> `CapitalHutKeeper.takeDown` -> `BuildingRemovedModEvent` -> `gone` (D-C69). Hut tab
+  `capitalhut/CoreInfoModule` (no NBT; writes faction id + rows) + `ui/CoreInfoModuleView` + `ui/WindowCoreInfo`
+  (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
+  `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
+  hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR #104, merged
+  52e65fe, CI green 47 of 47 GameTests; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): one neutral `default` plan per core building (game
+  choice, no historical claim; documented forms wait for part 2, D-C70). `tools/capitalgen`: `huts.py` `CORE_WORK`
+  (jobs in the datapack's order, a work block per job, D-C71; `CAPITAL`, `CORE`, `work_block`, `work_blocks`,
+  `is_core`), `layout.py` picks a work block per worker slot, `archetypes.py` `core_*` and `CORE_DEFAULTS`,
+  `generate.py` `path_of` writes `core/`, `selftest.py` 14 self-tests. 225 blueprints (15 x 3 packs x 5 levels, V1 to
+  V7 on attempt 0) in the capital huts' packs under `capitals_<theme>/core/<building without underscores>/default/`
+  (D-C72); 615 digests, the 390 older ones unchanged. Java: `capital/CoreHuts.FORMS` and `path(core, form, level)`,
+  `capital preview` takes the core ids, `CapitalHutsTest` (615 paths), GameTest `theCoreBlueprintsLoadFromTheJar`
+  (batch `colonynations_coreblueprints`). R-C61 resolved.
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.86.0-capitals6, same PR as
+  part 1, PR #104; capitals design 15.19, D-C73, R-C67): a government form only where HB 21 quotes a
+  physical description with a source id AND the government unlocks the building (`core_unlocks/<gov>.json`); sizes and
+  part order are game choices. `archetypes.py` `CORE_FORMS` (functions `<gov>_<building>`): 21 forms, 315 blueprints (V1
+  to V7 on attempt 0), 930 digests, the 615 older unchanged; not built: design 15.19. Self-test checks each form's
+  building is unlocked (O5 as "basis-outposts O5"). `CoreHuts.FORMS` = default first, then governments; new
+  `CoreHuts.form(core, government)` (else default; for Phase 7's AI builder); `CapitalHutsTest` 930 paths; GameTest
+  `theCoreBlueprintsLoadFromTheJar` loads 540. No new codex text (D-C59). Phase 6 complete; next Phase 7.
+- Capital Settlements (spec 08) Phase 7 part 1, the balance soak (tests and docs only, no version change; capitals
+  design 15.20, D-C74, R-C68, R-C69): `FactionSoakTest.run(..., capitals, forcedGoal)` runs spec 08's pure day in the
+  soak (after the wars `Cession.drain` + `Factions.checkCapitals` -> `Capitals.transferred` + `Succession.succeed` for a
+  captured AI; at dawn before `GovernmentDay.run`: `Capitals.refresh`, clear `GovState.capital`, `CoreDay.run` with
+  economy on). Test `twoHundredDaysWithCapitalsOn`: forced `capture_capital` wars day 31 plus `Cession.atUltimatum`
+  captures day 120 (no AI war reaches score 60). Asserts slots <= 3 and only in the own capital, records follow capitals,
+  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Merged as PR
+  #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2 (0.91.0-capitals7; capitals design 15.21 to 15.23, D-C75 to D-C80,
+  R-C70 to R-C73): pure `capital/gen/` (GenRandom, GenBlock, GenModel, GenPart, GenShell, GenGrammar, GenBlocks,
+  GenLayout, GenValidate, GenNbt, CapitalGenerator, GenPalette, GenPack) reads `src/main/resources/capitalgen/*.json`
+  written by `gen_capitals.py` (`--check` covers them and `tools/capitalgen/palette_vector.json`); Python arithmetic
+  reproduced (floor mod/div, `GenRandom.pythonSum`, half-even rounding); `CapitalGeneratorTest` 930 of 930 byte for
+  byte, `GenPackTest` (vector, write/reuse/fallback, shipped sources). `core/CapitalGenService`: one daemon thread for
+  the game; wanted = player capitals' `IColony#getStructurePack()` minus `GenPack.SHIPPED`, "Colony Nations*" and
+  0-hut packs (`GenPack.refusal`), every 1200 ticks from tick 200 (off when system property
+  `colonynations.capitalgen.autoScan=false`, set for the GameTest run in build.gradle); writes
+  `FMLPaths.GAMEDIR/blueprints/colonynations_capitals_<slug>_<6hex>/` via scratch `colonynations/capitalgen/`; registers
+  with `StructurePacks.discoverPackAtPath(dir, false, mods, false, Constants.LOCAL)` on the thread; server thread only
+  posts the `BlueprintGeneratedEvent`s the thread built (one per building and form, at most `EVENTS_PER_TICK` 8 a tick)
+  and sets the final status after the last; the thread writes the log lines; `worstTickNanos`, `worstTickEvents`. GameTests waiting on a background thread must sleep a little each tick
+  (the GameTest server runs ticks back to back). `NationsService` tick and `clear()`
+  call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
+  is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
+  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used). Merged as PR #110 (7f988b0).
+  Spec 08's roadmap is complete.
+- Capitals Q-C6 (Scott 2026-12-08, 0.94.0-capitals8, design 15.24, D-C81): `Factions.checkCapitals` calls
+  `Capitals.noteOccupied` when occupation takes the capital (`CapitalRecord.takenCapital`/`takenWar`, first capital of the
+  war kept) and `Capitals.liberatedCapital` first each run: freed in the same running war, still the faction's -> capital
+  again; `Capitals.transferred` cause `liberated` (no shock, succession or discount); news `colonynations.news.capital.returned`;
+  config `capitals.liberationReturns` true. Q-C4/5/7/8 answered with no code change (D-C82).
+- Capitals 0.101.0-capitals9 (PR #123, merged 391f89d, CI 55 of 55; design 15.25, D-C84..D-C86, R-C74, R-C75): Scott 2026-12-08 asked that an AI
+  faction's first settlement be its capital with all capital buildings at level 1 and 3 level-3 residences, and the
+  leader living there in the highest Town Hall seat. Part 1: pure `capital/CapitalKit.apply` in `Materializer.start`
+  (residences raised/added, then the six huts, ahead of the template's other buildings), blueprints via
+  `settlement/CapitalKitBlueprints` (also `Construction`), net accepts AI capitals, runtime packs for AI capitals' styles,
+  config `capitals.aiCapitalKit`; GameTest server runs with the kit off (`colonynations.aiCapitalKit=false`), GameTest
+  `CapitalKitGameTests`. Part 2 (0.102.0-capitals10 provisional, design 15.26, D-C87, D-C88, R-C76): pure `capital/LeaderCitizen`,
+  server `core/CapitalLeaderKeeper` (every 200 ticks): one capital citizen renamed to `Nation.leaderName` (old name in
+  `CapitalRecord.leaderBornName`), in the council leader seat and living in the Palace; config `capitals.aiLeaderCitizen`.
+  Merged as PR #124 (28c7d00, 0.102.0-capitals10). Leader skins (0.103.0-capitals11, PR #125 merged 2e65b95, design 15.27, D-C89..D-C91,
+  R-C77, R-C78): pure `capital/LeaderLook` (65 looks `colonynations:leader_<culture>_<government>`, published colony ->
+  look), `JobCouncillor#getModel` returns it for an AI capital's leader seat, client `ui/LeaderModelTypes` registers all
+  65 as MineColonies model types on `ModModelTypes.CUSTOM`'s player-shaped model; 520 skins (64 x 64, male/female x 4
+  tones) from `tools/art/gen_leader_skins.py` (CI `--check`); the keeper re-dresses a loaded leader; leader chosen by
+  its name's sex (`NameList.leaderFemale`); config `capitals.aiLeaderLook`.
+  Installed 2026-12-08 in the MineColonies Addons Test instance (see `docs/claude/handoff.md`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
+- Expansion border (0.104.0-border, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
+  `territory/ExpansionBorder` (pure). A new settlement must lie within min(5 x a holding's territory border radius
+  (`TerritoryInputs.borderRadius`), 15 chunks) of one of the faction's standing settlements or outposts in that
+  dimension; a new outpost within twice that (30 chunks) and still `outposts.maxDistanceChunks` 30 (Scott kept it).
+  First holding in a dimension free; existing settlements kept. Hooks: `Founding.joinable` (replaces joinDistance
+  while on), `Outposts.check` failure `BORDER`, `core/ExpansionBorderGuard` (player Town Hall by hand: cancel
+  RightClickBlock at LOWEST; build tool: taken up at tick end, item back). Config `factions.expansionBorder`,
+  `expansionBorderMultiplier`, `expansionBorderMaxChunks`, `outpostBorderMultiplier`, `outpostBorderReplacesMaxDistance`
+  (false). `allows(..., exceptId)` for the Sites thread's rescreen. Docs `docs/territory/expansion-border.md`,
+  D-T15..D-T19, R-T26..R-T29. FactionSoakTest and the events GameTest soak found with it off. PR #126 merged 8ce359c,
+  CI 55 of 55 GameTests. Installed 2026-12-08 in "MineColonies Addons Test" (jar 5,785,538 bytes, SHA-256 6422F521...21569359,
+  main run 48002076686; backup `colonynations-update-20261207-2335` with the 0.103.0-capitals11 jar, configs, 4 worlds). Not played yet.
+- Realm Ledger (spec 09, `docs/specs/factions/09_Unified_Book_UI_Prompt.md`, received 2026-12-08; thread "Build Realm
+  Ledger book UI", branch `claude/project-thread-5dwee4`). Spec 09 also owns the project-wide Single-Player
+  Verification Audit rule (one player, offline world; timers in game ticks; settings per world; no online calls).
+  Phase 0 (docs only, no version change): `mods-src/colonynations/docs/ledger/` ground-truth (BlockUI tag
+  v1.21.1-1.0.212-snapshot, MineColonies 1.1.1420, NeoForge 371c514c8 = 21.1.238), design, single-player-audit
+  (SP-1..SP-12, fixes S09-1..S09-9, change requests CR-* by owner), evidence appendices, risks-and-questions
+  (D-L1..D-L14, R-L1..R-L17, Q-L1), roadmap (0, 1, 2, 3a, 3b, 3c, 4, 5, 6). Key facts: BlockUI throughout, Codex
+  included (D-L1; neither Patchouli nor Modonomicon shows live data); MineColonies drops building actions beyond 15
+  blocks (`IRangeRestrictedPacket.DEFAULT_RANGE`), so "Open hut window" only in range (D-L2); NeoForge SERVER configs
+  are shared by all worlds unless `<world>/serverconfig/<file>` exists (D-L6 copies it on first in-game edit);
+  modded HUD layers must hide themselves under F1/F3; sleep and `/time` change only the time of day, not game time;
+  whether a paused integrated server answers packets is `UNVERIFIED` (R-L3). Module package
+  `com.aexm.colonynations.ledger`, config section `ledger`, save `colonynations_ledger`. Q-L1 (slept night = a day?)
+  is open for Scott; default no (elapsed game time).
+- Realm Ledger Phase 1, the book shell (0.105.0-ledger1, provisional): as-built notes in ledger design section 10.
+  `ledger/book` pure (`Chapter` 15 chapters with ribbon colour and phase label, `LinkId` `<chapter>/<page>[/<entity>]`,
+  `History` 64 back/forward, `BookLayout` spread 392 x 243 while BlockUI's fit >= 1, else single 208 x 243),
+  `ledger/data` (`LedgerMemory`, SavedData `colonynations_ledger` per player UUID, entry version 1), configs in their own
+  files (D-L15: `colonynations-ledger-server.toml` `ledger.enabled/pauseWhileOpen/giveBook`,
+  `colonynations-ledger-client.toml` `layout/animations`), packets `ledger_request`, `ledger_open` (sent before the
+  window opens, R-L3), `ledger_save` (on close). The comma key (`key.colonynations.panel`, now "Realm Ledger") opens the
+  book; with `ledger.enabled` false it opens the Faction panel as before (`WindowFactions.openFromLedger`, D-L14).
+  Window `ledger/client/WindowLedger` (layouts `gui/ledger/book.xml`, `book_single.xml`; MineColonies textures by
+  reference), `RibbonPane`, `PageTurnPane` (render time only), `LedgerScreen` (mouse 4/5). Item
+  `colonynations:realm_ledger` given once at first faction membership (D-L16), recipe book + emerald, texture
+  `tools/art/realm_ledger.py` (CI `--check`). Covers point at today's screens (D-L17). Lang from
+  `tools/textgen/ledger.py`. Tests `BookTest` (7), `LedgerLayoutTest`, GameTest `LedgerGameTests` (batch
+  `colonynations_ledger`). Owners' answers to the audit are in single-player-audit section 6; spec 10's screens are
+  reserved in design section 4. In game: R-L3, GUI scales 1 to 4, R-L17.
+- Realm Ledger Phase 2 (0.108.0-ledger2, provisional): as-built notes in ledger design section 11. API version 1 is
+  pages only (D-L18): `LedgerApi.registerPage(PageDef(chapter, page, parent, module, provider))`, duplicate refused;
+  `PageProvider.build(LedgerContext)` -> `PageSnapshot(title, blocks, status)` of `LedgerBlock` (Component, style
+  plain/header/good/warn/muted, link or action + label); max 256 blocks, 32 KB (`LedgerPages.fit` trims). Packets
+  `ledger_page_request(link, action)`, `ledger_page(link, found, page)`; `LedgerPages` rebuilds the one open page per
+  player every 10 server ticks, sends on hash change, keeps an action's status 100 ticks (D-L20); stops on empty link,
+  close, logout, server stop. Client `LedgerClient` caches 64 pages, remembers unknown links; paused = no updates, the
+  page says so (D-L21). `ledger/pages/FactionPages` (module "factions"): today/cover, realm/cover + 5 tabs,
+  diplomacy/cover + 6 per-faction pages (entity = faction id) from `FactionPanelService.detail/list` (discovery rule
+  kept; tab buttons -> links, other buttons -> server actions) (D-L19). GameTest `LedgerPagesGameTests` (batch
+  `colonynations_ledger`): server filtering after the codec, deep links, pin, trim, watch. R-L18 (rebuild cost).
+  Spec 10's audit answers folded into single-player-audit section 6.
+- Realm Ledger Phase 3a part 1 (0.109.0-ledger3a, provisional): ledger design section 12. `ledger/pages/TownHallPages`
+  (module "townhall"): Government pages = the Town Hall Government bookmark through `DiplomacyService.view(player,
+  colonyId, dim, "gov:<page>[:<entity>]")` on the faction's capital colony if the player manages it, else the first managed
+  colony (D-L22); bookmark page buttons -> links (`linkFor`), other "gov:" buttons -> actions, non-"gov:" actions ignored.
+  Also war/captives, settlements/outposts, economy/treasury, economy/markets. War cover = `Wars.wars` with enemy named only
+  via `FactionDirectory.mayView`; Settlements cover = panel Settlements tab. GameTest `LedgerTownHallGameTests` (X 720000).
+  PR #137 merged (0.109.0). Part 2 (0.110.0-ledger3a2, provisional): `settlements/capital` = panel tab `CoreViews.TAB`
+  (panel "capital" buttons -> that link); SP-12 review: no op-only player control in these chapters (D-L24); hut window and
+  Locate building moved to Phase 3c. PR #138 merged (0.110.0).
+- Ledger Phase 3b (0.112.0-ledger3b, provisional; design 13): `ledger/pages/BookmarkPages` (module "bookmarks", route
+  table `Route(chapter, page, request, entity)`): Faith = Religion bookmark ("rel:<page>", actions only
+  `rel:setpolicy:`/`rel:convert:`), Economy cover (links) + Nations bookmark trade/projects pages (board, market,
+  contracts, confirmcancel, pboard, pview, projects, pconfirmleave; "nation:<id>" -> diplomacy/talks; actions
+  `TradeService.isAction || ProjectService.isAction`); buttons for pages the book lacks become plain text (D-L28).
+  `ledger/pages/TerritoryPages`: map button = client action `LedgerBlock.TERRITORY_MAP` ("client:" prefix, D-L25,
+  handled in `BookPages.fromSnapshot`), land per dimension, neighbours named only at insight MET (D-L27). IMC receiver
+  `ledger/imc/LedgerImc` + pure `ImcContract` (method `ledger_register`, chapters logistics/people only, BiFunction
+  provider with entity/action/day/faction, D-L26); Logistics/People local covers say installed-but-not-connected or not
+  installed. `LedgerApi.removeForTest`. GameTest `LedgerChaptersGameTests` (X 728000), pure `ImcContractTest`.
+- Ledger Phase 3b merged as PR #139 (0.112.0). Phase 3c part 1 (0.114.0-ledger3c, provisional; design 14, checklist
+  `docs/ledger/migration.md`): `ledger/pages/TownHallLinks` maps a Town Hall request to its book page (gov ->
+  TownHallPages, rel -> Faith, out -> settlements/outposts, trade/project actions -> economy, else Nations routes or
+  diplomacy/cover) and `DiplomacyService.handle` (window path only, never the book's own `view()` calls) prepends a row
+  "Open this page in the Realm Ledger" with action `book:<link>` while `ledger.enabled`; `WindowNations` closes and calls
+  `LedgerClient.openAt(link)` (D-L29). Chapter hotkeys `key.colonynations.ledger.<chapter>` (15, unbound by default,
+  `KeybindRegistry.UNBOUND` skipped by `internalConflicts`, D-L30). `ClientPayloads.onOpenFactionPanel` (Capitals "Show")
+  opens diplomacy/faction or settlements in the book, falls back to the panel when off (D-L31). Realm/faction settlement
+  rows link to `settlements/settlement/<id>` only when spec 10 registered that page (D-L32).
+- Ledger Phase 3c part 1 merged as PR #142 (0.114.0). Part 2 (0.116.0-ledger3c2, provisional; design 15):
+  `ledger/pages/HutPages` (module "huts", page `settlements/buildings[/<colony id>:<dimension>]`): own player colonies
+  with `ACCESS_HUTS`, then each colony's buildings with a client action `client:hut:<colony>,<x>,<y>,<z>,<dim>` (pure
+  `ledger/book/HutAction`, RANGE 15); no access and no colony give the same line. Client `ledger/client/HutClient`:
+  "Open" within 15 blocks (closes the book, `IBuildingView#openGui(false)`), else "Locate" (MineColonies'
+  `HighlightManager` + `TimedBoxRenderData` 60 s, a core-package class: R-L20; chat line with distance and direction).
+  Links at the end of the Settlements cover and the capital page (`HutPages.withLink`). D-L33 (no layer over the book).
+- Ledger Phase 3c part 2 merged as PR #143 (0.116.0). Phase 4 part 1 (0.119.0-ledger4a, provisional; design 16):
+  Ledger clock `LedgerSavedData.ticks` (server ticks, saved `#ticks`; world keys start with `#`). Pure `ledger/track/`
+  `Alert` (Critical/Decision/Info, lifetimes 1/2/3 days of 24,000 ticks, D-L34; args starting `#` are lang keys, D-L35),
+  `Alerts` (per player, 64 max, refresh same message, group lines, dismissLine, mute per chapter), `Chronicle`
+  (world-wide, `chronicleDays` default 120 then 30-day month counts, 4,000 max). `ledger/LedgerTracking` listens to
+  Colony Nations' `api/event/*` (war, peace, treaties, met, government, leader, capital lost, founded, outpost
+  captured, bankruptcy, state religion, incident); alerts only for player factions (owner + members). Pages
+  `ledger/pages/TrackPages`: Today alert lines and latest entries, `chronicle/cover[/<chapter>]`, `settings/alerts`
+  (server page, D-L36). Chronicle entries show only when the reader knows every faction named (D-L37). GameTest
+  `LedgerTrackingGameTests`. R-L21: pause = no ticks is `UNVERIFIED`.
+- Ledger Phase 4 part 1 merged as PR #145 (0.119.0). Part 2 (0.122.0-ledger4b, provisional; design 17):
+  `ledger/pages/DecisionPages` (module "decisions"): queue of open diplomatic events (`WorldState.events`) and the
+  pending government event, ordered by pure `ledger/track/Urgency` (D-L8); Today lists 5, page `today/decisions`;
+  card `today/decision/<event id>` = Nations bookmark `event:<id>` through `BookmarkPages` (Choose = `evchoose:`,
+  D-L38); government card = `government/events`. Critical alert -> `LedgerToastPayload` -> client `LedgerToast`
+  (client option `toasts`; muted chapter: none; `LedgerTracking.toastsWanted` for tests). Chronicle `added` (saved
+  `#added`) + `LedgerMemory.chronicleSeen` (saved `seen`): "since you last looked" (D-L39). GameTest
+  `LedgerDecisionsGameTests`.
+- Ledger Phase 4 part 2 merged as PR #149 (0.122.0). Part 3 (0.124.0-ledger4c, provisional; design 18): trackers.
+  `LedgerApi.registerTracker(TrackerDef(kind, module, provider))` -> `TrackerSnapshot(label, progress, countdown,
+  link)`, null = over (unpins). Kinds `event`, `govevent` (`DecisionPages`). Pins: pure `ledger/track/Trackers`
+  (5 max, saved `pins`); actions `track:pin:<kind>:<entity>` / `track:unpin:` handled in `LedgerPages.build` for any
+  page; Settings page `settings/trackers`. `LedgerTracking.sendTrackers` every 20 ticks -> `LedgerTrackersPayload`.
+  Client `ledger/client/TrackerHud`: layer `colonynations:ledger_trackers` above boss_overlay, hidden F1/F3, drawn on
+  top of chat/container screens with click-to-open; client options hudScale/hudOpacity/hudLeft/hudTop (D-L40).
+  Per-chapter unread marks and cover status lines moved to Phase 5 (D-L41). Spec 10 may register siege trackers.
+- Ledger Phase 4 part 3 merged as PR #151 (0.124.0, Phase 4 complete). Phase 5 part 1 (0.126.0-ledger5a, provisional;
+  design 19): `ledger/pages/CodexPages` (module "codex"): `codex/cover`, `codex/governments`, `codex/government/<id>`,
+  `codex/faiths`, `codex/faith/<id>`, built only from existing lang keys and data; sources = `basis` anchor (+ `<anchor>
+  S<n>` per institution); no anchor = not shown (D-L42). `validate_data.py` `codex_checks`. GameTest
+  `LedgerCodexGameTests` (Jarldom in three clicks). Merged as PR #153.
+- Ledger Phase 5 part 2 (0.127.0-ledger5b, provisional; design 20): `ledger/book/SearchIndex` (pure: normalize,
+  `toEntity`/`fromEntity`/`link`, prefix match per word, order by chapter, max 100, `byLetter`) and
+  `ledger/pages/IndexPages` (module "index": `index/cover`, `index/letter/<a..z|0>`, `index/search/<words>`). Entries
+  built per request for the reader: chapters, own faction and settlements, `FactionDirectory.visible` names, leader and
+  settlements only at `Diplomacy.MET` (D-L44), Codex articles by id words (D-L43). Search box `find`/`findgo` in
+  `book.xml` and `book_single.xml`; `WindowLedger` swallows keys while the box has focus (Enter searches). R-L24
+  (cost, Phase 6). GameTest `LedgerIndexGameTests`. Merged as PR #154.
+- Ledger Phase 5 part 3 (0.128.0-ledger5c, provisional; design 21, D-L45, R-L25): `ledger/track/Unread` (pure counts
+  per chapter: alerts after `LedgerMemory.looked[chapter]`, muted 0, cap 99), markers saved as `looked`; set by
+  `LedgerPages.left` when the book changes chapter, shows its own page, closes (`closed(ServerPlayer)`) or the player
+  logs out. `LedgerTracking.unread`/`sendUnread` (`LedgerUnreadPayload`, on change, once a second); client contents
+  "N new", ribbon dot + hover "(N new)", server cover status line `unread_since`. GameTest `LedgerUnreadGameTests`.
+  Phase 5 complete. Merged as PR #156 (0.128.0).
+- Ledger Phase 6 part 1 (0.130.0-ledger6a, provisional; design 22, R-L26): GameTest `LedgerPerfGameTests` (40 met
+  factions; every page < 32 KB and < 50 ms x runner factor), `docs/ledger/ux-test-plan.md` (U1-U7 with GameTests and
+  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered. Merged as PR #157 (8461ea8).
+- Ledger Phase 6 part 2 (0.132.0-ledger6b, provisional; design 23, D-L46..D-L49, R-L28, R-L29): pure
+  `ledger/book/BookAccess` (`TextSize` 0.6/0.7/0.85/1.0 with `linesPerRow`, `Palette` STANDARD or Okabe-Ito
+  #0072B2/#D55E00, `mark` "+ "/"! ", `step`, `scrollTo`, `labelScale` floor 0.45; `BookAccessTest` 5); client options
+  `ledger.textSize`, `ledger.palette` (Settings rows); `WindowLedger` Up/Down/Enter rows ("> " marker), Page Up/Down,
+  Tab to the search box; XML `tooltip` on back/fwd/contents/find; `tools/l10n/ledger_text.py` (`pseudo <dir>` resource
+  pack over en_us.json, `check` overflow estimate, a CI step; UNVERIFIED glyph widths). Results in `ux-test-plan.md`.
+- Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
+  2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
+  `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
+  chunks, site tiers and hut caps, Allegiance and Free Cities, Public Order, governors, Provincial Decrees, diplomacy
+  with visibility, agendas, grievances, promises, Reliability and a deal screen, minor factions and envoys, Coalition
+  Crises, sieges and capture choices). Package `com.aexm.colonynations.overhaul`, config section `overhaul` (one switch
+  per system; `regions` off keeps 03's influence model, D-V1). Phase 0 docs `mods-src/colonynations/docs/overhaul/`
+  (ground-truth, design sections 0-17, historical-basis = Historical Basis section 22 with sources V1-V89,
+  risks-and-questions D-V1..D-V18, R-V1..R-V14, Q-V1..Q-V7, roadmap phases 0-8). Scott 2026-12-08 08:38Z: full
+  permission (self-merge green PRs) covers spec 10. Scott 08:40Z on the conflicts with his chat rules: D-V17 regions
+  replace the expansion border while `overhaul.regions` is on (outposts keep 05's 30 chunks); D-V18 a faction's first
+  settlement stays its capital wherever founded and its region becomes its province's capital site; one faction capital
+  per faction. Spec 10's timers count game time (D-V15) until Q-L1 is answered. UI pages register in the Realm Ledger
+  (spec 09); no new screen or key; no new Mixin (Q-V6).
+- Spec 10 Phase 1 part 1 (0.106.0-overhaul1, PR #133, merged 569a718, CI green, 58 of 58 GameTests; overhaul design 1.4): regions and provinces.
+  Pure `overhaul/region/` (`RegionGenerator`: parcels of `parcelChunks` 2, one site per `cellChunks` 48 cell by
+  suitability, Dijkstra over 03's `TerrainRules.cost` within `maxRegionChunks` 40, islands, provinces of 2 x 2 cells;
+  `RegionStore` + `RegionStoreCodec`, ownership `refreshOwnership`); server `overhaul/server/` (`RegionWorker` thread
+  "Colony Nations regions", `RegionService` with its own tick listener, `RegionSavedData`
+  `colonynations_overhaul_regions` per dimension, `RegionSampling` over `getBaseHeight` and the noise biome). Config in
+  its own file `colonynations-overhaul-server.toml` (D-V20). Data `region_gen/` from `tools/textgen/overhaul.py`,
+  validator `overhaul_checks`. Events `RegionClaimedEvent`, `ProvinceCompletedEvent`; `api/OverhaulApi`; commands
+  `/colonynations overhaul region [x z]`, `perf`. D-V19 (edge rules), D-V21 (generation order), R-V15 (first cell
+  cost), R-V16. GameTests `RegionGameTests` (X 700000; vanilla noise generator through `RegionService.testSource`);
+  GameTest servers run with `-Dcolonynations.overhaul.autoPlan=false`; `RegionGameTests.pace()` sleeps 25 ms a tick
+  while a test waits on the region thread (the GameTest server runs ticks back to back).
+- Spec 10 Phase 1 part 2 (0.107.0-overhaul2 provisional; overhaul design 1.5): map lines. Pure `overhaul/map/`
+  (`RegionLayer` block of 32 x 32 chunks: entries + run-length chunk list, at most 16 KB / 255 entries;
+  `ClientRegionStore`; `RegionLines` colour rules), server `overhaul/server/RegionSync` (own budget D-V22:
+  `overhaul.mapSync` 2,048 B/s, 32 KB burst, radius 6 blocks, 4 checks a tick; owners only on 03's palette, names only
+  where explored via 03's `ExploredSavedData`, all in `everything`), payload `overhaul/net/RegionLayerPayload` on the
+  module's own optional registrar `OverhaulNetwork`, client `overhaul/client/RegionMapClient` + `RegionMapScreen` (F6
+  lines and names), client config `colonynations-overhaul-client.toml`. Additive calls in 03's
+  `WorldMapTerritoryHighlighter`, `MinimapTerritoryHighlighter` and `ScreenTerritoryMap` (no Mixin changed).
+  D-V22, D-V23, R-V17 (Xaero edges on a transparent centre `UNVERIFIED`), R-V18, R-V19 (needs Territory on for names
+  and owners). `RegionLayerTest` (7); `RegionGameTests` checks the layer the server would send. The founding guard
+  "region already settled" moved to Phase 2 with D-V17.
+- Spec 10 Phase 2 part 1 (0.111.0-overhaul3; overhaul design 1.6): where a new settlement may stand.
+  Pure `overhaul/region/RegionRules` (verdict UNKNOWN / NO_REGION = caller's old rule; SETTLED; FIRST; ADJACENT;
+  OUTPOST; NOT_ADJACENT) and `RegionStore.neighbours`; `RegionService` sets `RegionRules.stores` while `overhaul.regions`
+  is on. One branch each in `Founding.joinable`, `ExpansionBorderGuard.refusal` (any real player refused in a settled
+  region), `Outposts.check` (border check and its cap skipped in a region; 05's 30 chunks again) and `SiteWatcher`
+  (planning square set aside with reason `region`; near-spawn tries its next direction; a rescreen move into another
+  settlement's region is not made); `/colonynations overhaul region` says whether you may found there. D-V24 (readings),
+  R-V20 (towns planned before their cell is generated), R-V21 (closed).
+  `RegionRulesTest` (7); `RegionGameTests` checks the verdicts on the live store.
+- Spec 10 Phase 2 part 2 (0.113.0-overhaul4, PR #140, merge 2251727; overhaul design 2.4): culture borders replace 03's influence
+  model while `overhaul.regions` and `overhaul.borders.enabled` are on. Additive hook in 03's `TerritoryEngine`
+  (`OwnerSource`, `setOwnerSource`; `territory/OwnerWriteJob` copies the source's owners into `TerritoryMap`, no contested
+  chunks, D-V30, agreed with the Outposts thread); 03's fields keep running for its terrain cache, `CapitalPath` and the
+  outposts' site search. Pure `overhaul/border` (`BorderMap`, `BorderRecord` saved in `WorldState.overhaul.borders`,
+  `ChunkSetCodec`, `Culture`, `MigrationRecord`); `overhaul/server/BorderService` (queue in the module's tick budget, the
+  move from 03 once per dimension with `TerritoryBackupSavedData` = `colonynations_territory_v1_bak.dat`). Numbers in
+  `region_gen/culture.json` (generated by `tools/textgen/overhaul.py`). The GameTest server sets
+  `-Dcolonynations.overhaul.cultureBorders=false` (D-V28); `BorderGameTests` (batch `colonynations_borders`) runs borders
+  in the nether only. D-V25..30, R-V22..25. `BorderTest` (15), `OwnerWriteJobTest` (2).
+- Spec 10 Phase 2 part 3 (0.115.0-overhaul5; overhaul design 2.5): buying chunks. Pure `overhaul/border/Purchase`
+  (price = ceil(buyBase x (1 + d/4)^2 x (1 + N/400)), N = every chunk held incl. overflow, D-V31; verdicts no_border,
+  not_holder, not_generated, held, other_region, too_far, not_touching), `BorderMap.canBuy/price/buy/offer`,
+  `BorderRecord.bought` (never in n). AI: one chunk a day per settlement after its culture day, score > 0.5 and price <
+  10% of funds, `Treasury.spend(..., Category.LAND)` (D-V32). Player: Sovereign or Lord (`Outposts.mayCharter`, D-V33),
+  `/colonynations overhaul buy` or Realm Ledger page `settlements/settlement` (`overhaul/ledger/SettlementPage`, action
+  `buy:<x>:<z>`); emerald items from the inventory, then the capital's treasury storage, all or nothing (D-V34);
+  booked by `MoneyLedger.playerSpent` (new; Economy thread approved, with `Category.LAND` and `economy.py` "land").
+  Numbers in `region_gen/culture.json`; config `overhaul.borders.buying`. `PurchaseTest` (9); `BorderGameTests` stage
+  BUY. R-V26 (AI rarely buys), R-V27.
+- Spec 10 Phase 3 part 1 (0.117.0-overhaul6; overhaul design 3.3): site tiers and hut caps. Pure
+  `overhaul/tier/SiteTiers` (FACTION_CAPITAL = `Nation.capital`, PROVINCE_CAPITAL = holder of its province's capital
+  region, OUTPOST = 05, MINOR otherwise; null without a region), data `settlement_tiers/` (minor 15, others -1;
+  `SettlementTierDef`, validator `tier_checks`), `BuildPlanner.siteCap` set by `WorldSim` (AI towns, D-V35), server
+  `overhaul/server/TierCapService` for REAL settlements of a player's faction (`PLACE_HUTS` off at the cap and
+  remembered in `OverhaulRecord.placeHutsOff`, exactly those back below it, no Officer switch-on, D-V36; one-tick undo of
+  a hut above the cap, D-V37; MineColonies events subscribed from `OverhaulModule`'s common setup, `MineColoniesHooks`
+  unedited). Config `overhaul.tiers` (`enabled`, `playerSettlementCaps`, `undoExtraHuts`), command `overhaul tier`, a
+  line on the Ledger page `settlements/settlement`. `SiteTiersTest` (5); GameTest `TierGameTests` (X 830000, hook
+  `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals come after Public Order.
+- Spec 10 Phase 3 part 2 (0.118.0-overhaul7; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
+  (overworld game time / 24000, D-V15), pure `overhaul/order/` (`Allegiance` terms and step, `OrderRecord` in
+  `OverhaulRecord.orders`, `OrderDay` once per overhaul day, `FreeCities` form and join rule, `MinorRecord` in
+  `OverhaulRecord.minors`), `BorderRecord.lastSurplus`. Minor factions are AI nations with `Nation.minor` (D-V39); they
+  found nothing (`Founding.joinable`, `AiSites.Skip.MINOR`, `CapitalKit.applies`, `SiteTiers`). Outposts have no
+  Allegiance; a player's colony at 0 rebels unless `playerFreeCities` and the faction's FakePlayer owns it
+  (`FreeCities.factionHeld`, D-V40); Free Cities join AI factions only (D-V41); a day run twice counts once (D-V42).
+  Server `overhaul/server/OrderService` (REAL colony handed over as `OutpostFates.handOver`; Cession listener sets 40;
+  hook `testInputs`). `FactionEvent.FREE_CITY`. Config `overhaul.allegiance`, command `overhaul allegiance`, Ledger line.
+  `AllegianceTest` (8); GameTest `AllegianceGameTests` (X 850000). R-V31..R-V35.
+- Spec 10 Phase 3 part 3 (0.118.0-overhaul7; overhaul design 5.3): Public Order. Pure `overhaul/order/PublicOrder`
+  (terms of 5.1: Hap, Food from CN food days or a player colony's mean saturation, Tax from 06's AI coin tax +
+  storehouse shares or the player's wage rate, Gar, Conq, Capt, Rel from 07's conquest risings; Dec and governor 0;
+  step 0.2 max 10; m = 1 + min(0, PO)/200; bands below -50; rebellion at -100) and `OrderDay.province` (PO per province
+  AND faction, key `dim|province|faction` or `s|id`, D-V43; bands strike the lowest O, D-V46; rebellion once per key per
+  `rebellionCooldown` via `OverhaulRecord.orderRebellions`, D-V47; a repeated day skips the pass). `OrderRecord` gains
+  `order`, `orderTarget`, `po` (O starts 0, new Free City 0, D-V44). `WorldSim` multiplies simulated production and
+  captives' labour by `PublicOrder.outputFactor` (0 while rebelling; core buildings unscaled, D-V45). Server
+  `OrderService`: BAND = MineColonies raid under `WarService.launchRaid`'s rules else abstract (defence -10%, stocks
+  -2%); hook `testNoRaid`; news `colonynations.overhaul.order.band`. Config `overhaul.order` (`enabled`, `rebelBands`,
+  `rebellions`). `PublicOrderTest` (11); GameTest `PublicOrderGameTests` (X 870000). R-V36 (REAL colonies' MineColonies
+  output untouched), R-V37, R-V38; R-V34 resolved for simulated towns.
+- Spec 10 Phase 3 part 4 (0.120.0-overhaul8; overhaul design 6.3): governors. Data `governor_offices/` (13, from
+  `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`, schema, `data/GovernorOfficeDef`, validator `governor_checks` against
+  Historical Basis 22.8; departures Polis, Clan Chiefdom, Mining Free Town). Pure `overhaul/order/Governors` +
+  `GovernorRecord` in `OverhaulRecord.governors` keyed `province:<dim|province|faction>` or `settlement:<id>`;
+  `OrderRecord.province`/`provinceSeat` written by `Governors.keys`; `Governors.day` runs first in `OrderDay.run` (ends
+  GONE/LOST/VACANT, pays `Treasury.upkeep` `Category.UPKEEP`, AI appoints on `Ministries.councilDay`, `aiMax` 2).
+  Councillors only (D-V51). Share 1 province / 0.5 settlement, larger applies (D-V53): `Allegiance` +10, `PublicOrder`
+  +15 x share, `WorldSim` economy x1.10, growth x1.15, building defence +0.20 (simulated only, R-V39), `Culture`
+  culture and temple factors (`BorderService`), 07 devotion +5 (`ReligionDay`, Religion thread's file), seat VACANT via
+  `Governors.seatsAway` in 01's `GovernmentDay`. Server `OrderService` holders/news, hook `testStores`; command
+  `overhaul governor [appoint|dismiss]` (op 2, R-V41); Ledger settlement line. Config `overhaul.governors`.
+  `GovernorsTest` (9); GameTest `GovernorGameTests` (X 880000). D-V49..D-V53, R-V39..R-V41.
+- Spec 10 Phase 3 part 5a (0.121.0-overhaul9; overhaul design 3.4): walls of AI capitals in simulated towns. Data
+  `settlement_tiers/` `wallMaxLevel` (faction capital 3, province capital 2) and `wallPiecesPerDay` 4 (schema,
+  `SettlementTierDef`, validator `tier_checks`). Pure `overhaul/tier/CapitalWalls` (`maxLevel`: AI, not outpost or
+  player, Town+, tier data; `plan` = 05's `WallPlanner` on flat ground around a 2 x radius square, gate to the faction
+  capital; `decide` = 05's D-O54 with fee x loop/36 via `Category.CONSTRUCTION`; `build` = `WallBuild.simulateDay`
+  repeated to the tier's pieces; `rate` = 05's rating; `planBudget` one plan a server tick) + `CapitalWallRecord` in
+  `OverhaulRecord.walls`. `WorldSim.catchUp` reads the tier once and adds `CapitalWalls.day` to defence for
+  non-outposts. Config `overhaul.tiers.capitalWalls` (set in `TierCapService.tick`). Ledger settlement line and `tier`
+  command line (`SettlementPage.wallLine`). Capital transfer: hook `Factions.preferredCapital` (null by default; set to
+  `SiteTiers::provinceCapital` in `TierCapService.tick`, cleared in `off`, `clear` and `NationsService.clear`) makes
+  `nextCapital` try free held province capitals first (agreed with Capitals and Outposts, D-V57). `CapitalWallsTest`
+  (8). D-V54..D-V57, R-V42..R-V44.
+- Spec 10 Phase 3 part 5b (same PR and version as 5a; overhaul design 3.5): walls of AI capitals that are real
+  colonies. Server `overhaul/server/CapitalWallWorks` (ticked by `RegionService` after `TierCapService` while tiers
+  run; cleared in `RegionService.clear`): every 100 ticks per `OverhaulRecord.walls` entry (REAL, AI, colony loaded) a
+  simulated plan is planned again on real ground (footprint = buildings' corners + centre, 3 cells pad, square, at most
+  40 cells else `KEPT`; one chunk read a tick, planner in 300 us slices; `WallPlace.carry` keeps the level, else the
+  simulated plan is kept unpasted), then simulated pieces are pasted one at a time (`CreativeStructureHandler`, loaded
+  cells only, 2,400-tick timeout). Copied from 05's `OutpostWalls`/`OutpostWallWorks` at the Outposts thread's wish
+  (D-V58; message Outposts before changing `WallSite`/`WallPlace`). GameTest hook `CapitalWallWorks.testOnly`
+  (null in play). GameTest `CapitalWallGameTests` (batch `colonynations_capitalwall`, X 890000). D-V58, D-V59,
+  R-V45..R-V47 (R-V42 resolved).
+- Spec 10 Phase 4 part 1 (0.123.0-overhaul10 provisional; overhaul design 7.1): Provincial Decrees. Data `decrees/` (24:
+  the shared six and 18 government decrees, every government at least one; from `tools/textgen/overhaul.py` `DECREES`,
+  schema `decree.schema.json`, `data/DecreeDef` in `Content.decrees`, validator `decree_checks`: upkeep and drawback on
+  every decree (Rule 9), sources in Historical Basis 22.2/22.8 named in the note, `UNVERIFIED` with `gameCost`). Pure
+  `overhaul/decree/Decrees` + `DecreeRecord` in `OverhaulRecord.decrees` (key `<dim|province|faction>#<decree>`,
+  `decreeCooldowns`): whole province via `RegionStore.provinceOwner` (`Decrees.Owners`), slots 1 + floor(Authority/34),
+  10 Influence, revoke cooldown 10 days, terms copied into the record (D-V61), `Decrees.day` in `OrderDay.run` after the
+  governors (ends GONE/GOVERNMENT/LOST/EXPIRED/INFLUENCE; emerald upkeep `Treasury.upkeep` `Category.UPKEEP`; AI issue on
+  `Ministries.councilDay`, aiMax 2). Hooks `overhaul/OverhaulHooks` (`taxFactor` in 06's `Taxes.faction` and
+  `playerColonies`, coin tax only, D-V63; `priceFactor` in `MarketDay` after `damp`, clamped; `devotion` = governors +
+  decrees, called by 07's `ReligionDay`), exactly neutral with no decree; terms in `PublicOrder` (Dec, Hap, Gar, Food
+  for real colonies D-V64, `bandChance(po, rebellion)`), `Allegiance` (target, Hap), `WorldSim` (growth, output,
+  build, `Decrees.feed`), `BorderService` culture, `CapitalWalls.maxLevel` (`walls_minor`). Server `OrderService`
+  (`decreeNews`, `owners`, `decreeTerms`, `decreeUpkeep`), command `overhaul decree [issue|revoke <decree>]`, Ledger
+  settlement page Issue/Revoke (D-V62). Config `overhaul.decrees`. `DecreesTest` (13); GameTest `DecreeGameTests`
+  (batch `colonynations_decree`, X 900000). D-V60..D-V68, R-V48..R-V51. Part 2: the 15 decrees needing new mechanics.
+- Spec 10 Phase 4 part 2 (0.125.0-overhaul11 provisional; overhaul design 7.2): the 15 later decrees (39 in all, every
+  government 2 or 3; `afforestation`, `scutage`, `ship_levy`, `reserve_rice`, `open_the_storehouses`,
+  `mitma_resettlement`, `cleruchy`, `athenian_standards`, `hosting`, `demand_tribute`, `pledge_an_amt`,
+  `lease_the_urbura` (status `thesis`), `war_levy_on_estates`, `border_reise`, `surgun_resettlement`). New keys in
+  `Decrees`: `output_wood`/`output_ore` (`WorldSim` adds term x the day's output after the economy, D-V75), `defence`
+  (`WorldSim` own defence), `famine`/`famine_from_capital` (`Decrees.feed` -> `relieve`, D-V73), `price` (every resource
+  in `OverhaulHooks.priceFactor`, food x `food_price` too, D-V74; `MarketDay` comment updated), `levy` (06's
+  `Taxes.townLine` from town purses, D-V70) and `rent` (`Category.TAX`) in `Decrees.income` each day, `pledge`
+  (`DecreeRecord.lump`, `Category.OTHER`, repaid by `Treasury.upkeep` on revoke/lapse/expiry/government change, not
+  LOST/GONE, D-V71), `plunder` (`Category.PLUNDER`) and `migrate` (simulated towns only, D-V72) once in `Decrees.once`.
+  Scopes `_conquered` (`OrderRecord.captured` >= 0) and `_water` (`OrderRecord.water` from `Governors.water`: island or
+  fish sum > 0); `Decrees.SCOPES`; targets `largest` (not the faction capital) and `smallest` (simulated). Fleets wait
+  for Phase 7 (D-V69). `DecreesPart2Test` (11); no new GameTest. D-V69..D-V75, R-V52..R-V55.
+- Spec 10 Phase 5 part 1 (0.129.0-overhaul12; overhaul design 8.8): Reliability, grievances, declared
+  friendship and denouncement. Pure `overhaul/diplomacy`: `DiplomacyRules` (static volatile `settings`, off by default;
+  hooks `treatyBroken` before 01's counter, `treatyKept`, `warDeclared`, `threat`, `aiHoldsBack`, `refusal`,
+  `treatyValue`), `Reliability` (start 60, migrated once from 01's counters, levels oath_breaker..honourable, V_rel 0.3 x
+  (R - 50)), `Grievances` + `GrievanceScore` (rules from data `grievance_rules/`, decay 0.98, continuing 0.995,
+  third-party FIXED modifier `grievances_seen`, casus belli `grievances` at 60), `Denouncements` + `Denouncement`
+  (check verdicts, open borders withdrawn, -20, formal war after 10 days, AI target), `DiplomacyDay` (once per overhaul
+  day, catch-up 30), `DiplomacyRecord` in `OverhaulRecord.diplomacy`. 01 edits: `Treaties` (`offered`, hooks),
+  `ProposalEvaluator` (reasons UNRELIABLE, NEEDS_FRIENDSHIP, DENOUNCED; `hard`, `overrule`; system treaties skip
+  `allowedTreaties`), `Diplomacy.evaluate`/`AiDiplomacy.value` (value term + refusal, never on renewals), `Wars`
+  (check "friends", declare, review hold-back, ultimatum/demand threats), `NationsViews`/`DiplomacyService` lists.
+  Data: treaty `declared_friendship` (`TreatyDef.system`), casus belli `formal_war` and `grievances` (`war.py`),
+  `grievance_rules/` (11; `overhaul.py`), validator `grievance_checks`. Server `overhaul/server/DiplomacyService`
+  (ticked from `RegionService` after the clock; `testSettings`; `GrievanceAddedEvent`; chat news), Ledger page
+  `diplomacy/leader[/<id>]` (`overhaul/ledger/LeaderPage`, Denounce twice), command `overhaul diplomacy ...`,
+  `OverhaulApi` queries, config `[overhaul.diplomacy]`; GameTest server property
+  `colonynations.overhaul.diplomacyRules=false`. `OverhaulDiplomacyTest` (8; design 8.4's 42.15 corrected to 42.11);
+  GameTest `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000). D-V76..D-V88, R-V56..R-V62.
+- Spec 10 Phase 5 part 2a (0.131.0-overhaul13; overhaul design 8.9): visibility levels and leader agendas. Pure
+  `overhaul/diplomacy/Visibility` (static volatile `settings`, levels 0..4 per pair both ways, `intel`/`intelFor` feed
+  04's band through `ThreatDay` and the new `Perception.level(def, Intel base, treaties, spy)`; `exchange` delegation 5 /
+  embassy 15 (Envoy Hall both sides, `DiplomacyRecord.envoyHalls` counted by the server), AI answers by opinion, AI pays
+  `Category.GIFT`, a player a due; `expel` from denouncements and war; `day`, `aiExchange` on review days, AI with AI
+  only) and `Agendas` (public by 02 goal, hidden drawn from `leaderSeed` weighted by traits; 18 conditions +
+  `treaty:<id>`; FIXED modifier `colonynations.overhaul.agenda.modifier.<agenda>|<leader>` +-0.5 a day to +-15;
+  `knows` = own, embassy, or `DiplomacyRecord.revealed` while the same leader rules; gossip to 04 allies). Data
+  `agendas/` (21, `overhaul.py`, schema `agenda.schema.json`, `data/AgendaDef`, validator `agenda_checks`). Config
+  `[overhaul.diplomacy]` visibility, agendas, delegationCost, embassyCost, gossipChance, aiExchanges; GameTest hook
+  `DiplomacyService.testVisibility`. Leader page: level line, exchange buttons, "not seen" below Delegation, agenda
+  rows. Commands `diplomacy visibility|exchange|agendas`; API `OverhaulApi.visibility`, `agendas`. `OverhaulVisibilityTest`
+  (10); GameTest `OverhaulVisibilityGameTests` (batch `colonynations_ovisibility`, X 920000). D-V89..D-V98, R-V63..R-V66.

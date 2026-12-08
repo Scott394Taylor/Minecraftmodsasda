@@ -1,0 +1,12 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "wise": 3
+  },
+  "likes": [
+    "treaty:research_exchange"
+  ],
+  "dislikes": [
+    "at_war"
+  ]
+}

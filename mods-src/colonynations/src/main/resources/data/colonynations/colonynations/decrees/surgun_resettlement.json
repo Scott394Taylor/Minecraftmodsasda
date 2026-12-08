@@ -1,0 +1,25 @@
+{
+  "effects": {
+    "migrate": 0.1,
+    "tax_target": -1.0
+  },
+  "drawbacks": {
+    "happiness": -1
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 30,
+  "gameCost": false,
+  "government": "sultanate",
+  "status": "confirmed",
+  "sources": [
+    "V82",
+    "V83",
+    "V84"
+  ],
+  "target": "smallest"
+}

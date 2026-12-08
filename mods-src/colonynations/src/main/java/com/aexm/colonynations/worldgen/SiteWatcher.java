@@ -5,26 +5,32 @@ import com.aexm.colonynations.api.event.SettlementPlannedEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.config.NationsConfig.ExistingWorldMode;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.SiteScreenWorker;
 import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiPredicate;
 
 /**
  * Plans settlements in the regions around players (spec Phase 1: "world-gen placement"). Planning is abstract:
@@ -36,6 +42,12 @@ import java.util.concurrent.CompletableFuture;
  * the inhabited time of its chunks is read from the region files asynchronously ({@code ChunkMap#read}, the same
  * I/O worker vanilla uses, without loading the chunk). A site whose chunks players have spent more than
  * {@code exploredTicks} in, together, is rejected for good. Chunks never generated count as unexplored.
+ * <p>
+ * Site screen (docs/17-founding-sites.md, config {@code spawning.screenSites}): before the explored check, the land
+ * around the site is judged from the generator ({@link SiteScreen}, on {@link SiteScreenWorker}'s thread). A site on
+ * water or rough ground moves to the nearest land that fits within {@code screenShift} blocks; with none the region is
+ * rejected ("water" or "terrain"). When founding later refuses a planned settlement's real ground, {@link #rescreen}
+ * asks the generator again around it and moves the settlement (at most twice).
  */
 public final class SiteWatcher
 {
@@ -50,6 +62,25 @@ public final class SiteWatcher
     }
 
     private final Map<String, Pending> pending = new LinkedHashMap<>();
+    /** Regions waiting for the site screen, by region key. */
+    private final Map<String, Screening> screening = new LinkedHashMap<>();
+    /** Planned settlements waiting for a rescreen after founding refused their ground, by settlement id. */
+    private final Map<String, Long> rescreening = new HashMap<>();
+    private SiteScreenWorker worker;
+    private static final int MAX_SCREENS_IN_FLIGHT = 8;
+    private static final long SCREEN_TIMEOUT_TICKS = 6000;
+    private static final String REGION = "r:";
+    private static final String SETTLEMENT = "s:";
+    private static final String NEAR_SPAWN = "n:";
+    /** Near-spawn settlement: how many directions were tried this session, whether a screen is out, the last reason. */
+    private int nearSpawnTried;
+    private boolean nearSpawnBusy;
+    private long nearSpawnStarted;
+    private String nearSpawnReason = "none";
+
+    private record Screening(SitePlanner.Site site, ServerLevel level, String dimension, ExistingWorldMode mode, long startedTick)
+    {
+    }
     private SitePlanner planner;
     private SitePlanner.Settings plannerSettings;
     private long plannerSeed;
@@ -57,7 +88,21 @@ public final class SiteWatcher
 
     public int pendingCount()
     {
-        return pending.size();
+        return pending.size() + screening.size() + rescreening.size();
+    }
+
+    /** The site thread, started on first use; null while screening is off or the thread gave up. */
+    private SiteScreenWorker worker()
+    {
+        if (worker != null && worker.broken())
+        {
+            return null;
+        }
+        if (worker == null)
+        {
+            worker = new SiteScreenWorker();
+        }
+        return worker;
     }
 
     private SitePlanner planner(final long seed)
@@ -82,6 +127,15 @@ public final class SiteWatcher
             return;
         }
         final List<? extends String> dims = NationsConfig.DIMENSIONS.get();
+        if (NationsConfig.NEAR_SPAWN_TOWN.get() && state.nearSpawnTown == null && dims.contains("minecraft:overworld"))
+        {
+            // The near-spawn settlement first, so the regional sites around it keep their distance from it (section 17.6).
+            nearSpawn(service);
+            if (state.nearSpawnTown == null)
+            {
+                return;
+            }
+        }
         final int radius = NationsConfig.PLAN_RADIUS_REGIONS.get();
         int started = 0;
         for (final ServerPlayer player : service.server().getPlayerList().getPlayers())
@@ -107,9 +161,14 @@ public final class SiteWatcher
                             continue; // ring by ring, nearest regions first
                         }
                         final String key = SitePlanner.regionKey(dim, rx, rz);
-                        if (state.plannedRegions.contains(key) || state.rejectedRegions.containsKey(key) || pending.containsKey(key))
+                        if (state.plannedRegions.contains(key) || state.rejectedRegions.containsKey(key) || pending.containsKey(key)
+                            || screening.containsKey(key))
                         {
                             continue;
+                        }
+                        if (screening.size() >= MAX_SCREENS_IN_FLIGHT)
+                        {
+                            return; // the site thread is busy; the next scan carries on
                         }
                         started++;
                         consider(service, level, dim, key, p.site(rx, rz), mode);
@@ -127,12 +186,310 @@ public final class SiteWatcher
             reject(service, key, "empty");
             return;
         }
+        if (tooCloseToASettlement(service, dim, site.x(), site.z(), planner(service.server().overworld().getSeed()).settings().minSettlementDistance()))
+        {
+            reject(service, key, "settlement"); // the near-spawn settlement, a moved site or an outpost is already there
+            return;
+        }
+        if (regionSettled(service, dim, site.x(), site.z(), null))
+        {
+            reject(service, key, "region");
+            return;
+        }
         final IColony near = IColonyManager.getInstance().getClosestColony(level, new BlockPos(site.x(), level.getSeaLevel(), site.z()));
         if (near != null && dist2(near.getCenter(), site.x(), site.z()) < (long) NationsConfig.MIN_COLONY_DISTANCE.get() * NationsConfig.MIN_COLONY_DISTANCE.get())
         {
             reject(service, key, "colony");
             return;
         }
+        if (NationsConfig.SCREEN_SITES.get() && screen(service, level, dim, key, site, mode))
+        {
+            return; // carries on in poll() when the screen answers
+        }
+        checkExplored(service, level, dim, key, site, mode);
+    }
+
+    /** Queues the site screen for a region. False if the site thread cannot take it (then planning goes on without one). */
+    private boolean screen(final NationsService service, final ServerLevel level, final String dim, final String key, final SitePlanner.Site site,
+                           final ExistingWorldMode mode)
+    {
+        final SiteScreenWorker w = worker();
+        if (w == null)
+        {
+            return false;
+        }
+        final SiteScreen.Params params = params(NationsConfig.SCREEN_SHIFT.get());
+        final BiPredicate<Integer, Integer> allowed = allowed(service, level, dim, null, planner(service.server().overworld().getSeed()).settings());
+        final ServerChunkCache cache = level.getChunkSource();
+        if (!w.submit(REGION + key, SiteScreenWorker.sampler(cache.getGenerator(), cache.randomState(), level), site.x(), site.z(), params, allowed))
+        {
+            return false;
+        }
+        screening.put(key, new Screening(site, level, dim, mode, tick));
+        return true;
+    }
+
+    private static boolean tooCloseToASettlement(final NationsService service, final String dim, final int x, final int z, final int min)
+    {
+        final long m = (long) min * min;
+        for (final Settlement o : service.state().settlements.values())
+        {
+            if (dim.equals(o.dimension) && o.state != SettlementState.RUIN)
+            {
+                final long dx = o.x - x;
+                final long dz = o.z - z;
+                if (dx * dx + dz * dz < m)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The near-spawn settlement (docs/17-founding-sites.md section 17.6): one AI settlement due north, east, south or west
+     * of world spawn, between {@code nearSpawnMin} and {@code nearSpawnMax} blocks from it. Directions are tried in the
+     * seed's order ({@link NearSpawn#order}); each is screened from the generator within its cone; the first with land
+     * that fits is planned. When none has, {@code WorldState.nearSpawnTown} records "none:<reason>" and the regional
+     * planner carries on alone.
+     */
+    private void nearSpawn(final NationsService service)
+    {
+        final WorldState state = service.state();
+        if (nearSpawnBusy)
+        {
+            if (tick - nearSpawnStarted > SCREEN_TIMEOUT_TICKS)
+            {
+                nearSpawnBusy = false; // the thread did not answer: try this direction again
+                nearSpawnTried--;
+            }
+            return;
+        }
+        final ServerLevel level = service.server().overworld();
+        boolean online = false;
+        for (final ServerPlayer p : service.server().getPlayerList().getPlayers())
+        {
+            online |= p.serverLevel() == level;
+        }
+        if (!online)
+        {
+            return;
+        }
+        if (nearSpawnTried >= 4)
+        {
+            state.nearSpawnTown = "none:" + nearSpawnReason;
+            service.markDirty();
+            ColonyNations.LOGGER.info("[colonynations] no settlement near spawn: no direction had land that fits ({})", nearSpawnReason);
+            return;
+        }
+        final int min = NationsConfig.NEAR_SPAWN_MIN.get();
+        final int max = Math.max(min, NationsConfig.NEAR_SPAWN_MAX.get());
+        final BlockPos spawn = level.getSharedSpawnPos();
+        final long seed = level.getSeed();
+        final int dir = NearSpawn.order(seed)[nearSpawnTried++];
+        final int[] planned = NearSpawn.planned(spawn.getX(), spawn.getZ(), dir, min, max);
+        final SiteScreenWorker w = NationsConfig.SCREEN_SITES.get() ? worker() : null;
+        if (w == null)
+        {
+            foundNearSpawn(service, level, dir, planned[0], planned[1]); // no screen: the planned spot as it is
+            return;
+        }
+        final SitePlanner.Settings settings = planner(seed).settings();
+        final BiPredicate<Integer, Integer> spacing = allowed(service, level, "minecraft:overworld", null,
+            new SitePlanner.Settings(settings.regionSize(), settings.density(), 0, settings.margin(), settings.minSettlementDistance()));
+        final int sx = spawn.getX();
+        final int sz = spawn.getZ();
+        final BiPredicate<Integer, Integer> allowed = (x, z) -> NearSpawn.inCone(sx, sz, dir, min, max, x, z) && spacing.test(x, z);
+        final SiteScreen.Params base = params(NearSpawn.shift(min, max));
+        final SiteScreen.Params p = new SiteScreen.Params(base.radius(), base.step(), base.maxWater(), base.maxRoughness(), base.maxShift(),
+            base.shiftStep(), 900);
+        final ServerChunkCache cache = level.getChunkSource();
+        if (!w.submit(NEAR_SPAWN + dir, SiteScreenWorker.sampler(cache.getGenerator(), cache.randomState(), level), planned[0], planned[1], p,
+            allowed))
+        {
+            foundNearSpawn(service, level, dir, planned[0], planned[1]);
+            return;
+        }
+        nearSpawnBusy = true;
+        nearSpawnStarted = tick;
+    }
+
+    private void nearSpawnScreened(final NationsService service, final int dir, final SiteScreenWorker.Answer a)
+    {
+        if (!nearSpawnBusy)
+        {
+            return;
+        }
+        nearSpawnBusy = false;
+        final ServerLevel level = service.server().overworld();
+        final int min = NationsConfig.NEAR_SPAWN_MIN.get();
+        final int max = Math.max(min, NationsConfig.NEAR_SPAWN_MAX.get());
+        final BlockPos spawn = level.getSharedSpawnPos();
+        if (a.failed() || a.result() == null)
+        {
+            final int[] planned = NearSpawn.planned(spawn.getX(), spawn.getZ(), dir, min, max);
+            foundNearSpawn(service, level, dir, planned[0], planned[1]);
+            return;
+        }
+        final SiteScreen.Result r = a.result();
+        // The planned spot itself is judged without the cone rule; take it only if it is inside the cone (it always is).
+        if (r.best() == null || !NearSpawn.inCone(spawn.getX(), spawn.getZ(), dir, min, max, r.best().x(), r.best().z()))
+        {
+            nearSpawnReason = NearSpawn.NAMES[dir] + " " + (r.best() == null ? r.reason() : "cone");
+            ColonyNations.LOGGER.info("[colonynations] near spawn, {}: no land that fits ({}, {} samples)", NearSpawn.NAMES[dir], r.reason(), r.samples());
+            return; // the next scan tries the next direction
+        }
+        foundNearSpawn(service, level, dir, r.best().x(), r.best().z());
+    }
+
+    /**
+     * Plans the near-spawn settlement at (x, z) when the server-side checks pass: no colony within
+     * {@code minColonyDistance}, no settlement within {@code minSettlementDistance}, the chunks there not explored (loaded
+     * chunks only, D-S3), and a culture fits the biome. Otherwise the next direction is tried on the next scan.
+     */
+    private void foundNearSpawn(final NationsService service, final ServerLevel level, final int dir, final int x, final int z)
+    {
+        final String dim = "minecraft:overworld";
+        final String name = NearSpawn.NAMES[dir];
+        final IColony near = IColonyManager.getInstance().getClosestColony(level, new BlockPos(x, level.getSeaLevel(), z));
+        if (near != null && dist2(near.getCenter(), x, z) < (long) NationsConfig.MIN_COLONY_DISTANCE.get() * NationsConfig.MIN_COLONY_DISTANCE.get())
+        {
+            nearSpawnReason = name + " colony";
+            return;
+        }
+        if (tooCloseToASettlement(service, dim, x, z, planner(level.getSeed()).settings().minSettlementDistance()))
+        {
+            nearSpawnReason = name + " settlement";
+            return;
+        }
+        if (regionSettled(service, dim, x, z, null))
+        {
+            nearSpawnReason = name + " region"; // an older world's town already holds the region there (D-V17)
+            return;
+        }
+        if (NationsConfig.EXISTING_WORLD.get() == ExistingWorldMode.UNEXPLORED_ONLY)
+        {
+            long inhabited = 0;
+            for (final int[] o : SAMPLES)
+            {
+                final LevelChunk live = level.getChunkSource().getChunkNow((x + o[0]) >> 4, (z + o[1]) >> 4);
+                inhabited += live == null ? 0 : live.getInhabitedTime();
+            }
+            if (inhabited > NationsConfig.EXPLORED_TICKS.get())
+            {
+                nearSpawnReason = name + " explored";
+                return;
+            }
+        }
+        final int size = planner(level.getSeed()).settings().regionSize();
+        final SitePlanner.Site site = new SitePlanner.Site(SitePlanner.regionOf(x, size), SitePlanner.regionOf(z, size), x, z,
+            NearSpawn.roll(level.getSeed(), dir));
+        final Settlement s = plan(service, level, dim, site.regionKey(dim), site);
+        if (s == null)
+        {
+            nearSpawnReason = name + " biome";
+            return;
+        }
+        service.state().nearSpawnTown = s.id;
+        service.markDirty();
+        final BlockPos spawn = level.getSharedSpawnPos();
+        ColonyNations.LOGGER.info("[colonynations] near spawn: planned {} {} of spawn at {} {} ({} blocks)", s.name, name, s.x, s.z,
+            (int) Math.round(Math.sqrt(dist2(spawn, s.x, s.z))));
+    }
+
+    static SiteScreen.Params params(final int shift)
+    {
+        return SiteScreen.Params.defaults(NationsConfig.MAX_WATER.get(), NationsConfig.foundingRoughness()).withShift(shift);
+    }
+
+    /**
+     * Spots a moved site may take, read on the worker thread from copies made here: at least {@code minSettlementDistance}
+     * from every other settlement in the dimension (the planner's own rule) and {@code minColonyDistance} from every
+     * MineColonies colony, and not closer to world spawn than {@code minSpawnDistance}.
+     */
+    private static BiPredicate<Integer, Integer> allowed(final NationsService service, final ServerLevel level, final String dim, final String self,
+                                                         final SitePlanner.Settings settings)
+    {
+        final List<int[]> others = new ArrayList<>();
+        for (final Settlement s : service.state().settlements.values())
+        {
+            if (dim.equals(s.dimension) && !s.id.equals(self) && s.state != SettlementState.RUIN)
+            {
+                others.add(new int[] {s.x, s.z});
+            }
+        }
+        final List<int[]> colonies = new ArrayList<>();
+        for (final IColony c : IColonyManager.getInstance().getColonies(level))
+        {
+            colonies.add(new int[] {c.getCenter().getX(), c.getCenter().getZ()});
+        }
+        final long minSettlement = (long) settings.minSettlementDistance() * settings.minSettlementDistance();
+        final long minColony = (long) NationsConfig.MIN_COLONY_DISTANCE.get() * NationsConfig.MIN_COLONY_DISTANCE.get();
+        final long minSpawn = (long) settings.minSpawnDistance() * settings.minSpawnDistance();
+        return (x, z) -> {
+            if ((long) x * x + (long) z * z < minSpawn)
+            {
+                return false;
+            }
+            for (final int[] o : others)
+            {
+                final long dx = o[0] - x;
+                final long dz = o[1] - z;
+                if (dx * dx + dz * dz < minSettlement)
+                {
+                    return false;
+                }
+            }
+            for (final int[] c : colonies)
+            {
+                final long dx = c[0] - x;
+                final long dz = c[1] - z;
+                if (dx * dx + dz * dz < minColony)
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+    }
+
+    /**
+     * Founding refused a planned settlement's ground ({@code Materializer}): asks the generator for the nearest land that
+     * fits within {@code relocateShift} blocks. The answer moves the settlement in {@link #poll} (its borders follow, as
+     * the territory reads its position). AI settlements that are still abstract only, not outposts (they keep their own
+     * site rules), at most twice each. Returns true when a search was queued.
+     */
+    public boolean rescreen(final NationsService service, final Settlement s)
+    {
+        final int shift = NationsConfig.RELOCATE_SHIFT.get();
+        if (shift <= 0 || s.state != SettlementState.ABSTRACT || s.playerOwned || s.rescreens >= 2 || rescreening.containsKey(s.id)
+            || com.aexm.colonynations.outpost.Outposts.isOutpost(s))
+        {
+            return false;
+        }
+        final ServerLevel level = service.server().getLevel(com.aexm.colonynations.core.RealColonies.dimension(s.dimension));
+        final SiteScreenWorker w = level == null ? null : worker();
+        if (w == null)
+        {
+            return false;
+        }
+        final SitePlanner.Settings settings = planner(service.server().overworld().getSeed()).settings();
+        final ServerChunkCache cache = level.getChunkSource();
+        if (!w.submit(SETTLEMENT + s.id, SiteScreenWorker.sampler(cache.getGenerator(), cache.randomState(), level), s.x, s.z, params(shift),
+            allowed(service, level, s.dimension, s.id, settings)))
+        {
+            return false;
+        }
+        s.rescreens++;
+        service.markDirty();
+        rescreening.put(s.id, tick);
+        return true;
+    }
+
+    private void checkExplored(final NationsService service, final ServerLevel level, final String dim, final String key, final SitePlanner.Site site,
+                               final ExistingWorldMode mode)
+    {
         if (mode != ExistingWorldMode.UNEXPLORED_ONLY)
         {
             found(service, level, dim, key, site);
@@ -153,6 +510,7 @@ public final class SiteWatcher
     public void poll(final NationsService service)
     {
         tick++;
+        drainScreens(service);
         if (pending.isEmpty())
         {
             return;
@@ -210,7 +568,116 @@ public final class SiteWatcher
         }
     }
 
+    /** Server thread: acts on finished screens and drops ones that took too long (the region is tried on a later scan). */
+    private void drainScreens(final NationsService service)
+    {
+        if (worker != null)
+        {
+            worker.drain(a -> {
+                if (a.key().startsWith(REGION))
+                {
+                    regionScreened(service, a.key().substring(REGION.length()), a);
+                }
+                else if (a.key().startsWith(SETTLEMENT))
+                {
+                    settlementScreened(service, a.key().substring(SETTLEMENT.length()), a);
+                }
+                else if (a.key().startsWith(NEAR_SPAWN))
+                {
+                    nearSpawnScreened(service, Integer.parseInt(a.key().substring(NEAR_SPAWN.length())), a);
+                }
+            });
+        }
+        screening.values().removeIf(sc -> tick - sc.startedTick() > SCREEN_TIMEOUT_TICKS);
+        rescreening.values().removeIf(started -> tick - started > SCREEN_TIMEOUT_TICKS);
+    }
+
+    private void regionScreened(final NationsService service, final String key, final SiteScreenWorker.Answer a)
+    {
+        final Screening sc = screening.remove(key);
+        if (sc == null)
+        {
+            return;
+        }
+        if (a.failed() || a.result() == null)
+        {
+            checkExplored(service, sc.level(), sc.dimension(), key, sc.site(), sc.mode()); // no screen: as before
+            return;
+        }
+        final SiteScreen.Result r = a.result();
+        if (r.best() == null)
+        {
+            ColonyNations.LOGGER.debug("[colonynations] region {} left empty: {} ({} samples)", key, r.reason(), r.samples());
+            reject(service, key, r.reason());
+            return;
+        }
+        SitePlanner.Site site = sc.site();
+        if (r.moved())
+        {
+            site = new SitePlanner.Site(site.regionX(), site.regionZ(), r.best().x(), r.best().z(), site.roll());
+            ColonyNations.LOGGER.debug("[colonynations] region {}: site moved from {} {} to {} {} ({} at the planned spot)", key, sc.site().x(),
+                sc.site().z(), site.x(), site.z(), r.planned() == null ? "?" : r.planned().problem(params(0)));
+        }
+        // A colony may have been founded while the thread worked: the planner's rule again, on the server thread.
+        final IColony near = IColonyManager.getInstance().getClosestColony(sc.level(), new BlockPos(site.x(), sc.level().getSeaLevel(), site.z()));
+        if (near != null && dist2(near.getCenter(), site.x(), site.z()) < (long) NationsConfig.MIN_COLONY_DISTANCE.get() * NationsConfig.MIN_COLONY_DISTANCE.get())
+        {
+            reject(service, key, "colony");
+            return;
+        }
+        checkExplored(service, sc.level(), sc.dimension(), key, site, sc.mode());
+    }
+
+    private void settlementScreened(final NationsService service, final String id, final SiteScreenWorker.Answer a)
+    {
+        if (rescreening.remove(id) == null)
+        {
+            return;
+        }
+        final Settlement s = service.state().settlements.get(id);
+        if (s == null || s.state != SettlementState.ABSTRACT || a.failed() || a.result() == null)
+        {
+            return;
+        }
+        final SiteScreen.Result r = a.result();
+        if (r.best() == null || !r.moved())
+        {
+            ColonyNations.LOGGER.info("[colonynations] {}: the generator finds no better land within {} blocks ({}); it stays at {} {}", s.name,
+                NationsConfig.RELOCATE_SHIFT.get(), r.best() == null ? r.reason() : "the planned spot looks fine", s.x, s.z);
+            return;
+        }
+        if (regionSettled(service, s.dimension, r.best().x(), r.best().z(), s.id))
+        {
+            ColonyNations.LOGGER.info("[colonynations] {}: the better land at {} {} lies in a region that already has its settlement; it stays at {} {}",
+                s.name, r.best().x(), r.best().z(), s.x, s.z);
+            return;
+        }
+        ColonyNations.LOGGER.info("[colonynations] {} moved from {} {} to {} {} (founding refused its ground: {})", s.name, s.x, s.z, r.best().x(),
+            r.best().z(), s.blockedReason);
+        s.x = r.best().x();
+        s.z = r.best().z();
+        s.y = (int) Math.round(r.best().meanSurface());
+        s.blockedReason = null; // try the new spot as soon as a player is near
+        s.blockedCount = 0;
+        s.blockedTick = -1;
+        service.markDirty();
+    }
+
     private void found(final NationsService service, final ServerLevel level, final String dim, final String key, final SitePlanner.Site site)
+    {
+        if (regionSettled(service, dim, site.x(), site.z(), null))
+        {
+            reject(service, key, "region"); // the region was settled while the site was screened or explored
+            return;
+        }
+        if (plan(service, level, dim, key, site) == null)
+        {
+            reject(service, key, "biome");
+        }
+    }
+
+    /** Creates the abstract settlement and marks its region planned; null (nothing changed) if no culture fits the biome. */
+    private Settlement plan(final NationsService service, final ServerLevel level, final String dim, final String key, final SitePlanner.Site site)
     {
         final WorldState state = service.state();
         final int y = TerrainProbe.baseHeight(level, site.x(), site.z());
@@ -218,8 +685,7 @@ public final class SiteWatcher
         final Settlement s = Founding.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings());
         if (s == null)
         {
-            reject(service, key, "biome");
-            return;
+            return null;
         }
         state.plannedRegions.add(key);
         service.markDirty();
@@ -227,6 +693,18 @@ public final class SiteWatcher
         NeoForge.EVENT_BUS.post(new SettlementPlannedEvent(s.id, s.nation, dim, s.x, s.z));
         // Capitals (spec 08, docs/capitals/design.md 3.1): a new faction's first settlement is its capital.
         com.aexm.colonynations.core.CapitalService.afterFounding(service, s);
+        return s;
+    }
+
+    /**
+     * Spec 10's one settlement per region (overhaul design 1.2 and 1.6): true when regions are on and (x, z) lies in a
+     * region that already has its settlement ({@code exceptId}, the settlement being moved, left out). A spot whose region
+     * is not generated yet keeps the planner's own rules (overhaul D-V24). Server thread.
+     */
+    private static boolean regionSettled(final NationsService service, final String dim, final int x, final int z, final String exceptId)
+    {
+        final RegionRules.Verdict v = RegionRules.settlement(service.state(), null, dim, x, z, exceptId);
+        return v != null && v.reason() == RegionRules.Reason.SETTLED;
     }
 
     static long dist2(final BlockPos a, final int x, final int z)
@@ -245,5 +723,18 @@ public final class SiteWatcher
     public void clear()
     {
         pending.clear();
+        screening.clear();
+        rescreening.clear();
+    }
+
+    /** Server stopped: ends the site thread. */
+    public void close()
+    {
+        clear();
+        if (worker != null)
+        {
+            worker.close();
+            worker = null;
+        }
     }
 }

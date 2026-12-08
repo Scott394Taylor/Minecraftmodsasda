@@ -20,7 +20,8 @@ import java.util.function.Consumer;
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
- * outpost_rules, outpost_buildings, traditions, wall_styles, customs, exchange_modes, valuations, price_rules.
+ * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks, exchange_modes, valuations, price_rules,
+ * outpost_forms, region_gen, settlement_tiers, governor_offices, decrees, grievance_rules, agendas.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -31,7 +32,9 @@ public final class Content
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
         "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs",
-        "exchange_modes", "valuations", "price_rules");
+        "core_buildings", "core_unlocks",
+        "exchange_modes", "valuations", "price_rules", "outpost_forms", "region_gen", "settlement_tiers",
+        "governor_offices", "decrees", "grievance_rules", "agendas");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -83,14 +86,31 @@ public final class Content
     public final Map<String, TraditionDef> traditions;
     /** Outposts (spec 05): wall styles by id ({@link #wallStyle(String, String)} picks one, design 12.2 D-O13). */
     public final Map<String, WallStyleDef> wallStyles;
+    /** Outposts Phase 5b: the outpost form by government id ({@link #outpostForm(String)}, design 12.1). */
+    public final Map<String, OutpostFormDef> outpostForms;
     /** Religion Phase 2b: the customs by id (docs/religion/design.md sections 5.3 and 15). */
     public final Map<String, CustomDef> customs;
+    /** Capitals Phase 5: the core buildings and the unlocks per government (docs/capitals/design.md 7.2, 7.3). */
+    public final Map<String, CoreBuildingDef> coreBuildings;
+    public final Map<String, CoreUnlockDef> coreUnlocks;
     /** Emerald Economy (spec 06): exchange modes by government id (docs/economy/design.md 7.1). */
     public final Map<String, ExchangeModeDef> exchangeModes;
     /** Emerald Economy: the shared valuation table, files merged in id order (design 8.1). */
     public final Map<String, ValuationDef> valuations;
     /** Emerald Economy: price and barter rules by id ({@code default}, {@code controlled}; design 8.2, 9.1). */
     public final Map<String, PriceRulesDef> priceRules;
+    /** Settlement and Diplomacy Overhaul (spec 10): region generation weights, biome profiles and names (docs/overhaul/design.md 1.1). */
+    public final Map<String, RegionGenDef> regionGen;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 3): site tiers and their hut caps by tier id (docs/overhaul/design.md 3.1). */
+    public final Map<String, SettlementTierDef> settlementTiers;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 3 part 4): each government's governor office (docs/overhaul/design.md 6.1). */
+    public final Map<String, GovernorOfficeDef> governorOffices;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 4): Provincial Decrees by id (docs/overhaul/design.md 7 and 7.1). */
+    public final Map<String, DecreeDef> decrees;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 5): grievance rules by transgression (docs/overhaul/design.md 8.4 and 8.8). */
+    public final Map<String, GrievanceRuleDef> grievanceRules;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 5 part 2): leader agendas by id (docs/overhaul/design.md 8.2 and 8.9). */
+    public final Map<String, AgendaDef> agendas;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -131,10 +151,19 @@ public final class Content
         outpostBuildings = Collections.unmodifiableMap(b.outpostBuildings);
         traditions = Collections.unmodifiableMap(b.traditions);
         wallStyles = Collections.unmodifiableMap(b.wallStyles);
+        outpostForms = Collections.unmodifiableMap(b.outpostForms);
         customs = Collections.unmodifiableMap(b.customs);
+        coreBuildings = Collections.unmodifiableMap(b.coreBuildings);
+        coreUnlocks = Collections.unmodifiableMap(b.coreUnlocks);
         exchangeModes = Collections.unmodifiableMap(b.exchangeModes);
         valuations = Collections.unmodifiableMap(b.valuations);
         priceRules = Collections.unmodifiableMap(b.priceRules);
+        regionGen = Collections.unmodifiableMap(b.regionGen);
+        settlementTiers = Collections.unmodifiableMap(b.settlementTiers);
+        governorOffices = Collections.unmodifiableMap(b.governorOffices);
+        decrees = Collections.unmodifiableMap(b.decrees);
+        grievanceRules = Collections.unmodifiableMap(b.grievanceRules);
+        agendas = Collections.unmodifiableMap(b.agendas);
         problems = List.copyOf(b.problems);
     }
 
@@ -179,11 +208,29 @@ public final class Content
     private static final OutpostBuildingsDef DEFAULT_OUTPOST_BUILDINGS = OutpostBuildingsDef.defaults();
 
     /**
+     * The outpost form of a government (design 12.1): its own file, else the generic game form (no bonus, no building,
+     * outposts allowed: D-O22). Never null.
+     */
+    public OutpostFormDef outpostForm(final String government)
+    {
+        final OutpostFormDef d = government == null ? null : outpostForms.get(government);
+        return d != null ? d : GENERIC_FORM;
+    }
+
+    private static final OutpostFormDef GENERIC_FORM = OutpostFormDef.generic(null);
+
+    /**
      * The wall style of an outpost (design 12.2, D-O13): a style keyed by its government, else one keyed by its culture,
      * else {@code generic}, else null (no style loaded). Ties go to the lowest id.
      */
     public WallStyleDef wallStyle(final String culture, final String government)
     {
+        // Phase 5b (D-O13): a government's form may name its own style.
+        final OutpostFormDef form = government == null ? null : outpostForms.get(government);
+        if (form != null && form.wallStyle != null && wallStyles.containsKey(form.wallStyle))
+        {
+            return wallStyles.get(form.wallStyle);
+        }
         WallStyleDef byCulture = null;
         for (final WallStyleDef d : new java.util.TreeMap<>(wallStyles).values())
         {
@@ -255,10 +302,19 @@ public final class Content
         final Map<String, OutpostBuildingsDef> outpostBuildings = new LinkedHashMap<>();
         final Map<String, TraditionDef> traditions = new LinkedHashMap<>();
         final Map<String, WallStyleDef> wallStyles = new LinkedHashMap<>();
+        final Map<String, OutpostFormDef> outpostForms = new LinkedHashMap<>();
         final Map<String, CustomDef> customs = new LinkedHashMap<>();
+        final Map<String, CoreBuildingDef> coreBuildings = new LinkedHashMap<>();
+        final Map<String, CoreUnlockDef> coreUnlocks = new LinkedHashMap<>();
         final Map<String, ExchangeModeDef> exchangeModes = new LinkedHashMap<>();
         final Map<String, ValuationDef> valuations = new java.util.TreeMap<>();
         final Map<String, PriceRulesDef> priceRules = new LinkedHashMap<>();
+        final Map<String, RegionGenDef> regionGen = new java.util.TreeMap<>();
+        final Map<String, SettlementTierDef> settlementTiers = new java.util.TreeMap<>();
+        final Map<String, GovernorOfficeDef> governorOffices = new java.util.TreeMap<>();
+        final Map<String, DecreeDef> decrees = new java.util.TreeMap<>();
+        final Map<String, GrievanceRuleDef> grievanceRules = new java.util.TreeMap<>();
+        final Map<String, AgendaDef> agendas = new java.util.TreeMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -390,7 +446,19 @@ public final class Content
                         d.id = id;
                         d.repair();
                     });
+                    case "outpost_forms" -> put(outpostForms, id, GSON.fromJson(json, OutpostFormDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
                     case "customs" -> put(customs, id, GSON.fromJson(json, CustomDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "core_buildings" -> put(coreBuildings, id, GSON.fromJson(json, CoreBuildingDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "core_unlocks" -> put(coreUnlocks, id, GSON.fromJson(json, CoreUnlockDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });
@@ -403,6 +471,30 @@ public final class Content
                         d.repair();
                     });
                     case "price_rules" -> put(priceRules, id, GSON.fromJson(json, PriceRulesDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "region_gen" -> put(regionGen, id, GSON.fromJson(json, RegionGenDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "settlement_tiers" -> put(settlementTiers, id, GSON.fromJson(json, SettlementTierDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "governor_offices" -> put(governorOffices, id, GSON.fromJson(json, GovernorOfficeDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "decrees" -> put(decrees, id, GSON.fromJson(json, DecreeDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "grievance_rules" -> put(grievanceRules, id, GSON.fromJson(json, GrievanceRuleDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "agendas" -> put(agendas, id, GSON.fromJson(json, AgendaDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

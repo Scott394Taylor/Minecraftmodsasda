@@ -35,6 +35,21 @@ public final class TerritoryEngine
         }
     }
 
+    /**
+     * Who holds each chunk, decided outside the influence model (spec 10's culture borders, docs/overhaul/design.md
+     * section 2). While one is set, an evaluation writes its owners into {@link #map} ({@link OwnerWriteJob}) instead of
+     * running {@link OwnershipJob}; the influence fields are still computed, so the terrain around settlements keeps being
+     * sampled for 03's other users. Null: 03's own model, as before.
+     */
+    public interface OwnerSource
+    {
+        /** Regions (32 x 32 chunks, {@link Grid#regionKey}) that hold a chunk with an owner. */
+        java.util.Collection<Long> regionKeys();
+
+        /** The faction holding the chunk, or null. */
+        String ownerAt(int chunkX, int chunkZ);
+    }
+
     private final TerrainRules rules;
     private Influence.Params params;
     public final TerrainCache terrain = new TerrainCache();
@@ -46,6 +61,9 @@ public final class TerritoryEngine
     private final ArrayDeque<String> dirty = new ArrayDeque<>();
     private FieldJob fieldJob;
     private OwnershipJob ownershipJob;
+    /** Spec 10: the outside owner source, and its write in progress (both null under 03's own model). */
+    private OwnerSource ownerSource;
+    private OwnerWriteJob writeJob;
     private boolean evaluate;
     private final List<OwnershipJob.Change> changes = new ArrayList<>();
     private final List<Long> contested = new ArrayList<>();
@@ -125,6 +143,27 @@ public final class TerritoryEngine
         evaluate = true;
     }
 
+    /**
+     * Spec 10 (docs/overhaul/design.md section 2): owners come from {@code source} from the next evaluation on, or from
+     * the influence fields again when it is null. Any evaluation in progress is dropped and a new one requested.
+     */
+    public void setOwnerSource(final OwnerSource source)
+    {
+        if (source == ownerSource)
+        {
+            return;
+        }
+        ownerSource = source;
+        ownershipJob = null;
+        writeJob = null;
+        evaluate = true;
+    }
+
+    public OwnerSource ownerSource()
+    {
+        return ownerSource;
+    }
+
     /** Marks a faction's field stale (for example after real terrain replaced estimates in its footprint). */
     public void markDirty(final String faction)
     {
@@ -141,6 +180,7 @@ public final class TerritoryEngine
         fieldJob = null;
         deferred.clear();
         ownershipJob = null;
+        writeJob = null;
         dirty.clear();
         dirty.addAll(inputs.keySet());
         evaluate = true;
@@ -148,7 +188,7 @@ public final class TerritoryEngine
 
     public boolean idle()
     {
-        return fieldJob == null && ownershipJob == null && dirty.isEmpty() && !evaluate;
+        return fieldJob == null && ownershipJob == null && writeJob == null && dirty.isEmpty() && !evaluate;
     }
 
     /**
@@ -163,6 +203,17 @@ public final class TerritoryEngine
         {
             while (System.nanoTime() < deadline)
             {
+                if (writeJob != null)
+                {
+                    if (writeJob.run(deadline))
+                    {
+                        changes.addAll(writeJob.changes());
+                        adjacencyRegions.addAll(writeJob.adjacencyRegions());
+                        writeJob = null;
+                        evaluations++;
+                    }
+                    continue;
+                }
                 if (ownershipJob != null)
                 {
                     if (ownershipJob.run(deadline))
@@ -230,6 +281,12 @@ public final class TerritoryEngine
                         fieldRuns++;
                         evaluate = true;
                     }
+                    continue;
+                }
+                if (evaluate && ownerSource != null)
+                {
+                    evaluate = false;
+                    writeJob = new OwnerWriteJob(map, ownerSource);
                     continue;
                 }
                 if (evaluate)

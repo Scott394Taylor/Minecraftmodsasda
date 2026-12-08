@@ -68,6 +68,11 @@ Open decisions of the spec, defaults kept and flagged:
   AI factions) borders raised wars declared from 3 to 5 and hostile pairs at day 200 from 2 to 5, with 26 Border
   Disputes ([design.md](design.md) section 11.5). That is the spec's intent (borders matter) at a modest rate. If play
   shows too many border wars, the levers are `territory.adjacency.disputeChanceMax` (0.025) and `driftCap` (20).
+- **D-T15 to D-T19 Expansion border (Scott, 2026-12-08; readings ours).** Scott's rule that a faction settles only
+  within 5 x its settlements' borders, at most 15 chunks (outposts 2 x that), growing with every holding. Readings: the border radius is
+  the territory Dmax (D-T15); a union of straight-distance circles per dimension, first holding free (D-T16); AI joins
+  and player Town Halls alike (D-T17); outposts keep `outposts.maxDistanceChunks` 30 and settlements are capped at 15
+  chunks (D-T18, Scott); the faction soak runs with it off (D-T19). Details in [expansion-border.md](expansion-border.md).
 
 ## Risks
 
@@ -98,3 +103,7 @@ Open decisions of the spec, defaults kept and flagged:
 | R-T24 | About one slice in 300 takes over 2 ms in the benchmark; the slow step differs on every run, which fits pauses from outside the engine (garbage collection, JIT, a shared machine), not proven | 99th percentile 0.9 ms; the largest unsliced unit (building the ownership job) is about 0.7 ms; watch the GameTest's slice line |
 | R-T25 | The terrain thread (5.1) calls the world generator off the server thread; that the pack's generators accept this is `UNVERIFIED` from source (vanilla does the same from its own worldgen threads) | GameTest: 400 worker estimates equal the server thread's while both run on the same generator at once (design 11.8). Any exception on the thread: that chunk is estimated on the server thread; 8 failures turn the thread off for the session; config `territory.estimateThread` turns it off for good |
 | R-T22 | Region-by-region upkeep depends on the ownership pass reporting every region where an owner, contested flag or contested runner-up changed; another writer of the map would leave the counts stale | The map is written only by the ownership pass and the save loader (full count after loading); the GameTest compares the counts kept during a real run with a full count |
+| R-T26 | The expansion border's build-tool path takes the Town Hall up after MineColonies placed it (the old block is not restored) | In-game check ([expansion-border.md](expansion-border.md) section 5) |
+| R-T27 | With the expansion border's 240 blocks, world-generated AI towns (about one per 1,500-block region) almost never join a faction: nearly every AI town founds its own | Unmeasured in a soak; levers `factions.expansionBorderMaxChunks`, `expansionBorderMultiplier` |
+| R-T28 | The Town Hall guard covers MineColonies' hand and build-tool placement only (read at tag v1.21.1-1.1.1420); colony founding itself has no event to refuse | Another mod's placer could bypass it; outposts are checked in `Outposts.check` |
+| R-T29 | More, smaller AI factions (R-T27) cost more each day: the events GameTest soak (57 AI towns, 100 days) founded 61 factions with the expansion border against 45 without; on CI the mean day rose from 15.47 to 18.55 ms and the worst from 54.80 to 102.39 ms (6 days over 50 ms; run 47999002092 against main run 47998068913, different runners) | The GameTest soak keeps the world it was measured on (border off while it founds its towns, D-T19); in play the faction count grows with explored land. Levers `factions.expansionBorderMaxChunks`; worth measuring on Scott's world |

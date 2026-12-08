@@ -1,0 +1,15 @@
+{
+  "type": "biome",
+  "priority": 52,
+  "tags": [
+    "c:is_jungle",
+    "minecraft:is_jungle",
+    "c:is_tree/jungle"
+  ],
+  "habitability": 0.5,
+  "farmland": 0.4,
+  "timber": 1.0,
+  "stone": 0.2,
+  "ore": 0.2,
+  "fish": 0.6
+}

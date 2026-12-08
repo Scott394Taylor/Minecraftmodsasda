@@ -151,6 +151,10 @@ LANG = {
     # Phase 3: the "You are entering [Faction]" toast (spec 03 section 3.5)
     "colonynations.territory.toast.title": "You are entering",
     "colonynations.territory.toast.line": "%1$s (%2$s)",
+    # Scott 2026-12-08: the expansion border (docs/territory/expansion-border.md)
+    "colonynations.territory.border.refused": "Outside %1$s's expansion border: the nearest holding, %2$s, allows a new "
+                                              "settlement within %3$s blocks; this spot is %4$s blocks away.",
+    "colonynations.territory.border.returned": "The Town Hall was taken up again and given back to you.",
     "key.colonynations.territory_layer": "Territory layer on or off",
     "key.colonynations.territory_map": "Territory map",
     **{f"colonynations.terrain.{k}": v for k, v in TERRAIN_NAMES.items()},

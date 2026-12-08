@@ -1,0 +1,17 @@
+{
+  "form": "sekisho",
+  "fit": "departure",
+  "basis": [
+    "basis-outposts O13",
+    "basis-outposts O14",
+    "basis-outposts O15",
+    "basis-outposts O16",
+    "basis-outposts O17"
+  ],
+  "buildings": [],
+  "bonus": {
+    "link": 2.0
+  },
+  "allowsOutposts": true,
+  "available": true
+}

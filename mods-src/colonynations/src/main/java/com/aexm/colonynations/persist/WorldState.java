@@ -42,6 +42,11 @@ public final class WorldState
     public Set<String> plannedRegions = new LinkedHashSet<>();
     /** Regions whose site was rejected for good (explored, near a colony, bad terrain), with the reason. */
     public Map<String, String> rejectedRegions = new LinkedHashMap<>();
+    /**
+     * The near-spawn settlement (docs/17-founding-sites.md section 17.7): null = not planned yet, else its settlement id,
+     * or "none:<reason>" when no direction had land that fits. Additive field; schema unchanged.
+     */
+    public String nearSpawnTown;
     /** Settlement-to-player reputations, keyed "settlementId|playerUuid" (diplomacy/Reputations). */
     public Map<String, com.aexm.colonynations.diplomacy.Reputation> reputations = new LinkedHashMap<>();
     /** Envoys on the road (Phase 3), oldest first. */
@@ -103,6 +108,11 @@ public final class WorldState
      * the schema stays 2 (an additive field, as {@link #outposts}). A missing record is rebuilt from {@code Nation.capital}.
      */
     public java.util.Map<String, com.aexm.colonynations.capital.CapitalRecord> capitals = new java.util.LinkedHashMap<>();
+    /**
+     * Settlement and Diplomacy Overhaul (spec 10; docs/overhaul/design.md section 14.1): culture borders and the migration
+     * from 03, later the other module state. Record version 1; the schema stays 2 (an additive field, as {@link #outposts}).
+     */
+    public com.aexm.colonynations.overhaul.border.OverhaulRecord overhaul = new com.aexm.colonynations.overhaul.border.OverhaulRecord();
 
     public String newId(final String prefix)
     {

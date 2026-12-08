@@ -1,0 +1,21 @@
+{
+  "effects": {
+    "price": -0.05
+  },
+  "drawbacks": {
+    "allegiance": -5
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": true,
+  "government": "polis",
+  "status": "confirmed",
+  "sources": [
+    "V36"
+  ]
+}

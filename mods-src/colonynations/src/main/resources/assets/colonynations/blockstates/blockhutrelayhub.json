@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonynations:block/blockhutrelayhub",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonynations:block/blockhutrelayhub",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonynations:block/blockhutrelayhub",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonynations:block/blockhutrelayhub",
+      "y": 270
+    }
+  }
+}

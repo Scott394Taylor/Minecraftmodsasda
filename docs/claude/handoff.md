@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.6.0-faith (faith factor, clergy at weddings and funerals, with Religion 5a, PR #89; before it 0.5.0-unfree, PR #43) | 0.6.0-faith since 2026-12-07 (with Colony Nations 0.76.0) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.73.0-economy1b (merge 3a8f15e, Economy PR #90; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147), not played yet | Spec 05 Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, CI pending) | Spec 05 Phase 4 (AI site selection, outposts design 11), then 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.75.0-capitals4d (merge 1fb3206, Capitals PR #92; Outposts Phase 3c part 2, 0.74.0-outposts3c2, PR #91, merge 6316c5a; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147), not played yet | Spec 05 Outposts Phase 5b part 3 (0.97.0-outposts5b3, provisional; soak, D-O108, D-O109, completion report; PR #118; part 2, 0.96.0-outposts5b2, PR #114, merged 48ae282; part 1, 0.92.0-outposts5b1, PR #111, merged dc48b3a) | Spec 05 is complete once PR #118 merges, pending Scott's in-game checks (outposts design 18.1) and his answers in `mods-src/colonynations/docs/outposts/completion-report.md`; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 plus the Dispatcher fix (PR #18) | 0.6.0-phase6, before the fix | #100 (tick budget) | Scott reviews #100 | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -84,7 +84,20 @@ check every addon still needs.
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
-- Installed: 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147 on 21ee4f8, the PR #93 merge; jar
+- MineColonies Addons Test instance (Scott, 2026-12-08: test and install only there from now on; Arcanus Ex Machina
+  keeps 0.94.0-capitals8 below): 0.103.0-capitals11 installed 2026-12-08 about 06:10 UTC (main run 47998068913 on
+  2e65b95, the PR #125 merge; jar 5,771,759 bytes, SHA-256
+  885E0CDB2A0A896A8A6F3DDCB50D54C6E0BD5B92872D18B4E6F9B5E0504D0415, 520 leader skins), replacing 0.100.0-sites. Backup
+  `backups\MineColonies Addons Test\colonynations-update-20261207-2307` (old jar, `colonynations-client.toml`,
+  `colonynations-server.toml`, the whole `saves` folder: 1,494 files, 1.21 GB, checked equal). Not played yet.
+  Outposts 0.104.0-border is due to go in on top of it.
+- Installed: 0.94.0-capitals8 since 2026-12-08 about 01:26 UTC (Scott asked for it; main run 47961029337 on 446b23b1,
+  the PR #113 merge; jar 4,333,952 bytes, SHA-256 1A6C79CB01F58772FF62C63FD8B1C812D7F28100BF4FC05366D5381C3A457528),
+  replacing 0.76.0-religion5b. Backup `colonynations-update-20261207-1826` (full `saves\TEST`, 3,663 world files,
+  2.42 GB; the old jar in `removed-from-mods`; `config\colonynations-server.toml` with its .bak files and
+  `colonynations-client.toml`; TEST has no `serverconfig\colonynations-server.toml`). The first load runs everything
+  from 0.77 to 0.94 on TEST for the first time; never go back to 0.76.0 except by restoring that backup. Not played yet.
+- Before that: 0.76.0-religion5b from 2026-12-07 18:21 UTC (main run 47888048147 on 21ee4f8, the PR #93 merge; jar
   2,993,233 bytes, SHA-256 916A816472B1C6596B6600AA30E784FF5853F669E7707795D6CDD947E3309193), replacing 0.36.0-power4,
   together with Colony Relations 0.6.0-faith. Backup `colonynations-update-20261207-1121` (full `saves\TEST`, 3,663
   files, 2.59 GB; both old jars in `removed-from-mods`; the instance's Colony Nations and Colony Relations configs with
@@ -393,18 +406,94 @@ check every addon still needs.
   schematic map draws a walled outpost marker (payload GameTest in `TerritoryGameTests`), and an outpost with an empty
   job gets one person a minute from its parent (outposts design 6 and 13). Phase 3c split in two (D-O75); D-O75 to
   D-O77, R-O48, R-O49.
-- Open: PR #91, Outposts Phase 3c part 2 (0.74.0-outposts3c2, CI pending; `main` before it is 0.73.0-economy1b, merge
-  3a8f15e of Economy PR #90). An outpost's Town Hall gets an "Outpost"
+- Merged: PR #91, Outposts Phase 3c part 2 (0.74.0-outposts3c2, merge 6316c5a, CI green, 43 of 43 GameTests; `main`
+  before it was 0.73.0-economy1b, merge 3a8f15e of Economy PR #90). An outpost's Town Hall gets an "Outpost"
   bookmark below Government that opens the Outpost window (`ui/WindowOutpost`, page built on the server by
   `core/OutpostWindow`): buildings, garrison, wall rows and buttons, Re-plan, supply and influence reach. Which Town
   Halls show it comes from the new `OutpostColoniesPayload` (the player's own faction's real outposts only); the page
   reuses `NationsViewPayload` (outposts design 13 and 18.1). Lang keys 4,224 (19 new); pure suite 686 of 686.
   D-O78 to D-O81, R-O50, R-O51.
+- Merged: PR #95, Outposts Phase 4 (parts 1 and 2; 0.79.0-outposts4, one version for all of Phase 4, merge b50dac1,
+  CI green, 44 of 44 GameTests; the site search GameTest failed once at a worst tick of 3.086 ms against 2.272 ms,
+  was fixed by slicing the search's context build (commit eb3f353, R-O57) and then ran at 1.611 ms; `main`
+  0.75.0-capitals4d, merge 1fb3206 (Capitals PR #92), was merged into the branch as 37c4cb5).
+  Part 1, AI site selection: pure `SiteScore` (outposts design 11.2, 11.3), `SiteSearch` (ring 12 to 30 chunks, 4-chunk
+  grid, time-sliced) and `AiSites` (gate); server `core/OutpostSites` searches on each AI faction's council day within
+  `outposts.siteSearchMicros` (200) microseconds per tick, never loading a chunk, and founds at the best of up to 3
+  sites with score >= 0.40. A simulated outpost's first hut follows its purpose and resource. Config
+  `outposts.aiFounding`; command `/colonynations outpost sites <faction> [found]`. Lang keys 4,345; `SiteSearchTest`
+  (6); pure suite 742 of 742. AI charters moved to 5a. D-O82 to D-O87, R-O52 to R-O54. Part 2 (commit c52c69e), the
+  soak and the in-game test: `AiSites` gains `terrain` and `context` (moved from `core/OutpostSites`) and `attempt`
+  (behaviour unchanged); homes need the materials (30 wood, 20 stone) and food of a founding (D-O88); the site search
+  checks the clock after every point (worst slice 1.97 ms before, 1.08 ms after, 0.245 ms warm, against 200 us).
+  `OutpostAiSoakTest` (3; 24 AI factions, 120 days): with equal means (D-O89) expansionist governments 24 outposts and
+  1,854 outpost-days against secluded 19 and 1,333; with their own economies 18 and 693 against 17 and 1,054 (R-O55).
+  GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`, passed in CI. Pure suite 746 of 746. D-O88,
+  D-O89, R-O55 to R-O57; R-O53 updated (outposts design 11 and 18).
+- Merged: Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, merge b064bbf, CI green, 45 of 45 GameTests): outposts
+  without a real colony, on faction records only (pure `outpost/Fates`; Phase 5a was split in two, D-O90, now three, D-O99). Between AI
+  factions a won siege takes such an outpost instead of occupying it, the war goal `border_settlement` cedes the
+  loser's outpost nearest the winner, and the loser gets the casus belli `claim`. An AI outpost whose garrison gives
+  up surrenders to an enemy that owns chunks within 16 chunks, else it is abandoned; one unpaid for 30 days is
+  abandoned (people and stocks go to the parent). An AI faction charters an outpost with a road link after 10 days
+  when its funds are 2 x the cost of 100. Three API events; `OutpostFatesTest` (6); no GameTest (R-O59). D-O90 to
+  D-O96, R-O58 to R-O60. Part 2 does real colonies and the GameTests for capture and abandonment; part 3 the player's
+  charter and abandon buttons (D-O99).
+- Merged: Outposts Phase 5a part 2 (0.87.0-outposts5a2, PR #105, merged 2026-12-07 as 5e01593, CI green, 49 of 49
+  GameTests, run 47940814590 on head 3f589bc): outposts with a real colony change hands and are abandoned (outposts
+  design 9.6). Phase 5a is now three parts (D-O99). A player's faction that holds an AI outpost's Town Hall area takes
+  it; an AI that is ahead besieges a player's nearest outpost and takes it when it wins (`aiCapturesPlayerOutposts`; AI
+  wars against players stay off by default). New `core/OutpostFates` hands the colony to the new faction's FakePlayer and gives the ranks
+  again, or moves every citizen home and leaves a ruin (`abandonMode` RUINS, or REMOVE). With it the R-O61 fix (the
+  site search founds on a tick of its own; in run 47940814590 the worst search tick was 0.215 ms and the founding tick
+  1.095 ms). `OutpostFatesRealTest` (6), GameTests `OutpostFateGameTests` (2, both passed in CI). D-O97 to D-O100, R-O61
+  to R-O65; R-O59 resolved.
+- Merged: Outposts Phase 5a part 3 (0.89.0-outposts5a3, PR #108, merge 08b8952, CI green, 50 of 50 GameTests, run
+  47945802553; 0.88.0 went to Economy PR #106, merge bf528e3): the player's charter and abandon buttons
+  and the charter of a real outpost (outposts design 9.7). On the Government page's Outposts list and in the Outpost
+  window ("Charter or abandon"), the Sovereign or a Lord sees "Charter" (100 emerald items from the inventory, after 10
+  days held and while not cut off) or the reason it is not possible, and "Abandon", which asks first and needs
+  "Confirm" within 30 seconds. A chartered real outpost gets back every `PLACE_HUTS` the cap took and "move in" on; its
+  colony stays owned by the faction's FakePlayer (D-O101, flagged for Scott). `OutpostFatesRealTest` +3 (9), pure
+  suite 803 of 803; GameTest `OutpostFateGameTests#charterLiftsTheOutpostCap` (new) and the abandonment GameTest now
+  presses the buttons (both passed in CI). R-O66 to R-O68. To check in game (outposts design 18.1, items 11 and 12): press
+  "Charter" on an outpost held 10 days while carrying 100 emeralds, then place a 4th hut there; press "Abandon", then
+  "Confirm", on an outpost and see its people arrive home and its chests stay.
+- Merged: Outposts Phase 5b part 1 (0.92.0-outposts5b1, after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; built on branch `claude/project-thread-y3grm8`, restarted
+  from main 08b8952, PR #111, merged 2026-12-08 as dc48b3a, CI green, 52 of 52 GameTests, run 47955661893 on head
+  a0c5a18): government outpost forms, their game effects, `allowsOutposts` and the codex
+  (outposts design 12.1). Phase 5b is now three parts (D-O102). One form per government in `outpost_forms/` (13
+  files): nine documented forms, each citing `basis-outposts` labels with a fit (supported, partial, corrected or
+  departure), and a generic game form, `available: false`, for the four governments with none; every form allows
+  outposts (D-O22). Game effects (game balance, D-O103): the convent castle's guards count 1.5 times and its outposts
+  may hold a temple; the tambo is sent 4 days of food; the sekisho (2.0) and the palanka (1.5) weigh the road link more
+  in the AI's site score; the longphort and the port of call prefer sites by water, and the port of call may hold a
+  market; the longphort stages a war from 45 chunks. A datapack form with `allowsOutposts: false` stops founding and
+  capture. Codex rows (form, fit, sources, note, game effects) on the Government page's Outposts page and in the
+  Outpost window (D-O104). `FormsTest` (9), pure suite 818 of 818 after merging main 13975fe and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110); no new GameTest. R-O69, R-O70. To check in game
+  (outposts design 18.1, item 13): the codex rows; a temple in a Military Order outpost; a market in a Merchant
+  Republic outpost.
+- Merged: Outposts Phase 5b part 2 (0.96.0-outposts5b2, merge 48ae282, CI green; 0.93.0 went to Economy PR #112, merge 622bf5d, 0.94.0 to Capitals PR #113, merge 446b23b, and 0.95.0 to Economy PR #115, merge 8161478; branch `claude/project-thread-y3grm8`, restarted from main
+  dc48b3a, commit d148d15, then a merge of main 446b23b; PR #114): government wall styles for sunreach and jadecourt (outposts design
+  12.2). Five styles keyed by government, each citing its `basis-outposts` labels: polis (O25) a rubble enclosure,
+  then a limestone-faced wall; sultanate (O26) a palanka, then a tall palanka; shogunate (O15, O17) a wooden
+  barrier, then a granite wall; holy_lordship (O29) a wooden palisade, then a masonry wall with a palisade;
+  sapa_empire (O6) a low cut-block wall, then a thick cut-block wall. The Pharaonic Throne keeps the generic style
+  (O21 `UNVERIFIED`). Block stand-ins and materials are look choices and game balance (D-O107). The wall rows show
+  "Wall style: <name>" and the style's own level names. A standing wall keeps the style it was built in, so a
+  capture or a reform no longer rebuilds it (D-O105). The optional compact hub style is not built (D-O106).
+  `WallStylesTest` (6); the blueprint GameTest now loads 135 blueprints. R-O71, R-O72. To check in game (outposts
+  design 18.1, item 14): an outpost of each of the five governments raised to level 3; the shapes, gates, towers and
+  wall rows.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
-- Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 4 (AI site selection, outposts design 11), then 5a and 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
-  repo).
+- Open: Outposts Phase 5b part 3 (0.97.0-outposts5b3, provisional: the next free minor on `main` when it merges; PR
+  #118): the 200-day soak `OutpostSoakTest` (outposts design 18.2: founded, captured, abandoned, chartered, threat,
+  tick cost; R-O58 measured), the pure dawn steps `Fates.dawn` and `Supply.dawn`, D-O108 (no network migration out of
+  or into outposts), D-O109 (a depopulated outpost is abandoned at dawn, reason "depopulated", instead of a silent ruin),
+  R-O73, R-O74, and the spec 05 completion report (`mods-src/colonynations/docs/outposts/completion-report.md`). With it
+  spec 05 is complete, pending Scott's in-game checks (design 18.1) and his answers to the questions there. Phase 0
+  plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
   `com.aexm.colonynations.economy`); spec 07 (Religion) in "Build Religion faction module" (branch
@@ -442,6 +531,75 @@ check every addon still needs.
   transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
   the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
   `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
+- Emerald Economy (spec 06) Phase 2b part 1 (0.85.0-economy2b, design 20.4): `economy/market/PriceFormula` and
+  `MarketDay` price every resource in every town each dawn (design 9.1; `controlled` rules for governments with price
+  rules), keep a 30-day history in `EconomyRecord.priceHistory` and post `PriceSpikeEvent`; `trade/Prices` reads
+  `Settlement.priceFactor`, and `Market.refresh` re-prices after a trade. Economy off = the old need/surplus formula.
+  D-E18 (demand floor 0.1, open orders 0), D-E19 (2b in two parts, one PR), R-E20, R-E21.
+- Emerald Economy (spec 06) Phase 2b part 2 (0.85.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
+  (building `cn_market`, max level 3, job `merchant`, package `markethut/`, registered like the temple), stalls 2/4/6
+  racks, three jar packs "Colony Nations Markets: Valeborn/Northfolk/Sunreach" from `tools/blueprints/gen_markets.py`
+  (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
+  `MarketHut.closedReason` (economy off, Sapa `no_internal_market`, modes without an internal market). D-E20..D-E22,
+  R-E22, R-E23. GameTests `MarketGameTests`, TradeGameTests stage 6c. Next: Phase 3, citizen trade.
+- Emerald Economy (spec 06) Phase 3a (0.85.0-economy2b, same PR, design 20.6): purchasing power of a simulated town's
+  household and its morale term (`economy/citizen/Purchasing`, set by `MarketDay`, read by `WorldSim`), D-E23, R-E24.
+  Next: Phase 3b, citizen trade in real colonies.
+- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, PR #106 merged, design 20.7): citizen trade in real colonies with an
+  open Market (`core/CitizenTradeService`, pure `economy/citizen/CitizenTrade`): daily wages from the settlement payroll
+  (player fills it with "Pay 10" on the Markets page), batches of 8 adults (L a minute for a level L Market) buying from
+  the Market's racks, family sharing, happiness modifier `colonynations_economy`, `TradeCompletedEvent`,
+  `/colonynations economy citizens`. D-E24..26, R-E25..27; R-E25 (unpaid or jobless citizens priced out once a Market
+  exists) is an in-game check for Scott. Merged bf528e32.
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, PR #109 merged 0be1207d, design 20.8): AI factions' coin taxes
+  (town purse to treasury, 0.10 x tax policy x coin share x output value), coin wages (treasury to town, 0.05 x
+  population x coin share, unpaid = arrears, Mining Free Town loses Stability 2) and the simulated Mint (an AI capital
+  of a minting government strikes min(0.25 x spare ore units, 2) a day), pure `economy/tax/Taxes` at each dawn after
+  the prices. The legacy purse refill stays on, so money supply grows about 1.6x faster in the soak (R-E28; 4b replaces
+  the refill). D-E27, R-E28, R-E29. Next: 4a part 2 (player colony taxes, player Coin Mint, the capital Treasury's
+  `tax` and `mintCap`), part 3 (selling to AI markets at Friendly or better).
+- Emerald Economy (spec 06) Phase 4a part 2 (0.93.0-economy4b2, PR #112, design 20.9): player colonies pay a tax on
+  yesterday's citizen wages (rate from the tax policy, the coin share and the capital Treasury's `tax`; skipped when War
+  'N Taxes is installed), the Coin Mint button on the Treasury page strikes raw iron and copper from the inventory into
+  emeralds (a share of the ore's value, delivered at dawn), and the Treasury and Mint core building's `mintCap` raises
+  every mint cap (doubled with the `mint` institution). D-E28, D-E29, R-E30 (the Coin Mint pays less than a market, an
+  in-game check), R-E31. Next: part 3 (selling to AI markets at Friendly or better, the Exchange).
+- Emerald Economy (spec 06) Phase 4a part 3 (same PR #112, design 20.10): with the economy on a player sells to an AI
+  town in person only at Friendly or better (buying unchanged), towns of governments without foreign citizen trade
+  (Sapa Empire, Shogunate) refuse in-person trade, and the capital Exchange's `trade` raises what the player is paid
+  (the town's purse pays it) while its `priceDrift` damps the player's own towns' price swings. D-E30, R-E32 (is
+  Friendly the right bar for selling in person: in-game check).
+- Emerald Economy (spec 06) Phase 4b part 1 (same PR #112, design 20.11): emerald country = biome tag
+  `colonynations:emerald_biomes` + biomes whose features place emerald ore + config `economy.geography.extraBiomes`,
+  logged at start; each AI town's richness is the share of its 9 x 9 chunk square in emerald country, read from the
+  biome source at y 256 (no chunk loaded); AI towns mine 0.10 x richness x miner levels into their purse at dawn.
+  D-E31..33, R-E33, R-E34 (the start log line lists the pack's emerald biomes: in-game check).
+- Emerald Economy (spec 06) Phase 4b part 2 (same PR #112, design 20.12): the AI town purse refill is off by default
+  (`economy.money.legacyPurseIncome` false; the 200-day soak with 3 seeds had no bankrupt faction and a money supply
+  3.5 to 4.7 times lower than with the refill), attrition 0.002 a day of town purses and household money
+  (`economy.money.attrition`), and the Sultanate's jizya and the Polis metics' tax are paid from town purses (economy
+  off: the old treasury credit). D-E34, D-E35, R-E35 (an AI town players keep selling to can run out of money: in-game
+  check), R-E36. Next: 4b part 3 (Mineral Wealth, contested emerald ground, emerald-poor factions), then storehouses,
+  adequacy, kind and labour taxes.
+- Emerald Economy (spec 06) Phase 4b parts 3 and 4 (0.95.0-economy4b4, PR #115, after Capitals PR #113 0.94.0, design 20.13 and 20.14): an AI
+  faction near emerald country it does not hold weighs its Mineral Wealth goal more, a war to take a rival's emerald
+  country scores +2 when the attacker holds none, a faction whose income stays below its upkeep for 30 days trades,
+  raids and asks for tribute more, and an emerald border raises border pressure (the "Shared border" opinion moves
+  faster). D-E36..D-E39, R-E37, R-E39 (in-game checks: the "emerald country" line of `/colonynations territory
+  adjacency`). Next: kind and labour taxes, storehouses and adequacy, then the Phase 5 soak.
+- Emerald Economy (spec 06) Phase 4b part 5 (0.98.0-economy4b5, design 20.15): AI factions with kind or labour taxes move a share of
+  their towns' output (kind 0.10 x pi x (1 - coin share), labour 0.20 x pi) to the capital's storehouse each dawn
+  (outposts not levied while the Outposts module is on); the Sapa Empire and the Pharaonic Throne issue every town's
+  food, goods and luxury shortfall from it and set its economy morale from adequacy (A0 0.8); `ration_economy` is a
+  mechanic. Config `economy.storehouse`. D-E40, D-E41, R-E40..R-E42. Next: the Phase 5 soak and completion report;
+  later the Storehouse page and real colonies' storehouse (R-E40).
+- Emerald Economy (spec 06) Phase 5 (0.99.0-economy5, design 20.16): the price level (`economy/market/PriceLevel`,
+  design 4.4) and the 200-day economy soak (`FactionSoakTest#twoHundredDaysEconomySoak`: 10 AI factions, 3 seeds,
+  territory and power on). Passes: conservation, P within 0.5 to 2.0, supply growth at most sink growth (D-E42 reading),
+  worst economy dawn under 2 ms. Findings, no tuning: P sinks to about 0.52 (most goods at the price floor, R-E43); the
+  supply still grows about 2 a day because treasuries have no attrition (R-E44). SPEC 06 COMPLETE in code and docs:
+  `mods-src/colonynations/docs/economy/completion-report.md`. Left: Scott's in-game checks and open R-E questions;
+  later the Storehouse page and real colonies' storehouse (R-E40), Trade Post coins at a fixed rate (not built, D-E2).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
@@ -732,6 +890,60 @@ check every addon still needs.
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99, merged de69aea, CI green 45 of 45 GameTests; capitals design
+  15.13, D-C58 to D-C63, R-C58 to R-C60): 15 core buildings and 77 unlocks as data (copied from HB 21 and checked
+  against it), slots (three, one of each, the fourth refused, a demolished slot shut 20 days), the AI's review every 10
+  days (build, raise or replace), upkeep, effects (Legitimacy, Stability, Influence, envoy haste, war strength, council
+  effectiveness, the capital's upkeep cut; outputs, defence and the calendar in simulated towns; the rest as keys for the
+  Emerald Economy), Balance of Power inputs `capital_<type>`, the Great Temple as a pilgrimage destination (weight 2),
+  `CoreBuildingEvent`, `/colonynations capital core <faction> [review]`. Part 2 in the same PR (design 15.14, D-C64,
+  D-C65, R-C61, R-C62): the 15 core buildings as players' huts (19 jobs; the Great Temple is Religion's temple building
+  with its clergy), placed only in the capital when unlocked and a slot is free (the fourth refused, GameTest 7
+  `CoreHutGameTests`), fees per level and the replacement cost as dues, an unbuilt hut free to remove. No blueprints
+  until Phase 6, so a player's core hut cannot be built yet (R-C61).
+- Capital Settlements (spec 08) Phase 5 part 3, the Core Buildings page and "Demolish" (0.84.0-capitals5b, PR #102, merged b72a50a, CI green 45 of 45 GameTests; capitals
+  design 15.15, check list 15.16, D-C66 to D-C69, R-C63): the own faction's capital page of the Faction panel (the
+  capital's crown row has a "Core" button; slots, staff, strength, upkeep, effects now, cooling days, buildings outside
+  the slots, the government's unlocks with fee, upkeep, today's check and the historical note), the Sovereign's
+  two-press "Demolish" (the hut is taken down, the cooldown and the replacement cost follow), and a read-only "Core
+  Buildings" tab on the Palace and every core hut that opens the page. Phase 5 is complete. Next: Phase 6 (the 15 core
+  buildings' blueprints through `tools/capitalgen`).
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR #104, merged
+  52e65fe, CI green 47 of 47 GameTests; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): the generator `tools/capitalgen` gained the 15 core
+  buildings (a work block per job, job slots 1, 1, 2, 2, 3, racks, no beds) and one neutral `default` plan for each,
+  drawn from what the building is for with no historical claim. 15 buildings x 3 packs x 5 levels = 225 new
+  blueprints, all passing V1 to V7 on the first attempt, in the capital huts' three packs
+  (`src/main/resources/blueprints/colonynations/capitals_<theme>/`) as
+  `core/<building without underscores>/default/cn_<building><level>.blueprint`; 615 in all, the 390 older ones
+  unchanged. Java: `CoreHuts.FORMS` and `path`, `/colonynations capital preview` takes the core building ids,
+  `CapitalHutsTest` holds all 615 paths, new GameTest `CoreHutGameTests#theCoreBlueprintsLoadFromTheJar` loads the 225.
+  R-C61 is resolved. Check list: design 15.18.
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.86.0-capitals6, same PR as
+  part 1, PR #104; capitals design 15.19, D-C73, R-C67): 21 government forms, each only where Historical
+  Basis 21 quotes a physical description with a source id and the government unlocks the building (for example the Polis
+  shipsheds, Marienburg, the Suleymaniye). 315 more blueprints (21 x 3 packs x 5 levels), all passing V1 to V7 on the
+  first attempt; 930 in all, the 615 earlier ones unchanged. Forms found but not built are listed in design 15.19; four
+  buildings keep only the default plan (R-C64 reduced). New `CoreHuts.form(core, government)` for Phase 7's AI builder;
+  GameTest `theCoreBlueprintsLoadFromTheJar` loads 540. No new codex text. Check list: design 15.19. Phase 6 is
+  complete; next Phase 7 (runtime generation and balance).
+- Capital Settlements (spec 08) Phase 7 part 1, the balance soak (tests and docs only, no version change; capitals
+  design 15.20, D-C74, R-C68, R-C69): `FactionSoakTest.twoHundredDaysWithCapitalsOn` runs spec 08's day in the 200-day
+  soak of 10 AI factions on three seeds. No AI war took a capital (highest war score at a peace 34.5, the goal needs
+  60); 13 captures forced on day 120 cost -25.4 Legitimacy and -16.9 Stability on average, half gone in about 14 days;
+  core upkeep is 29% and construction fees 59% of AI income while the buildings go up, with no arrears; each
+  government's core buildings at day 200 are in design 15.20. Merged as PR #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2, the generator in Java and capital packs at runtime (0.91.0-capitals7;
+  capitals design 15.21 to 15.23, D-C75 to D-C80, R-C70 to R-C73, R-C30 resolved): `capital/gen/` ports the seven steps
+  and gives all 930 shipped blueprints byte for byte (`CapitalGeneratorTest`); `core/CapitalGenService` generates "Colony
+  Nations Capitals: <pack>" for a player capital's style pack without a shipped theme on a background thread, writes it
+  to the instance's `blueprints/colonynations_capitals_<name>_<hash>/` with an index, registers it with Structurize from
+  that thread, falls back per building and form to Minecolonies Original with one log line. Config
+  `capitals.gen.runtime`, `capitals.gen.maxAttempts`; `/colonynations capital gen [<pack>]`; GameTests
+  `CapitalGenGameTests` ("Caledonia"). Merged as PR #110 (7f988b0, CI green, 52 of 52 GameTests). Spec 08's roadmap is complete.
+- Capitals: Scott's answers to Q-C4 to Q-C8 (2026-12-08, 0.94.0-capitals8, capitals design 15.24, D-C81, D-C82): a
+  capital an enemy took is the capital again when freed in the same war (`capitals.liberationReturns` true); the three
+  shipped packs stay; TEST capitals untouched; "Envoy Hall" stays; Scott reviews the 930 blueprints in game himself
+  (check lists 15.8, 15.16, 15.18, 15.23). Q-C1 to Q-C3 stay open with their defaults.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
@@ -763,6 +975,41 @@ check every addon still needs.
   Factions (Phases 1 to 4 merged in PRs #27 to #30, Phase 5 in a PR), then Government Phases 2 to 7,
   then specs 03 to 08.
 - Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
+- Spec 09, Realm Ledger (Scott's upload 2026-12-08 07:21 UTC; cloud thread "Build Realm Ledger book UI", branch
+  `claude/project-thread-5dwee4`): one BlockUI book for every faction-wide screen, plus the project-wide
+  Single-Player Verification Audit. Scott chose on 2026-12-08 that his 00-08 permission covers 09 too. Phase 0 (docs
+  only, no version change): `mods-src/colonynations/docs/ledger/` (ground-truth, design, single-player-audit with
+  evidence appendices, risks-and-questions D-L1..D-L14, R-L1..R-L17, Q-L1, roadmap 0 to 6 with 3a/3b/3c). Open for Scott:
+  Q-L1 (does a slept night count as a day). The audit's change requests go to the module threads. Phase 0 merged as
+  PR #129. Phase 1, the book shell (0.105.0-ledger1, provisional): the comma key opens the book (Faction panel while
+  `ledger.enabled` is false), contents, ribbons, page turn, back and forward, places saved per world, the Realm Ledger
+  item; ledger design section 10. Phase 1 merged as PR #131 (0.105.0-ledger1). Phase 2 (0.108.0-ledger2, provisional):
+  page registry API version 1 (`ledger/api/LedgerApi`, server-side providers returning page snapshots, updates every 10
+  server ticks on change), Today, Realm and Diplomacy pages built from the Faction panel's server code; ledger design
+  section 11. Spec 10's pages register through it. Phase 2 merged as PR #135. Phase 3a part 1 (0.109.0-ledger3a,
+  provisional): Government, War and Settlements pages through the Town Hall's Government bookmark (design 12). Merged as
+  PR #137. Phase 3a part 2 (0.110.0-ledger3a2, provisional): the capital and Core Buildings page; hut window and Locate
+  building moved to Phase 3c (D-L24). Merged as PR #138. Phase 3b (0.112.0-ledger3b, provisional): Faith through the
+  Religion bookmark, Economy's trade and projects pages, Territory's cover with the map button, and the IMC route other
+  mods use for Logistics and People (design 13). Merged as PR #139. Phase 3c part 1 (0.114.0-ledger3c, provisional):
+  the earlier screens link into the book (a "Book" row on Town Hall bookmark pages, Capitals' Show link, settlement rows
+  to spec 10's settlement page) and 15 chapter hotkeys, unbound by default (design 14, `docs/ledger/migration.md`).
+  Merged as PR #142. Phase 3c part 2 (0.116.0-ledger3c2, provisional): a Buildings page per colony whose hut button
+  opens MineColonies' own window within 15 blocks, else outlines the hut and says where it is (design 15). Merged as
+  PR #143. Phase 4 part 1 (0.119.0-ledger4a, provisional): alerts on Today (grouped, dismiss, mute per chapter, expiry
+  on a tick clock that survives reload) and the Chronicle with 120-day retention (design 16). Merged as PR #145.
+  Phase 4 part 2 (0.122.0-ledger4b, provisional): the decision queue on Today with decision cards, toasts for Critical
+  alerts, "since you last looked" for the Chronicle (design 17). Merged as PR #149. Phase 4 part 3
+  (0.124.0-ledger4c, provisional): up to 5 pinned trackers on the HUD (design 18); Phase 4 complete. Merged as PR #151.
+  Phase 5 part 1 (0.126.0-ledger5a, provisional): XII. Codex, an article per government and per religious tradition with
+  its sources (design 19). Merged as PR #153. Phase 5 part 2 (0.127.0-ledger5b, provisional): the Index chapter,
+  A-Z and search with a search box in the book, over what the reader knows (design 20). Merged as PR #154. Phase 5 part 3
+  (0.128.0-ledger5c, provisional): "since you last looked" counts per chapter on the contents, ribbons and covers
+  (design 21); Phase 5 complete. Merged as PR #156. Phase 6 part 1 (0.130.0-ledger6a, provisional): server
+  budgets measured, the UX test plan, the link to spec 10's leader page (design 22). Merged as PR #157. Phase 6 part 2
+  (0.132.0-ledger6b, provisional): text size, colourblind palette with "+"/"!" marks, keyboard rows, tooltips, labels
+  shrink to fit, pseudo-locale pack and overflow check (design 23). Next: Phase 6 part 3 (World Settings, completion
+  report), in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 

@@ -103,6 +103,16 @@ public class WindowFactions extends BOWindow implements ButtonHandler
         openRequested = true;
     }
 
+    /**
+     * Realm Ledger (spec 09, D-L14): opens the Faction panel as its key did before the Ledger. Used when the world has
+     * the Ledger off, and by the Ledger's Realm and Diplomacy covers until their own pages exist.
+     */
+    public static void openFromLedger()
+    {
+        openRequested = true;
+        PacketDistributor.sendToServer(RequestFactionListPayload.INSTANCE);
+    }
+
     /** Capitals (spec 08, design 9.4): the faction and tab the next opening selects (from a clicked news line). */
     private static String focusFaction = "";
     private static String focusTab = "overview";

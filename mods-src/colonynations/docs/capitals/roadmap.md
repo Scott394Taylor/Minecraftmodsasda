@@ -126,6 +126,28 @@ Split into parts (D-C37, D-C44).
 
 ## Phase 5: core building system
 
+### Phase 5 part 1 (built, 0.80.0-capitals5a, design 15.13)
+
+- Data `core_buildings/`, `core_unlocks/` (77 unlocks from HB 21, checked by the generator and the validator), pure
+  `capital/CoreBuildings` and `capital/CoreDay`, `core/CoreBuildingKeeper`, the AI's review, upkeep, effects, Balance of
+  Power providers, the Great Temple's pilgrimage destination, `CoreBuildingEvent`, `capital core`, config. Tests
+  `CoreBuildingsTest`, `CoreDayTest`.
+
+### Phase 5 part 2 (built, 0.80.0-capitals5a, design 15.14)
+
+- The 15 huts for players (blocks, buildings, 19 jobs, `canPlaceAt`: capital, unlock, slot, one of each), binding to a
+  slot, the take-down net, levels and fees as dues, removal (replace cost and cooldown), the Great Temple on Religion's
+  `BuildingTemple` and clergy job, GameTest 7 (a fourth core building is refused). Tests `CoreHutsTest`.
+
+### Phase 5 part 3 (built, 0.84.0-capitals5b, PR #102 merged b72a50a, design 15.15)
+
+- The Core Buildings page of the Faction panel (from the capital's crown row) and the "Core Buildings" tab of the Palace
+  and the core huts (D-C66), the Sovereign's two-press "Demolish" (D-C67 to D-C69), `CoreViewTest`, GameTest 7 stages,
+  the in-game check list (design 15.16, R-C62, R-C63). Phase 5 is complete; next Phase 6 (the core buildings'
+  blueprints).
+
+### Phase 5 as planned in Phase 0
+
 - `core_buildings/`, `core_unlocks/` data from `TG: capitals.py` with `basis` per unlock (validator: anchors exist, no
   `UNVERIFIED` unlocked, 5-7 per government, Rule 9).
 - Slots, one of each, fourth refused, replacement cost and cooldown, rebuild discount, AI choice (design 7.4), power
@@ -139,6 +161,21 @@ Split into parts (D-C37, D-C44).
 - The 15 core buildings, levels 1-5, in the 3 packs, through the generator; per-building codex text.
 - Exit: every blueprint passes V1-V7 in CI; levels 1-5 present (R-C6); Scott's review.
 
+### Phase 6 part 1 (built, 0.86.0-capitals6, design 15.17)
+
+- Phase 6 is split (D-C70). Part 1: one neutral `default` plan per core building through `tools/capitalgen`, with a
+  work block per job (D-C71): 15 buildings x 3 packs x 5 levels = 225 blueprints, all passing V1 to V7, in the capital
+  huts' three packs under `core/` (D-C72; 615 in all). `CoreHuts.FORMS` and `path`, the preview command for core
+  buildings, GameTest `theCoreBlueprintsLoadFromTheJar` (CI pending), the check list (design 15.18). R-C61 is resolved.
+
+### Phase 6 part 2 (built, 0.86.0-capitals6, design 15.19)
+
+- 21 documented government forms (D-C73: only where HB 21 quotes a physical description with a source id and the
+  government unlocks the building) x 3 packs x 5 levels = 315 more blueprints, all passing V1 to V7 (930 in all).
+  Forms with no grammar, a weak quote or no unlock were not built (design 15.19). No new codex text: the codex note per
+  government exists since Phase 5 (D-C59); each form's note is in `archetypes.py` and design 15.19. New R-C67.
+- Phase 6 is complete; next Phase 7 (runtime generation and balance). Scott's review (Q-C8) stays open.
+
 ## Phase 7: runtime generation and balance
 
 - Java port of the steps (`capital/gen/`), shared test vectors with the Python generator, worker thread, main-thread
@@ -147,6 +184,44 @@ Split into parts (D-C37, D-C44).
 - Balance soak: `FactionSoakTest` with capitals on (shock frequency, core-building mix per government, upkeep share of
   income) reported in the PR.
 - Exit: GameTests 8-9 at runtime; an installed pack with no shipped theme generates or falls back with one log line.
+
+### Phase 7 part 1 (built, tests and docs only, design 15.20)
+
+- The balance soak: `FactionSoakTest.twoHundredDaysWithCapitalsOn` runs spec 08's pure day (capital moves and shocks,
+  `Capitals.refresh`, `CoreDay.run`) in the 200-day soak of 10 AI factions, three seeds, with and without it. Capital
+  losses: 0 by war (R-C69), 13 by the day-120 captures (D-C74), shock -25.4 Legitimacy and -16.9 Stability on average,
+  half gone in about 14 days; core upkeep 29% and fees 59% of income while building up (R-C68), no arrears; the core
+  buildings each government ends with are in design 15.20. No balance number changed; no version change.
+- Next: part 2, the Java port of the generator and runtime generation.
+
+### Phase 7 part 2 (merged, PR #110, 7f988b0, 0.91.0-capitals7, design 15.21 to 15.23)
+
+- Part 2a: the seven generator steps in Java (`capital/gen/`), reading the archetypes, hut tables, attested blocks and
+  palettes from JSON that `gen_capitals.py` writes (D-C75); all 930 shipped blueprints come out byte for byte
+  (`CapitalGeneratorTest`, D-C76); a palette test vector shared with Python (`GenPackTest`).
+- Part 2b: `core/CapitalGenService` generates "Colony Nations Capitals: <pack>" for a player capital's style pack without
+  a shipped theme (D-C77) on a background thread, writes it to the instance's `blueprints/` with an index and reuse key
+  (D-C78), registers it with Structurize from that thread (D-C79), falls back per building and form with one log line
+  (D-C80), posts `BlueprintGeneratedEvent`; config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command
+  `capital gen [<pack>]`; GameTests `CapitalGenGameTests` (palettes read in game equal the shipped ones; "Caledonia"
+  generated, 310 blueprints load, reused, longest server tick within 1 ms x runner speed).
+- Exit met: GameTests 8 and 9 at runtime (every generated blueprint passed V1-V7 or is a logged fallback, and loads;
+  generation is deterministic and reused); an installed pack with no shipped theme generates or falls back with one log
+  line. Spec 08's roadmap is complete; Scott's review (Q-C8, check lists 15.8, 15.16, 15.18, 15.23) stays open.
+
+### After the roadmap: Scott's answers (0.94.0-capitals8, design 15.24)
+
+- Q-C6 built: a capital an enemy took is the capital again when freed in the same war (D-C81). Q-C4, Q-C5, Q-C7 and
+  Q-C8 answered with no code change (D-C82). Q-C1 to Q-C3 stay open.
+
+### After the roadmap: AI capitals with their huts and leader (0.101.0-capitals9, design 15.25)
+
+- Part 1 (PR #123, merged 391f89d): an AI faction's capital is founded with the six capital huts at level 1 and three level-3
+  residences (D-C84), its huts from its style's capital pack (D-C85).
+- Part 2 (0.102.0-capitals10, design 15.26): the faction leader is a citizen of the capital who lives in the Palace and
+  holds the council leader seat in the Town Hall (D-C87, D-C88). PR #124, merged 28c7d00.
+- Leader skins (0.103.0-capitals11, PR #125, merged 2e65b95, design 15.27): the leader wears its own skin for its culture and government,
+  65 looks of original art, and is a citizen of its name's sex (D-C89, D-C90, D-C91).
 
 ## Dependencies
 

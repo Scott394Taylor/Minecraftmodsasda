@@ -10,6 +10,7 @@ import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.war.CaptiveCitizens;
+import com.aexm.colonynations.war.CaptiveMark;
 import com.minecolonies.api.colony.ICitizen;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -514,7 +515,6 @@ public final class OutpostColonies
             }
         }
         pick.sort(Comparator.comparing((ICitizenData c) -> c.getJob() != null).thenComparing(c -> -c.getId()));
-        final Level level = to.getWorld();
         final List<String> moved = new ArrayList<>();
         for (final ICitizenData old : pick)
         {
@@ -522,39 +522,77 @@ public final class OutpostColonies
             {
                 break;
             }
-            final ICitizenData fresh = to.getCitizenManager().createAndRegisterCivilianData();
-            fresh.setGender(old.isFemale());
-            fresh.setName(old.getName());
-            fresh.getCitizenSkillHandler().read(old.getCitizenSkillHandler().write());
-            fresh.setSaturation(old.getSaturation());
-            final IItemHandlerModifiable inv = old.getInventory();
-            final List<ItemStack> left = new ArrayList<>();
-            for (int i = 0; i < inv.getSlots(); i++)
-            {
-                final ItemStack st = inv.getStackInSlot(i);
-                if (st.isEmpty())
-                {
-                    continue;
-                }
-                final ItemStack rest = ItemHandlerHelper.insertItemStacked(fresh.getInventory(), st.copy(), false);
-                inv.setStackInSlot(i, ItemStack.EMPTY);
-                if (!rest.isEmpty())
-                {
-                    left.add(rest);
-                }
-            }
-            old.getEntity().ifPresent(e -> e.remove(Entity.RemovalReason.DISCARDED));
-            from.getCitizenManager().removeCivilian(old);
-            to.getCitizenManager().spawnOrCreateCivilian(fresh, level, new ArrayList<>(List.of(hub)), true);
-            for (final ItemStack st : left)
-            {
-                level.addFreshEntity(new ItemEntity(level, hub.getX() + 0.5, hub.getY() + 1.0, hub.getZ() + 0.5, st));
-            }
-            moved.add(fresh.getName());
+            moved.add(moveOne(state, old, from, to, hub, null));
         }
         from.markDirty();
         to.markDirty();
         return moved;
+    }
+
+    /**
+     * Phase 5a part 2 (design 9.3 "its citizens go home"): every citizen of {@code from}, children and captives too, moves
+     * to {@code to} (the settlement {@code toId}) with the same fallback as {@link #moveSettlers}; a child stays a child and a
+     * captive keeps its mark, now in its new colony. Returns the names moved.
+     */
+    public static List<String> moveAll(final WorldState state, final IColony from, final IColony to, final BlockPos hub, final String toId)
+    {
+        final List<ICitizenData> all = new ArrayList<>(from.getCitizenManager().getCitizens());
+        all.sort(Comparator.comparingInt(ICitizenData::getId));
+        final List<String> moved = new ArrayList<>();
+        for (final ICitizenData old : all)
+        {
+            moved.add(moveOne(state, old, from, to, hub, toId));
+        }
+        from.markDirty();
+        to.markDirty();
+        return moved;
+    }
+
+    /** One citizen moved (see {@link #moveSettlers}); with {@code toId} its child flag and captive mark go with it. */
+    private static String moveOne(final WorldState state, final ICitizenData old, final IColony from, final IColony to, final BlockPos hub,
+                                  final String toId)
+    {
+        final Level level = to.getWorld();
+        final ICitizenData fresh = to.getCitizenManager().createAndRegisterCivilianData();
+        fresh.setGender(old.isFemale());
+        fresh.setName(old.getName());
+        fresh.getCitizenSkillHandler().read(old.getCitizenSkillHandler().write());
+        fresh.setSaturation(old.getSaturation());
+        if (toId != null)
+        {
+            fresh.setIsChild(old.isChild());
+            final CaptiveMark mark = CaptiveCitizens.mark(state, old.getUUID().toString());
+            if (mark != null)
+            {
+                mark.settlement = toId;
+                mark.citizen = fresh.getId();
+                mark.uuid = fresh.getUUID().toString();
+            }
+        }
+        final IItemHandlerModifiable inv = old.getInventory();
+        final List<ItemStack> left = new ArrayList<>();
+        for (int i = 0; i < inv.getSlots(); i++)
+        {
+            final ItemStack st = inv.getStackInSlot(i);
+            if (st.isEmpty())
+            {
+                continue;
+            }
+            final ItemStack rest = ItemHandlerHelper.insertItemStacked(fresh.getInventory(), st.copy(), false);
+            inv.setStackInSlot(i, ItemStack.EMPTY);
+            if (!rest.isEmpty())
+            {
+                left.add(rest);
+            }
+        }
+        old.getEntity().ifPresent(e -> e.remove(Entity.RemovalReason.DISCARDED));
+        from.getCitizenManager().removeCivilian(old);
+        to.getCitizenManager().spawnOrCreateCivilian(fresh, level, new ArrayList<>(List.of(hub)), true);
+        for (final ItemStack st : left)
+        {
+            level.addFreshEntity(new ItemEntity(level, hub.getX() + 0.5, hub.getY() + 1.0, hub.getZ() + 0.5, st));
+        }
+        return fresh.getName();
     }
 
     /** Called by the {@code Materializer} once an AI outpost's paste is done (design 3.6 and 6 step 1). */
@@ -651,6 +689,57 @@ public final class OutpostColonies
         if (moveIn != null && moveIn.getValue())
         {
             settings.updateSetting(BuildingTownHall.MOVE_IN, new BoolSetting(false, true), null);
+            colony.markDirty();
+        }
+    }
+
+    /**
+     * Phase 5a part 3 (design 9.4, D-O99): a chartered outpost's colony leaves the outpost rules. Every {@code PLACE_HUTS}
+     * Colony Nations took is given back ({@link HutCap#permissions} with enforcement off, the uninstall path's rule, so
+     * the ranks are back to what they were before the cap: MineColonies' defaults unless someone changed them) and the
+     * record forgets them; "move in" is switched back on (MineColonies' default, {@code BuildingModules} at tag
+     * v1.21.1-1.1.1420 line 525: {@code new BoolSetting(true)}). The hub cap, the list of allowed huts, the level caps of
+     * work orders and the population cap already stop applying, because the settlement is no longer an outpost
+     * ({@link #outpostOf}, {@link Outposts#outposts}). Returns the number of ranks given {@code PLACE_HUTS} back, or -1
+     * when the settlement has no kept record.
+     */
+    public static int lift(final NationsService svc, final Settlement s, final IColony colony)
+    {
+        final OutpostRecord r = Outposts.chartered(svc.state(), s);
+        if (r == null || colony == null)
+        {
+            return -1;
+        }
+        final IPermissions p = colony.getPermissions();
+        final List<HutCap.RankState> ranks = new ArrayList<>();
+        for (final Rank rank : p.getRanks().values())
+        {
+            ranks.add(new HutCap.RankState(rank.getId(), p.hasPermission(rank, Action.PLACE_HUTS)));
+        }
+        final HutCap.Plan plan = HutCap.permissions(false, false, ranks, r.placeHutsOff, -1);
+        for (final int id : plan.switchOn())
+        {
+            final Rank rank = p.getRanks().get(id);
+            if (rank != null)
+            {
+                p.setPermission(rank, Action.PLACE_HUTS, true);
+            }
+        }
+        r.placeHutsOff = new ArrayList<>();
+        moveInOn(colony);
+        colony.markDirty();
+        svc.markDirty();
+        return plan.switchOn().size();
+    }
+
+    /** "Move in" back on (a chartered outpost, {@link #lift}). */
+    static void moveInOn(final IColony colony)
+    {
+        final ICommonSettingsModule settings = colony.getSettings();
+        final BoolSetting moveIn = settings == null ? null : settings.getSetting(BuildingTownHall.MOVE_IN);
+        if (moveIn != null && !moveIn.getValue())
+        {
+            settings.updateSetting(BuildingTownHall.MOVE_IN, new BoolSetting(true, true), null);
             colony.markDirty();
         }
     }

@@ -161,7 +161,9 @@ public final class Ministries
     /** The stored E of a ministry; 1 (no effect) before the first update. */
     public static double e(final GovState st, final String ministry)
     {
-        return st == null ? 1.0 : st.effectiveness.getOrDefault(ministry, 1.0);
+        return st == null ? 1.0 : st.effectiveness.getOrDefault(ministry, 1.0)
+            // Capitals Phase 5 (docs/capitals/design.md 7.3): the Monastery and School's and the Observatory's council bonus.
+            + (st.capital == null ? 0 : st.capital.getOrDefault("council", 0.0));
     }
 
     // ------------------------------------------------------------------------------------------------ needs

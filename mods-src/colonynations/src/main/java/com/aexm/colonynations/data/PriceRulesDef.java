@@ -24,6 +24,36 @@ public final class PriceRulesDef
     public int coverDays = 7;
     public int historyDays = 30;
     public double spikeRatio = 1.5;
+    /** Purchasing power to happiness: h = clamp(beta x ln(PP), -1, 1) (design 10.3). */
+    public double purchasingBeta = 1.5;
+    /** A simulated town's morale term is moraleWeight x h (design 10.3). */
+    public double moraleWeight = 10;
+    /** Sharing (design 10.4): a giver above PP shareAbove gives shareRate x min(surplus, shortfall). */
+    public double shareRate = 0.5;
+    public double shareAbove = 1.2;
+    /** Taxes and wages (design 11.1, 11.2; Phase 4a): coin tax rate on a town's output value, coin wage per person a day. */
+    public double taxCoin = 0.10;
+    public double wagePerWorker = 0.05;
+    /** {@code mine_wages}: Stability lost on a day with unpaid wages. */
+    public double unpaidWagesStability = 2;
+    /** The Mint (design 6): emeralds per ore unit, the daily cap, and the days of ore need kept back. */
+    public double mintPerOreUnit = 0.25;
+    public double mintCap = 2;
+    public int mintBufferDays = 7;
+    /** Emerald country (design 5.2; Phase 4b): emeralds a simulated town mines a day per miner level x its richness. */
+    public double emeraldsPerMineLevel = 0.10;
+    /**
+     * Taxes in kind and labour, the storehouse and adequacy (design 11.1, 12.1, 12.2; Phase 4b part 5): the kind tax rate
+     * on the non-coin share of output, the labour share of output owed to the state, days a ration issue covers, the
+     * adequacy that is neutral (A0) and the weights of food, goods and luxury in adequacy.
+     */
+    public double taxKind = 0.10;
+    public double labourShare = 0.20;
+    public int issueDays = 1;
+    public double adequacyFloor = 0.8;
+    public double adequacyFood = 3;
+    public double adequacyGoods = 1;
+    public double adequacyLuxury = 0.5;
 
     public void repair()
     {
@@ -33,6 +63,24 @@ public final class PriceRulesDef
         ceiling = Math.max(floor, ceiling);
         coverDays = Math.max(1, coverDays);
         historyDays = Math.max(1, historyDays);
+        purchasingBeta = Math.max(0, purchasingBeta);
+        moraleWeight = Math.max(0, moraleWeight);
+        shareRate = clamp(shareRate, 0, 1);
+        shareAbove = Math.max(1, shareAbove);
+        taxCoin = clamp(taxCoin, 0, 1);
+        wagePerWorker = Math.max(0, wagePerWorker);
+        unpaidWagesStability = Math.max(0, unpaidWagesStability);
+        mintPerOreUnit = Math.max(0.01, mintPerOreUnit);
+        mintCap = Math.max(0, mintCap);
+        mintBufferDays = Math.max(0, mintBufferDays);
+        emeraldsPerMineLevel = Math.max(0, emeraldsPerMineLevel);
+        taxKind = clamp(taxKind, 0, 1);
+        labourShare = clamp(labourShare, 0, 0.9);
+        issueDays = Math.max(1, issueDays);
+        adequacyFloor = clamp(adequacyFloor, 0, 0.99);
+        adequacyFood = Math.max(0, adequacyFood);
+        adequacyGoods = Math.max(0, adequacyGoods);
+        adequacyLuxury = Math.max(0, adequacyLuxury);
     }
 
     private static double clamp(final double v, final double lo, final double hi)

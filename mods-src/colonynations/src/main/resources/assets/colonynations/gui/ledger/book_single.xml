@@ -1,0 +1,25 @@
+<!-- Colony Nations: the Realm Ledger (Factions spec 09), single page for narrow screens. The contents is a page of
+     its own (Home or the Contents button). ledger/client/WindowLedger adds the ribbon bookmarks on the right edge
+     (x 188) and the page-turn leaf in code. The paper texture is MineColonies' builder paper, loaded from the
+     MineColonies jar (drawn by reference, R-L17). -->
+<window size="208 243" pause="true">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" pos="0 0" size="190 243"/>
+
+    <text id="crumb" pos="16 12" size="156 8" color="black" textscale="0.6"/>
+    <text id="title" pos="16 22" size="156 10" color="black"/>
+    <list id="rows" pos="16 36" size="156 164">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="112 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="ract" pos="116 4" size="36 15" label="" textscale="0.7" color="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+        </box>
+    </list>
+    <!-- Phase 5 part 2: search the index (Enter or the button opens index/search/<words>, design section 20). -->
+    <input id="find" tooltip="$(colonynations.ledger.tip.find)" pos="16 204" size="112 12" maxlength="32"/>
+    <button id="findgo" tooltip="$(colonynations.ledger.tip.find)" pos="131 202" size="41 15" label="$(colonynations.ledger.index.find)" textscale="0.6" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="back" tooltip="$(colonynations.ledger.tip.back)" pos="16 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_left.png"/>
+    <button id="contents" tooltip="$(colonynations.ledger.tip.contents)" pos="70 219" size="48 15" label="$(colonynations.ledger.contents)" textscale="0.6" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="fwd" tooltip="$(colonynations.ledger.tip.fwd)" pos="154 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_right.png"/>
+</window>

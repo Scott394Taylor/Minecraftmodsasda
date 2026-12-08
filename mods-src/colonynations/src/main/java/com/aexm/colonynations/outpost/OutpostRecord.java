@@ -21,6 +21,8 @@ public final class OutpostRecord
     public long heldSince;
     /** {@code player}, or for AI factions which seat chose it: {@code resource} or {@code defense} (design 11.3). */
     public String purpose;
+    /** Phase 4 (design 11.2, 5.6): the resource that gave an AI resource outpost its R term (ore, stone, wood, food), or null. */
+    public String resource;
     /** Cost distance to the parent at founding (design 3.2), in chunk-cost units. */
     public double distance;
     /** Emeralds paid at founding (design 3.4). */
@@ -68,6 +70,11 @@ public final class OutpostRecord
     public long charterRoadDay = -1;
     public int charterDays;
     public double charterPaid;
+    /**
+     * Phase 5a (design 9.4): the day the outpost was chartered into a full settlement, -1 while it is an outpost. A
+     * chartered settlement keeps its record for history and for its wall's term in the settlement's defense.
+     */
+    public long charteredDay = -1;
     /** True when the record was rebuilt on load from the settlement's role (design 2.3 "Downgrade"). */
     public boolean rebuilt;
     /**
@@ -85,6 +92,13 @@ public final class OutpostRecord
      * real outpost, on the territory's height estimates otherwise ({@code WallPlan.real}).
      */
     public com.aexm.colonynations.outpost.wall.WallPlan wall;
+    /**
+     * Phase 5b part 2 (design 12.2, D-O105): id of the wall style the wall is built in, set when the first level is started
+     * and cleared once no piece stands and nothing is being raised ({@code WallDay.pin}); null before. A new owner or a change
+     * of government keeps building, repairing and checking the wall in it. Additive (design 2.3): a record saved before
+     * Phase 5b part 2 loads with null, and a standing wall with null was built in its culture's style.
+     */
+    public String wallStyle;
 
     public void repair()
     {

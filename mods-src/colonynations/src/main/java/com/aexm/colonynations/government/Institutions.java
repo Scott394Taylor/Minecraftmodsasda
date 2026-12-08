@@ -489,12 +489,9 @@ public final class Institutions
         }
         if (has(content, n, METICS))
         {
-            double people = 0;
-            for (final Settlement s : Factions.holdings(state, n))
-            {
-                people += simulated(s) ? Math.max(0, s.population) : 0;
-            }
-            Treasury.income(state, n, MathUtil.round2(people * METIC_TAX), day, com.aexm.colonynations.economy.treasury.Category.TAX);
+            // Emerald Economy Phase 4b part 2 (economy design 11.1): each simulated town's purse pays (was created money)
+            com.aexm.colonynations.economy.tax.Taxes.townLine(state, n, Factions.holdings(state, n),
+                s -> simulated(s) ? Math.max(0, s.population) * METIC_TAX : 0, day);
         }
         if (GovernmentDay.reviewDay(n, day))
         {

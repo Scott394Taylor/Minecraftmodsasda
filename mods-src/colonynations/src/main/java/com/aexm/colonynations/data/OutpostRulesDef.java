@@ -35,6 +35,10 @@ public final class OutpostRulesDef
     public int wallPiecesPerDay = 2;
     /** When an AI faction raises an outpost's wall (design 7.7, D-O54; game balance). */
     public WallAi wallAi = new WallAi();
+    /** AI site selection (design 11, Phase 4). */
+    public Sites sites = new Sites();
+    /** Capture, surrender, abandonment and charter (design 9, Phase 5a). */
+    public Fate fate = new Fate();
 
     /** emeralds = base + perChunk x cost distance + perOutpost x outposts held (design 3.4). */
     public static final class Cost
@@ -199,5 +203,75 @@ public final class OutpostRulesDef
         if (wallFees == null) wallFees = new ArrayList<>();
         wallPiecesPerDay = Math.max(0, wallPiecesPerDay);
         if (wallAi == null) wallAi = new WallAi();
+        if (sites == null) sites = new Sites();
+        sites.inlandFactor = Double.isFinite(sites.inlandFactor) ? Math.max(0, Math.min(1, sites.inlandFactor)) : 0.5;
+    }
+
+    /**
+     * Design 11: where and how often an AI faction founds an outpost. The ring, the grid, the 24-chunk border reach, H =
+     * 1000 blocks, the score weights, the 0.40 threshold and the chance 0.3 x foundingReach (at most 0.6) are the design's
+     * numbers (game balance); the resource map follows design 11.2's terrain list.
+     */
+    public static final class Sites
+    {
+        /** Candidates: a grid of {@code grid} chunks in the ring {@code ringMin} to {@code ringMax} chunks around each settlement (11.1). */
+        public int ringMin = 12;
+        public int ringMax = 30;
+        public int grid = 4;
+        /** R reads the (2 x window + 1)^2 chunks around a site: 7 x 7 (11.2). */
+        public int window = 3;
+        /** Below this share of sampled chunks in the window a site is skipped (nothing is loaded or generated; Rule 5). */
+        public double minSampled = 0.5;
+        /** A chunk this steep (rise per block, the slope_hills band) counts as hills when its biome rule gives no resource. */
+        public double hillSlope = 0.3;
+        /** B: a foreign territory chunk counts up to this many chunks away (11.2). */
+        public double borderChunks = 24;
+        /** L = H / (H + e) with H = linkBlocks; e x roadFactor when a finished own road passes within roadChunks (11.2). */
+        public double linkBlocks = 1000;
+        public double roadFactor = 0.5;
+        public int roadChunks = 2;
+        /** D: rise over the ring this many chunks out, scaled by riseBlocks; neighbours this many blocks lower count as cliffs; mean slope over slopeBlocks (11.2). */
+        public int ringOut = 3;
+        public double riseBlocks = 16;
+        public double cliffBlocks = 4;
+        public double slopeBlocks = 8;
+        /** Score weights (11.3): resource and road for the Works seat, border and defensibility for the Marshal seat. */
+        public double resource = 0.30;
+        public double link = 0.20;
+        public double border = 0.25;
+        public double defense = 0.25;
+        /** Found only when the best score is at least this (11.4). */
+        public double minScore = 0.40;
+        /** Chance on a council day = clamp(chance x foundingReach, 0, chanceMax) (11.4). */
+        public double chance = 0.3;
+        public double chanceMax = 0.6;
+        /** The search starts only with funds of at least fundsFactor x the cost (11.1). */
+        public double fundsFactor = 1.5;
+        /** Phase 5b (design 12.1): a coastal form's site with no water in its window scores x inlandFactor. */
+        public double inlandFactor = 0.5;
+        /** How many of the best candidates get the full design 3.1 check before the faction gives up for this council day. */
+        public int tries = 3;
+        /** Terrain rule id to the resources it gives (11.2). */
+        public java.util.Map<String, List<String>> resources = new java.util.LinkedHashMap<>(java.util.Map.of(
+            "mountain", List.of("ore", "stone"), "hills", List.of("ore", "stone"), "forest", List.of("wood"),
+            "river", List.of("food"), "lake", List.of("food"), "ocean", List.of("food")));
+        /** First hut by purpose and resource (design 5.6). */
+        public java.util.Map<String, String> firstHut = new java.util.LinkedHashMap<>(java.util.Map.of(
+            "defense", "guardtower", "ore", "miner", "stone", "miner", "wood", "lumberjack", "food", "fisherman"));
+    }
+
+    /**
+     * Design 9 (Phase 5a): the garrison gives up after {@code surrenderDays} days in a row below the supply rule's
+     * {@code lowMorale} (9.2: 3 days, morale 20), to a faction at war with the owner whose territory lies within
+     * {@code surrenderChunks} (16); an AI outpost unpaid for {@code abandonUnpaidDays} days in a row is abandoned (9.3:
+     * 30); an AI faction charters an outpost on its council day with funds of at least {@code charterFunds} x the
+     * charter's cost (11.4: 2). Game balance; the charter's days and cost are in the server config (design 16).
+     */
+    public static final class Fate
+    {
+        public int surrenderDays = 3;
+        public int surrenderChunks = 16;
+        public int abandonUnpaidDays = 30;
+        public double charterFunds = 2;
     }
 }

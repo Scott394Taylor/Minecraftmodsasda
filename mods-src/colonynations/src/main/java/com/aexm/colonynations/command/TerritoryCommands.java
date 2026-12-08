@@ -202,6 +202,13 @@ public final class TerritoryCommands
             say(ctx, "colonynations.command.territory.neighbour", name(svc, e.getKey()), v.counts().border(), v.counts().aContested(),
                 v.counts().bContested(), Double.isInfinite(dist) ? "-" : r2(dist), r2(v.crossingsPerDay()), r2(v.proximity()),
                 r2(com.aexm.colonynations.territory.BorderDay.current(svc.state().relation(id, e.getKey()))));
+            if (v.counts().emerald() > 0)
+            {
+                // Emerald Economy 4b part 4 (economy design 20.14): the emerald share of this border and the pressure it gives
+                say(ctx, "colonynations.command.economy.emerald_border", v.counts().emerald(), 2 * v.counts().border(),
+                    r2(com.aexm.colonynations.territory.BorderEffects.emeraldShare(v.counts())),
+                    r2(com.aexm.colonynations.territory.BorderEffects.pressure(NationsConfig.adjacencyParams(), v.counts())));
+            }
         }
         final long[] st = svc.territory().adjacency().stats();
         say(ctx, "colonynations.command.territory.adjacency_stats", st[0], st[1], st[2] / 1000);

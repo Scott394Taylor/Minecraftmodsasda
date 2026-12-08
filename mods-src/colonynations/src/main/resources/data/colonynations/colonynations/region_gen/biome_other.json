@@ -1,0 +1,11 @@
+{
+  "type": "biome",
+  "priority": 1000,
+  "tags": [],
+  "habitability": 0.6,
+  "farmland": 0.5,
+  "timber": 0.5,
+  "stone": 0.4,
+  "ore": 0.3,
+  "fish": 0.5
+}

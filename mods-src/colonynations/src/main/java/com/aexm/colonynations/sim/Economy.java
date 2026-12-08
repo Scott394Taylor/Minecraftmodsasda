@@ -168,6 +168,7 @@ public final class Economy
             final double surplus = Math.max(0, stock - c * SURPLUS_DAYS);
             s.lastNeed.put(r.id(), MathUtil.round2(need));
             s.lastSurplus.put(r.id(), MathUtil.round2(surplus));
+            s.lastOutput.put(r.id(), MathUtil.round2(p));
         }
 
         // Morale target (docs/02): 60 base, +20 food secure, -40 starving, housing +-, luxury +5, outside effects.
@@ -224,7 +225,10 @@ public final class Economy
         s.population = Math.max(0, s.population);
         s.defense = MathUtil.round2(defense(s, content));
 
-        if (s.population < ABANDON_POPULATION && s.state != SettlementState.RUIN)
+        // Outposts (spec 05, design 9.3 and 19, D-O109): while the module runs, a depopulated outpost is abandoned at the next
+        // dawn by Fates.dawn (people and stores home, history, event) instead of turning into a ruin here.
+        if (s.population < ABANDON_POPULATION && s.state != SettlementState.RUIN
+            && !(com.aexm.colonynations.outpost.Outposts.isOutpost(s) && com.aexm.colonynations.outpost.Outposts.settings.enabled()))
         {
             s.state = SettlementState.RUIN;
             report.abandoned = true;

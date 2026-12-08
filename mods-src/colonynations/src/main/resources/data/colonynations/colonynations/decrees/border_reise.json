@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "legitimacy": 3,
+    "plunder": 2
+  },
+  "drawbacks": {
+    "garrison": -0.5
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 10,
+  "gameCost": true,
+  "government": "military_order_state",
+  "status": "confirmed",
+  "sources": [
+    "V74"
+  ]
+}

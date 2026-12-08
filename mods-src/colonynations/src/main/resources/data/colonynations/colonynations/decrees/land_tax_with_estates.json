@@ -1,0 +1,21 @@
+{
+  "effects": {
+    "tax": 0.2
+  },
+  "drawbacks": {
+    "legitimacy_unstable": -10
+  },
+  "upkeep": {
+    "emeralds": 0,
+    "perPeople": 0,
+    "influence": 1,
+    "influenceEvery": 10
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "ecclesiastical_principality",
+  "status": "confirmed",
+  "sources": [
+    "V64"
+  ]
+}

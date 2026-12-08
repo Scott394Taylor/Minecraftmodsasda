@@ -77,6 +77,8 @@ public final class NationsDataLoader extends SimplePreparableReloadListener<Cont
         content = loaded;
         // Emerald Economy Phase 2a (docs/economy/design.md 8.1): one valuation table for projects, barter and prices.
         com.aexm.colonynations.economy.barter.Valuation.setCurrent(com.aexm.colonynations.economy.barter.Valuation.of(loaded));
+        // Phase 2b (design 9.1): the price rules a trade re-prices a town by during the day.
+        com.aexm.colonynations.economy.market.PriceFormula.setCurrent(loaded.priceRules);
         for (final String problem : loaded.problems)
         {
             ColonyNations.LOGGER.warn("[colonynations] data: {}", problem);

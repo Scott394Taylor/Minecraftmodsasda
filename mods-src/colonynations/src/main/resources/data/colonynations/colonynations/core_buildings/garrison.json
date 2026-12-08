@@ -1,0 +1,38 @@
+{
+  "category": "military",
+  "jobs": [
+    "drillmaster"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 18,
+  "upkeep": 0.3,
+  "pillar": "military",
+  "latent": false,
+  "power": 3,
+  "ministry": "marshal",
+  "fits": {
+    "homeland_defense": 1,
+    "hegemony": 0.5,
+    "territorial_expansion": 0.5
+  },
+  "effects": [
+    {
+      "key": "warStrength",
+      "rate": 0.04
+    },
+    {
+      "key": "defense",
+      "rate": 1
+    },
+    {
+      "key": "garrisonTraining",
+      "rate": 0.1
+    }
+  ]
+}

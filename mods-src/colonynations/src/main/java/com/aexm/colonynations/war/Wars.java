@@ -233,7 +233,8 @@ public final class Wars
 
     /** Why the attacker values a war: every input of the declaration formula, for the log and the tests. */
     public record Plan(String attacker, String target, String casusBelli, String goal, double value, double justification, double p,
-                       double warSupport, double aggression, double gap, double weariness, double penalties, double strategy, double score)
+                       double warSupport, double aggression, double gap, double weariness, double penalties, double strategy, double emerald,
+                       double score)
     {
     }
 
@@ -402,7 +403,9 @@ public final class Wars
         }
         // Balance of Power Phase 3b (docs/power/design.md section 13.4): a faction that balances or secludes arms up.
         return (0.5 + MathUtil.clamp(stability, 0, 100) / 200.0) * Ministries.e(n.gov, Council.MARSHAL) * Math.max(0.1, 1 + guard)
-            * com.aexm.colonynations.power.strategy.StrategyEffects.strengthFactor(content, n);
+            * com.aexm.colonynations.power.strategy.StrategyEffects.strengthFactor(content, n)
+            // Capitals Phase 5 (docs/capitals/design.md 7.3): the Arsenal's and the Garrison Fortress's war strength.
+            * (1 + (n.gov == null || n.gov.capital == null ? 0 : Math.max(0, n.gov.capital.getOrDefault("warStrength", 0.0))));
     }
 
     /** {@code n}'s own strength: its settlements that no enemy occupies. */
@@ -571,6 +574,11 @@ public final class Wars
         {
             return "truce";
         }
+        // Spec 10 Phase 5 (docs/overhaul/design.md 8.5): declared friends never declare war on each other.
+        if (com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.friends(state, content, attacker.id, defender.id, day))
+        {
+            return "friends";
+        }
         final WarGoalDef g = goal == null ? null : content.warGoals.get(goal);
         final CasusBelliDef c = cb == null ? null : content.casusBelli.get(cb);
         if (g == null || !g.available || !goalsFor(content, cb).contains(goal)
@@ -579,7 +587,7 @@ public final class Wars
             return "goal";
         }
         // Capitals Phase 2 (docs/capitals/design.md 15.3): a capital is fought for only where it could change hands.
-        if (Cession.CAPTURE_CAPITAL.equals(goal) && Cession.target(state, goal, day, attacker, defender) == null)
+        if (Cession.cedes(goal) && Cession.target(state, goal, day, attacker, defender) == null)
         {
             return "goal";
         }
@@ -648,11 +656,15 @@ public final class Wars
             final TreatyDef def = content.treaties.get(t.type);
             pen += TREATY_PENALTY * Math.abs(def == null ? -30 : def.breakOpinion);
         }
-        final double v = g == null ? 0 : g.value;
+        // Emerald Economy Phase 4b part 3 (economy design 5.3): an emerald-poor attacker values conquest x 1.15
+        final double v = (g == null ? 0 : g.value) * com.aexm.colonynations.economy.geo.EmeraldPolitics.conquestFactor(state, a, goal);
         // Balance of Power Phase 3b (docs/power/design.md section 13.2): the attacker's strategy toward the target and power transition.
         final double strat = com.aexm.colonynations.power.strategy.StrategyEffects.warTerm(state, content, a, d);
-        final double score = v * p * j * (ws / 100.0) * agg - gap - wear - pen + strat;
-        return new Plan(a.id, d.id, cb, goal, v, j, MathUtil.round2(p), ws, agg, MathUtil.round2(gap), wear, pen, strat, MathUtil.round2(score));
+        // Emerald Economy Phase 4b part 3: conquest of emerald country the attacker lacks, + 2
+        final double emerald = com.aexm.colonynations.economy.geo.EmeraldPolitics.contestedBonus(state, a, d, goal);
+        final double score = v * p * j * (ws / 100.0) * agg - gap - wear - pen + strat + emerald;
+        return new Plan(a.id, d.id, cb, goal, v, j, MathUtil.round2(p), ws, agg, MathUtil.round2(gap), wear, pen, strat, emerald,
+            MathUtil.round2(score));
     }
 
     /** {@code a}'s best plan against {@code d}: every casus belli it holds (and none) with every goal it allows. */
@@ -674,7 +686,7 @@ public final class Wars
             {
                 final WarGoalDef g = content.warGoals.get(goal);
                 if (g == null || !g.available || SUBMISSION_GOALS.contains(goal) && submissionRefused(state, content, a, d, goal, day) != null
-                    || Cession.CAPTURE_CAPITAL.equals(goal) && Cession.target(state, goal, day, a, d) == null)
+                    || Cession.cedes(goal) && Cession.target(state, goal, day, a, d) == null)
                 {
                     continue;
                 }
@@ -730,6 +742,8 @@ public final class Wars
         state.log(new LedgerEntry(day, a.id, d.id, "colonynations.ledger.news.war_declared", List.of(Ledger.nation(a.id), Ledger.nation(d.id))),
             s.ledgerCap());
         log(w, day, "declared", why + "|" + goal, 0);
+        // Spec 10 Phase 5 (design 8.3, 8.4): Reliability for a war soon after peace or by surprise, the defender's grievance.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.warDeclared(state, content, a.id, d.id, cb, day);
         return new Declaration(null, w, broken);
     }
 
@@ -892,6 +906,11 @@ public final class Wars
         {
             return null;
         }
+        // Spec 10 Phase 5 (design 8.8): without a casus belli the AI first denounces the target and waits 10 days.
+        if (com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.aiHoldsBack(state, content, n, d, best.casusBelli(), day, s.ledgerCap()))
+        {
+            return null;
+        }
         if (!d.isAi())
         {
             return demandOf(state, content, n, d, best, day, s);
@@ -919,6 +938,8 @@ public final class Wars
         {
             Cession.atUltimatum(state, p.goal(), a, d, day); // Capitals Phase 2: the capital is handed over without a war
         }
+        // Spec 10 Phase 5 (design 8.3): a threat costs the one who makes it Reliability.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.threat(state, a.id);
         final Relation r = state.relationOrCreate(a.id, d.id);
         r.truceUntil = day + s.truceDays();
         spend(state, a.id, d.id, p.casusBelli());
@@ -971,6 +992,13 @@ public final class Wars
                 return Sieges.besiege(state, content, w, besieger, besieger == a ? d : a, objective, besieger == a ? sa : sd, besieger == a ? sd : sa, u,
                     day);
             }
+            // Outposts Phase 5a part 2 (docs/outposts/design.md 9.1): an AI ahead besieges a player's outpost next.
+            final Settlement outpost = besieger.isAi() ? Sieges.outpostTarget(state, besieger, besieger == a ? d : a) : null;
+            if (outpost != null)
+            {
+                return Sieges.besiegeOutpost(state, content, w, besieger, besieger == a ? d : a, outpost, besieger == a ? sa : sd,
+                    besieger == a ? sd : sa, u, day);
+            }
         }
         final Settlement target = p >= 0.5 && player == null ? siegeTarget(state, content, d) : null;
         if (target != null)
@@ -981,7 +1009,11 @@ public final class Wars
             final double ps = chance(sa * climate(state, content, a, target), held);
             if (u < ps)
             {
-                w.occupied.add(target.id);
+                // Outposts Phase 5a (docs/outposts/design.md 9.1): an outpost changes hands instead of being occupied.
+                if (!Cession.capture(state, a, d, target, day))
+                {
+                    w.occupied.add(target.id);
+                }
                 final double delta = target.id.equals(d.capital) ? CAPITAL_WON : SIEGE_WON;
                 w.score = clampScore(w.score + delta);
                 final int lost = casualties(state, d, target, LOSER_CASUALTIES);
@@ -1423,6 +1455,8 @@ public final class Wars
         final Demand x = new Demand(state.newId("u"), n.id, d.id, p.casusBelli(), p.goal(), g == null ? WHITE_PEACE : g.term, day,
             day + Math.max(1, s.ultimatumDays()));
         state.demands.add(x);
+        // Spec 10 Phase 5 (design 8.3): a threat costs the one who makes it Reliability.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.threat(state, n.id);
         state.log(new LedgerEntry(day, n.id, d.id, "colonynations.ledger.news.demand", List.of(Ledger.nation(n.id), Ledger.nation(d.id),
             Ledger.key("colonynations.peace_term." + x.term))), s.ledgerCap());
         return new News(Kind.DEMANDED, null, n.id, d.id, x.id, 0);

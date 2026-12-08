@@ -1,0 +1,167 @@
+{
+  "source": "MineColonies 1.1.1420 (CurseForge file 9624268; tag v1.21.1-1.1.1420), blueprints/minecolonies/<folder>",
+  "pack": "Nordic Spruce",
+  "folder": "nordic",
+  "huts": 268,
+  "digest": "4319d022f7ed3ee61146a4904e43c4a575e13ecb6f9d78cfa7083e942d701c7f",
+  "roles": {
+    "foundation": {
+      "blocks": 28357,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_planks",
+          "f": 0.487
+        },
+        {
+          "block": "minecraft:cobblestone",
+          "f": 0.177
+        },
+        {
+          "block": "minecraft:coarse_dirt",
+          "f": 0.067
+        }
+      ]
+    },
+    "wall": {
+      "blocks": 58873,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_planks",
+          "f": 0.648
+        },
+        {
+          "block": "minecraft:cobblestone",
+          "f": 0.125
+        },
+        {
+          "block": "minecraft:oak_planks",
+          "f": 0.07
+        }
+      ]
+    },
+    "frame": {
+      "blocks": 26026,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_log",
+          "f": 0.957
+        }
+      ]
+    },
+    "roof": {
+      "blocks": 60677,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_slab",
+          "f": 0.329
+        },
+        {
+          "block": "minecraft:cobblestone_stairs",
+          "f": 0.207
+        },
+        {
+          "block": "minecraft:spruce_stairs",
+          "f": 0.201
+        }
+      ]
+    },
+    "floor": {
+      "blocks": 18118,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_planks",
+          "f": 0.249
+        },
+        {
+          "block": "minecraft:spruce_log",
+          "f": 0.194
+        },
+        {
+          "block": "minecraft:oak_planks",
+          "f": 0.191
+        }
+      ]
+    },
+    "trim": {
+      "blocks": 32598,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_fence",
+          "f": 0.456
+        },
+        {
+          "block": "minecraft:cobblestone_wall",
+          "f": 0.129
+        },
+        {
+          "block": "minecraft:cobblestone_stairs",
+          "f": 0.125
+        }
+      ]
+    },
+    "window": {
+      "blocks": 5042,
+      "candidates": [
+        {
+          "block": "minecraft:white_stained_glass_pane",
+          "f": 0.44
+        },
+        {
+          "block": "minecraft:glass_pane",
+          "f": 0.424
+        }
+      ]
+    },
+    "door": {
+      "blocks": 1808,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_door",
+          "f": 0.445
+        },
+        {
+          "block": "minecraft:oak_trapdoor",
+          "f": 0.298
+        },
+        {
+          "block": "minecraft:spruce_trapdoor",
+          "f": 0.198
+        }
+      ]
+    },
+    "light": {
+      "blocks": 12183,
+      "candidates": [
+        {
+          "block": "minecraft:wall_torch",
+          "f": 0.626
+        },
+        {
+          "block": "minecraft:torch",
+          "f": 0.263
+        },
+        {
+          "block": "minecraft:lantern",
+          "f": 0.072
+        }
+      ]
+    },
+    "decoration": {
+      "blocks": 62375,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_planks",
+          "f": 0.36
+        },
+        {
+          "block": "minecraft:spruce_log",
+          "f": 0.307
+        },
+        {
+          "block": "minecraft:oak_planks",
+          "f": 0.064
+        }
+      ]
+    }
+  }
+}

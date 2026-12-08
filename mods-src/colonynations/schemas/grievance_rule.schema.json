@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A grievance rule (spec 10 section 6.3; docs/overhaul/design.md 8.4): the grievance a victim gets per transgression",
+  "type": "object",
+  "properties": {
+    "value": {"type": "number", "minimum": 0, "maximum": 100},
+    "early": {"type": "number", "minimum": 1, "maximum": 5},
+    "continues": {"type": "boolean"}
+  },
+  "required": ["value"],
+  "additionalProperties": false
+}

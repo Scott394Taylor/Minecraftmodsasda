@@ -1300,6 +1300,1806 @@
     15
    ]
   },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "927a33bfde95bc0f92aeca6055d678f88ba95f479ca59236eb82aaa67cbd5055",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works2.blueprint": {
+   "attempt": 0,
+   "blocks": 893,
+   "sha256": "4ac25d50b4d962f5b9986ab4092dcda977ba2749ef020be417135b705d4e8475",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works3.blueprint": {
+   "attempt": 0,
+   "blocks": 1028,
+   "sha256": "fba68bd053719b88aad808a9495769d699b43c956817d21ce4e3d5557286ff13",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works4.blueprint": {
+   "attempt": 0,
+   "blocks": 1117,
+   "sha256": "01fbfc1959d53f5c74134d61d64bab6332ada111b7089c64fb1e22990a290ac9",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works5.blueprint": {
+   "attempt": 0,
+   "blocks": 1208,
+   "sha256": "12060eecfed50305c496c2ea805364efe4d312e10f6a26032cdbd7062dc2725a",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 495,
+   "sha256": "cacde19080320a430b186f2faf9b297b076790b441f6876aaa3366c84cf6182e",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 874,
+   "sha256": "cad9fff4657cb5393f6e3a438c4962e9e4974b674e7cd1963173bb15b4814445",
+   "size": [
+    17,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1063,
+   "sha256": "143558f30feab2c07f84668432b17ce7978ba27726e21173da2c034c5e16850a",
+   "size": [
+    23,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "55f63e5fab401642341af38c26df5fb831fbecc0d5b8b7d61271ea20e4a34868",
+   "size": [
+    29,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1650,
+   "sha256": "f34295cfc7fe204f857476dda11db7e35f82c4395ab974c93f27b5d6b984de61",
+   "size": [
+    29,
+    8,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/jarldom/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 550,
+   "sha256": "756b154aba10c7dcfc3e14b0c1adcfff7897bdf4e202299a1ab31c450bd90774",
+   "size": [
+    19,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/jarldom/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 721,
+   "sha256": "e371865e90191ca839a8a1b84a04c95b22a51d8b8301d53eac46232cc8feb978",
+   "size": [
+    21,
+    8,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/jarldom/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1464,
+   "sha256": "312626692abdd60267e335b93bab4646ce21ed776fb390e46f502a682d3addd1",
+   "size": [
+    27,
+    8,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/jarldom/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 2098,
+   "sha256": "5e6d1486055099fdcf79aaca5a068b70a21b960af88e657d6efbe3f187dea4cc",
+   "size": [
+    27,
+    8,
+    29
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/jarldom/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 2255,
+   "sha256": "b43de46a0637833523fda5c2fc7dd342aff1ef3983a1ded7d3b9297c0743f37c",
+   "size": [
+    29,
+    8,
+    29
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/merchant_republic/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 481,
+   "sha256": "2c0f34b340103bdad74a23fac5597b3eb3785b492b06fe09a70a217947982c3c",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/merchant_republic/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "b602c078b85561348145aefe37c417e5eea5009d39e104ebd1b8c24a9df95b38",
+   "size": [
+    21,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/merchant_republic/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1076,
+   "sha256": "32f3840440a416a7e92f5b6167fde5fe9169ad2333384c446e634dc072eb2448",
+   "size": [
+    22,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/merchant_republic/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1262,
+   "sha256": "c8f70bd4714375fbf185645ad191b8f43d76049697043f1e3f3704e67e8d0ed7",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/merchant_republic/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1569,
+   "sha256": "d41f26bf502ffcc9341ad626e34fc0fb1253e80b0c3a2d003120c65e45a6d30b",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/polis/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 681,
+   "sha256": "e461772551d5b188c76b84792b451b2e8bf5bc0fffe1665b8116fe97505aff9c",
+   "size": [
+    9,
+    11,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/polis/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 1181,
+   "sha256": "b68f405e02373183b245a36834d489cd1f9ff5f15a2a42fbbdad55e8dd8d0f1e",
+   "size": [
+    15,
+    11,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/polis/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1882,
+   "sha256": "e9182a7b8a3a72d36d3058efdeb3e136719eb7627b396095f09e898f77e4cde4",
+   "size": [
+    21,
+    11,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/polis/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 2520,
+   "sha256": "c54172e1b0145743e95d674d948f714ea80d218b0705d0be4bca7bdece6da0e3",
+   "size": [
+    27,
+    11,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/polis/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 3484,
+   "sha256": "c1baab72f005f1d0b2e55645d34a88e0da578c354497c7a659ba87297973e5d6",
+   "size": [
+    33,
+    11,
+    33
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 441,
+   "sha256": "67b31162fea7cb79a4ca8733c9c22f118990bf95129dea3c0dacdb832cd89859",
+   "size": [
+    15,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 580,
+   "sha256": "8b5dbc4e7fe0c86ab9904f00170ad392db427289d34f3a4be43ee009e0c9afe9",
+   "size": [
+    17,
+    8,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 826,
+   "sha256": "6de4db95198fc4a9e365d0797bd534efc4ff7cb8907df44b68f3d2f4858bd234",
+   "size": [
+    18,
+    8,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 940,
+   "sha256": "95cb5ff4c97bead749ee4694c53708d0eb819745efea11365f3ae9c9aeffd5dd",
+   "size": [
+    19,
+    8,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "205113db30b323d8d950f6c1a9c7f0ba07c9888450c229b8612e61505035285a",
+   "size": [
+    25,
+    8,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/pharaonic_throne/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 296,
+   "sha256": "87ea2c5ea78c2e9463f8fcfd68bbf9871510e0b5dbb131219949cc10449c652d",
+   "size": [
+    13,
+    5,
+    8
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/pharaonic_throne/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 367,
+   "sha256": "c18c65a4943dee0509c374db947b41ead399b84622ff56a8bff1275a226e5eec",
+   "size": [
+    17,
+    5,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/pharaonic_throne/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 556,
+   "sha256": "47e3383ef53d37a9c72d68836ecb074ad9fd2a39c68e8780dd06386f2c513624",
+   "size": [
+    17,
+    5,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/pharaonic_throne/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 650,
+   "sha256": "9f7463cf0c09d063b494bf1ceea07afd5418ad6d09920d6d1d681339706d4186",
+   "size": [
+    17,
+    5,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/pharaonic_throne/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "66773ada2083e341b4ef78e96df16f824ee7845ac4d4e12160f34779e3ba268d",
+   "size": [
+    23,
+    5,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "06e9a51929297c7afb8c71f8b72785b2bc4b99504f20c48062132064920cd8ea",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "dea14ee872577a372f03a76e01a39f212ad17d1f722056b26ec84bad959ab70e",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1565,
+   "sha256": "d7e4dab58df4ab4518343b25c016cabfde40d3adbb798c8a18babb17e058ffbe",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1942,
+   "sha256": "52f648eec38b1ced5f8b7a8483629f2375c4764f1464b3d78c286e5a5351f6e3",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2228,
+   "sha256": "887b39a6e01fc95d5fd9c789cacc280b871bd5ea0b7e36ce79691a9e6bdf80c3",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/military_order_state/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "872222f9f7df5fd5d627d8fcd2d4e1d571b02a521b08e21d174421304d897fd7",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/garrison/military_order_state/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "29fe5a18d371b40599274cef2cbe8472a9fcf13c5ee6d4c224c139d9a51c4295",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/military_order_state/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1449,
+   "sha256": "83eeb1e614c261fcb00c2a1dbf11aed2878b51b2b55c1cb18bd6c7a60dfaea14",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/military_order_state/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1826,
+   "sha256": "21b0b0d0ef7576eab2a72f501fee007b9240d9c286b26eae6aea6945fb569a73",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/military_order_state/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2113,
+   "sha256": "24a8fce0f3e4ec4d3fe5d1c5254e53e4addde24c60cba6560949b40bd8865a26",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/sultanate/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 756,
+   "sha256": "af0f0c23a410b45c86331d7dc02fd09a292c1cdd5e1b23c97cf86087a957851c",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/garrison/sultanate/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1072,
+   "sha256": "aa9fc562a8d488237c4ca55ea18d54c8b5c0c0787bfcac03f9b98a126dc2d0af",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/sultanate/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "48190a94a046fd795eb47f6d484eadc61731a2c4186c87c14bd28944d18feccb",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/sultanate/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1837,
+   "sha256": "b0d615989e8bab5122583e2d4f3eed2913429e6aaa2cce0f37503931ec529332",
+   "size": [
+    19,
+    15,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/sultanate/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2360,
+   "sha256": "f3cac60667c1fd4f5c654c97397313847fc8e8030fc7e00b7e73fc315bc29ba1",
+   "size": [
+    25,
+    20,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 514,
+   "sha256": "40074781a67dadf29aa5fbfd1bcd8e1dce5c1c2066f1f876d2b0ad500fda146f",
+   "size": [
+    13,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 749,
+   "sha256": "94f1c05957f65fe192f4e9745cc701cdb019dcd9f91f3672c3b3db9b2a07f06f",
+   "size": [
+    19,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "b66a6611f5c055760e2f31b544481511499680e22e33ad7436cbbb38dbd090d8",
+   "size": [
+    28,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "b9e1f7eac7496d29956ad23fee6b808fb4b8f6b0581e31f6f841598d3f8ae5eb",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2133,
+   "sha256": "a38f609ca0d327821d3ca5111ddae4225e3f78cb5d790ea581878f24d195c7d4",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/holy_lordship/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 329,
+   "sha256": "7eee8b6b556f5d7c11d09a967e8a7f4898d31dd522b4e55756232c3cb75ea240",
+   "size": [
+    11,
+    5,
+    10
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/holy_lordship/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 564,
+   "sha256": "06bf5470683999955613591d6a9df7c2bda758bfb8447e1875afe74fed5b9f74",
+   "size": [
+    19,
+    5,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/holy_lordship/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 880,
+   "sha256": "c3e5a40462aedf92cb4ab555ed886a011e8acd291f246564fef8273c9285171d",
+   "size": [
+    27,
+    5,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/holy_lordship/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1194,
+   "sha256": "9551dcd2692cf53e7f6cbcb2d34a23f6fcbb21fbfc576b365a292cb05c1f0411",
+   "size": [
+    35,
+    5,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/holy_lordship/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 1463,
+   "sha256": "1ab6d41ca489df19578019e027a6a8b96e8c2d32c124d0d06ed9d3c9a80113cc",
+   "size": [
+    35,
+    5,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/mining_free_town/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 722,
+   "sha256": "4efb72a4117f0fd25a0759c1a26855289fcd9724e3a42cc7624cfc66176883c7",
+   "size": [
+    13,
+    13,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/mining_free_town/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 957,
+   "sha256": "87a6511ca29fb755f330532c8c65128ef5f05bb6ec608e2368ee7db71211a47d",
+   "size": [
+    19,
+    13,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/mining_free_town/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1667,
+   "sha256": "ca21c4b167cb99aa272dd428f1ba3c6afc2941d6c42e8f31a8c52da897a98799",
+   "size": [
+    28,
+    13,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/mining_free_town/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 2374,
+   "sha256": "b491fb1d5e0558e50023e200ec0364573eb0c6ae81d62ad56052b38fd2be22b4",
+   "size": [
+    37,
+    13,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/mining_free_town/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2828,
+   "sha256": "0ecd7784794f221e6c120c7a055a74bd5bcae43b1dc541d21d53d0a02e83a031",
+   "size": [
+    37,
+    13,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/sultanate/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 737,
+   "sha256": "27765b7907eebb7fb1eeff87c8d898fda27c50974f613322b765f725ad51131a",
+   "size": [
+    13,
+    12,
+    14
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/sultanate/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 1091,
+   "sha256": "c8ecb1772f8cc27387543b68f34369acbbabaafa516f9fc87a0dfcd8aa9575c1",
+   "size": [
+    21,
+    12,
+    24
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/sultanate/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1314,
+   "sha256": "f558ecb8361c6adb47535d312d45761a25c9dc31ac9b9b297371eb7542d5feac",
+   "size": [
+    22,
+    12,
+    24
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/sultanate/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1535,
+   "sha256": "0b0a3def4655331fce3460dbbb9be51dda21fddef66189aa3d220d06d361466c",
+   "size": [
+    23,
+    12,
+    24
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/sultanate/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 1889,
+   "sha256": "f58c21458a8b90514a51c306ec3305c7cfab6793759dfa20ed0322d2467ae6db",
+   "size": [
+    26,
+    12,
+    24
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine1.blueprint": {
+   "attempt": 0,
+   "blocks": 613,
+   "sha256": "a7d71645da4e7f7b9aa3c1d5c738f26e7b4fdc3716fea06d84628abc08f1092f",
+   "size": [
+    11,
+    13,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine2.blueprint": {
+   "attempt": 0,
+   "blocks": 1038,
+   "sha256": "15e46d007a0d5fd375d6df7e1c2d23641478aa4e11d1fb8c6ca22d1de8b8dd7e",
+   "size": [
+    21,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine3.blueprint": {
+   "attempt": 0,
+   "blocks": 1337,
+   "sha256": "a2ffef635a4384adab082c08e2c6b64ea1bca06b736db80f50f0155e22c114c8",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine4.blueprint": {
+   "attempt": 0,
+   "blocks": 1555,
+   "sha256": "c0ea63153ae67fdde510fcf8d34af6ccb316e3b715263e8132580f71929dbf34",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine5.blueprint": {
+   "attempt": 0,
+   "blocks": 1803,
+   "sha256": "1bfae7bc8e748f055c86384ae8feb0da4137a484c876565cde265b59ad8deb3e",
+   "size": [
+    27,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 822,
+   "sha256": "562798df7803fa92a59dca66ee76c97d0ca85a95077b03df3f334283fe678465",
+   "size": [
+    13,
+    12,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1146,
+   "sha256": "24d82c2ee0e67cfc39cdeee5952e9b84fc27a8f1e8564140ae2459a751713da6",
+   "size": [
+    13,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1476,
+   "sha256": "c849cd516f2a213a1dd15f91b321590e1264f7562072124e4221539cb7bccd98",
+   "size": [
+    19,
+    12,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1799,
+   "sha256": "5707a2d7200788c18d6ccbdc351eb750e478d98685438450b1ccb4f3d8c26291",
+   "size": [
+    22,
+    12,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2125,
+   "sha256": "c6458de75bbbb1cd6372fbf75b9e526e922706ab97c8f8baaa1cb25ecb1b5094",
+   "size": [
+    25,
+    12,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/merchant_republic/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 444,
+   "sha256": "b1a9f56a03cb97701239e088ff6f0ebac127d48d41ba970a00246d6ebcfb8924",
+   "size": [
+    11,
+    12,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/merchant_republic/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 743,
+   "sha256": "55e4561aa9842c6dc6bec4011f85c49e32eedb6010777257315d440c4f729120",
+   "size": [
+    11,
+    12,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/merchant_republic/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1039,
+   "sha256": "611ab0d67818d75a6d4d046b0ee0ea951e1788b97fc52dd81a52650ed62e8b26",
+   "size": [
+    17,
+    12,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/merchant_republic/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1333,
+   "sha256": "39d725a225ff4ad9f102a238ea973a731075623f33bd2ddd6949d0d3ddcc3c98",
+   "size": [
+    23,
+    12,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/merchant_republic/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 1623,
+   "sha256": "ea7e7039dc5782e5a78d163d4f7d4fab0938c20948a6b2924b26d364aa9ca5c3",
+   "size": [
+    23,
+    12,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/polis/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 1228,
+   "sha256": "d2226d2d28cfaffd871bfd962a6800add619d44603ac7453f36b7727dd51d0e2",
+   "size": [
+    15,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/polis/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1498,
+   "sha256": "69b5564f821a77e6781787ec230e9bfc2b76c31eaeadd7dbc22032cc1c100c5d",
+   "size": [
+    21,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/polis/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 2209,
+   "sha256": "61609121600976d36ceeec42943ecff45766c16d2885029839762c2cea9b85ae",
+   "size": [
+    21,
+    14,
+    29
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/polis/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 2632,
+   "sha256": "4019979adf50ca9f6f4297c3f47c9d773cfcb0b97ae11ebcbd35fa057ffec3af",
+   "size": [
+    26,
+    14,
+    39
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/polis/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2901,
+   "sha256": "232f6ab5b1805fc08dd42103bd9fd05239f154603923227bcc8db8ff0189a178",
+   "size": [
+    27,
+    14,
+    39
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sapa_empire/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 501,
+   "sha256": "dfc8c98e0df46dc930cc18b8e89ccbba975112abe81ed0d11ba0defc7af272b8",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sapa_empire/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 825,
+   "sha256": "6680cc224fe8f05fe195e25127e115ac615c077bca9f1c574f48f60f6405142c",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sapa_empire/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1024,
+   "sha256": "a2ea77cd2654c90eb46048315c9c88dad4926dec0b34a0c708ecf1f33f09f2c2",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sapa_empire/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1220,
+   "sha256": "cbe9e93aab46fb4fca00a9bd357ef1d30f24d50c3a3ec89c723c07b3e2ffebac",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sapa_empire/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 1601,
+   "sha256": "759353a629de4fc29a8a44b6e318a9765a9f964b83d8f08826bee915bfef3207",
+   "size": [
+    17,
+    8,
+    29
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sultanate/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 753,
+   "sha256": "429171904836c9e0ed0ab967735884d84563f75d351bf4a79f6c3c6c77e8618e",
+   "size": [
+    13,
+    13,
+    14
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sultanate/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1161,
+   "sha256": "c6839a04bc4ca6680f4b8a8433e4a57ffc2a94f994e11321a38c23547f1359e1",
+   "size": [
+    21,
+    13,
+    26
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sultanate/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1411,
+   "sha256": "24b2653cef2fd8cec31ab97542d6672cf59d3a3f80d287c249d35de58d8dec60",
+   "size": [
+    23,
+    13,
+    26
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sultanate/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1661,
+   "sha256": "b96fb3692f58b815031bb66a830f4f6bb7b7e0fea49a04dc692d0a4dc060d9a5",
+   "size": [
+    25,
+    13,
+    26
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/sultanate/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2017,
+   "sha256": "d456fd1f67726c52f00927125414ca86d505b0c17577235393a0c3c07057bf71",
+   "size": [
+    25,
+    13,
+    33
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "798da2ffe32c74a7c5ee3400dddbd90ac0089cee01dad7aff00f6744caedbbbc",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor2.blueprint": {
+   "attempt": 0,
+   "blocks": 1077,
+   "sha256": "b7bde1c262902e101ed3b5e0bc1c52a79fec0213d9913f1bdc4ed2ee8bce3889",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor3.blueprint": {
+   "attempt": 0,
+   "blocks": 1079,
+   "sha256": "c30d5bde95b735f514896f79dc0e33f9bddf809382a4ce1afd03c8974e39eaf8",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor4.blueprint": {
+   "attempt": 0,
+   "blocks": 1281,
+   "sha256": "41903948b9e439e57e020e2d99cbfbeb78f9bede9a70becc7323407b77c25f3e",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor5.blueprint": {
+   "attempt": 0,
+   "blocks": 1283,
+   "sha256": "690c09beb6d766d642304470655dd50fa5f510fab29d8a8cc9b2fc0a6e84a1a9",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school1.blueprint": {
+   "attempt": 0,
+   "blocks": 593,
+   "sha256": "4e610c8420f901d7986d05c90bde2f135854d8a076070d1a9816596b93292abb",
+   "size": [
+    19,
+    9,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school2.blueprint": {
+   "attempt": 0,
+   "blocks": 910,
+   "sha256": "7bb1aca5f64756cb198dff5a9409a2afa7c7df7413c099614bba601822217b2b",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school3.blueprint": {
+   "attempt": 0,
+   "blocks": 1141,
+   "sha256": "48b6796c705125d5144cdabd1decf71aed20e28fd7548cbd84672fc81de94cfd",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school4.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "493db887b714748c3cd4cf06d9be46db8685314106327749fb9cbb5966ef7e07",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school5.blueprint": {
+   "attempt": 0,
+   "blocks": 1642,
+   "sha256": "b800d7ca88bf25ad24ba05fa5641c5732380d445649eff617a64a9e6c5a49a8a",
+   "size": [
+    25,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1516,
+   "sha256": "5ea36cb7af17643a801a8ef2fac5f85b46cf9ac3841828a51c2450bc1df38bce",
+   "size": [
+    23,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1653,
+   "sha256": "398d9d1ed5ac33d24978bbb4ea566b9736c5dfc57e728f3a06e87c6f090b09df",
+   "size": [
+    24,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 1793,
+   "sha256": "393cf69b08968268226d8b001a30196b806bb32f4eb9f5cb8ac8b97c85809155",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 1920,
+   "sha256": "a2c6e053722fa1eee5f8f21158448fd672f833b78d59eca7b1fe943015a2cae9",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2050,
+   "sha256": "aca49cd21b229b14a68e487a978cc781d99fd7dfe013042dc9d13507b0149619",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/mining_free_town/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1025,
+   "sha256": "cf3718d1095073def2d5d4b50b3f7593aed52f57440e3d39cb767ddb99cf141b",
+   "size": [
+    11,
+    14,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monument/mining_free_town/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1538,
+   "sha256": "942e334e0c9f2918b4798e1d291cb2d6e53b34794bac8b6e601361efc67dd3f4",
+   "size": [
+    17,
+    14,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monument/mining_free_town/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 2052,
+   "sha256": "db63e9b2a017ed22724f4f04eb16a384a85675b9f7f71175795d97c978ce2010",
+   "size": [
+    23,
+    14,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monument/mining_free_town/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 2424,
+   "sha256": "af073ba67660ead36c68ac1b4db70d9f9af1a3408190116f7ce1a8a0587bbde2",
+   "size": [
+    23,
+    14,
+    29
+   ]
+  },
+  "capitals_medievaloak/core/monument/mining_free_town/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2694,
+   "sha256": "b7c161a8e5271ca8a7c914e559a78094ce45dc1b8b917991d4a3850c63c20e4c",
+   "size": [
+    23,
+    14,
+    37
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "d7fd3eae45eabb51a64e289df65c466e10b292df6f2afe8cdf724e244824de43",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 726,
+   "sha256": "2317c4dd4d2adfb5c980044f67de2cf00c3e643a8f4e2749cb9ff3a26fe6cfa6",
+   "size": [
+    22,
+    11,
+    10
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1027,
+   "sha256": "d8ac49d0109b2f35a36eb47ee03495718ccf86782f832173b9a506a2d4910df0",
+   "size": [
+    22,
+    11,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1213,
+   "sha256": "e0f0fb6f793fa67c32908af038839c1f47bc7b2cc14586f49f768ec549d8838b",
+   "size": [
+    28,
+    11,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1586,
+   "sha256": "1e159d789b2d16b2bdb9ec3e38a358132581bc27139c0304bf6b3b7ec9d0eaa7",
+   "size": [
+    28,
+    16,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/observatory/holy_lordship/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 376,
+   "sha256": "0314090630a21276ebd0bfe0f478cf3e94016ca03edddda0337b26482fcb779d",
+   "size": [
+    8,
+    5,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/observatory/holy_lordship/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 579,
+   "sha256": "760e14a8e02d64e92b86dc2c1af193991fad07929883fd8c5b910aa3bb144116",
+   "size": [
+    19,
+    5,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/observatory/holy_lordship/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1287,
+   "sha256": "71ec4f0d4672917e1d7b0e9b937cb678d398d1ba7eaa43a282df5c5dd775533b",
+   "size": [
+    29,
+    12,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/observatory/holy_lordship/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1421,
+   "sha256": "b44be241e20e919c831274ebe9c1c7fc79c681971fe9ba45c706d0614c4b7ea0",
+   "size": [
+    35,
+    12,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/observatory/holy_lordship/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1556,
+   "sha256": "b4d02c284466dc2b34e53e0909eddce2fd6f80073664991efe8654136d74c44a",
+   "size": [
+    35,
+    12,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/observatory/shogunate/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 336,
+   "sha256": "df482eaec7d4164ae0d7420b587f44598803c72373e92d8662aef7039d906a76",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/observatory/shogunate/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 794,
+   "sha256": "9d4928cae98960ccdf199627fd30672ad6db62457b03fb0e68e3af3651cc8d39",
+   "size": [
+    22,
+    10,
+    14
+   ]
+  },
+  "capitals_medievaloak/core/observatory/shogunate/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1047,
+   "sha256": "23b337518898d55a2606cf1e7269b7badd32b2b159a606fdd8fb005780413b41",
+   "size": [
+    22,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/observatory/shogunate/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1216,
+   "sha256": "b58567ed0e8c46884819e2440e3befbce11d49319f810fbc27375340eedef5d6",
+   "size": [
+    28,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/observatory/shogunate/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1346,
+   "sha256": "2e69edf3eb1443ada406f48020fa40f7df873e0b0a0f9b99d58d55f3398b22f2",
+   "size": [
+    28,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 630,
+   "sha256": "20fd008aa66ebf53c1ea5a0c1aca5d7c9746b25209afbb0c5ac0c5ef89298f19",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 1040,
+   "sha256": "8138d83b4c63540c5c5ffac22725ba392443937da8eaaa54d1b98ba2b0316567",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1268,
+   "sha256": "200a47e81228f11aaa4f219e15643f072789ef14b904065361252f97ce73d7ac",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1687,
+   "sha256": "e424cc4e4022a6a94807fcd93825743cf677267685a98e5f94e6a39c6dcef1aa",
+   "size": [
+    26,
+    13,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1992,
+   "sha256": "81bed5c5c2c6c6f25d4eebd43ad1b9dbe1ec88b5005ef465ffe80d713165331e",
+   "size": [
+    33,
+    13,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/sapa_empire/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 501,
+   "sha256": "d3d7d9813612755eef55c1bf3f503284c6d657622f3597306efe3bf63b2033a1",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/sapa_empire/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 952,
+   "sha256": "f91c5b8154d798b831c05a15800b661dba7c3e116b1831e9b9420300e43e5a30",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/sapa_empire/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1137,
+   "sha256": "60af924c52e174defc92fb1c5836d62005b1cbb22b88d8244ce0b8b740148355",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/sapa_empire/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1320,
+   "sha256": "608e395a445e7cc9512135538a0f089d05ba4d91bc4942fe072dc20c829269d0",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/sapa_empire/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1748,
+   "sha256": "a1223fe98d9eb3233af6c1cc154316e132670cfc58c2a1014ed0f70a065e1690",
+   "size": [
+    30,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "05a029e8ec9ebebd9138b1046f5667dc6510848f70c954299c4ff843e67f22ef",
+   "size": [
+    19,
+    10,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "e10ab818aee236171e56f24b86f1416b85dd93e7db1748b0b7417535c49ec4b5",
+   "size": [
+    19,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 1171,
+   "sha256": "24fe230e63b6dd054fdc0fab524995e8667d9678200d00ecba77d3e509086d3d",
+   "size": [
+    20,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 1317,
+   "sha256": "b3a99c935b2ed252e115af927f0d2773aa34607fbdbd161b5117cfed3d50c3e5",
+   "size": [
+    21,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1735,
+   "sha256": "899c7e600cd81c3a1271da02dc43e0e268bb5095ac07a631e4b7cba213d6048e",
+   "size": [
+    29,
+    10,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/holy_lordship/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 278,
+   "sha256": "0845858554b40e6eed531640aed9a6dfb8ea5eaf03f2f6258452582aa7e8a131",
+   "size": [
+    11,
+    8,
+    8
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/holy_lordship/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 413,
+   "sha256": "de673da132aaaac7bfea8dc4223be7501a8d118504c32743621edd0ad97bfccd",
+   "size": [
+    11,
+    8,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/holy_lordship/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 763,
+   "sha256": "1f467f46c5318f7ba9613ef035de92e4aa9ad0c5ecdcfbe06cbb4ecc305a8a92",
+   "size": [
+    19,
+    8,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/holy_lordship/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 849,
+   "sha256": "5afdd75b1c4c6457d290c7ca60c9227b8913a3706a48636a7db73fe3f0c431e7",
+   "size": [
+    19,
+    8,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/holy_lordship/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "fac4376c42aafadc82cab900a7c9058f909a31a4bc4d30e02afb7c6b755f2d3c",
+   "size": [
+    23,
+    8,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 631,
+   "sha256": "3e3504d1997f4d04d83607e28bb76bc0c4daff07be40fd2486212527c8a5bfcc",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 959,
+   "sha256": "354c27dfab64e9c2c24a0a05257b78ac04f7b5976dfb14f2e2758e57053dc034",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 1233,
+   "sha256": "5c9cde0248046a281cc0c541648b5a1e74c687c66124d7f5429f82e9e6876f18",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1489,
+   "sha256": "deb5acc1ac66d5ce02812a6015e1e04caaf05f8edeedb1b2ebec92fb0b062261",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1870,
+   "sha256": "4aaac8de48a6b9115d5d17d1ccdd41d1210e924ed251377bb327b9cc71eb4eda",
+   "size": [
+    17,
+    9,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 361,
+   "sha256": "93fe653270f9e935331fc2418abfed8841d0af62b85a772251b0e9d93b05dc52",
+   "size": [
+    13,
+    5,
+    10
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 695,
+   "sha256": "62b69db9b7fe90b676b530b1bf9c0b04b704ae32fd2e807dce582d4f4ed55a8a",
+   "size": [
+    17,
+    5,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 853,
+   "sha256": "a9cf0a258aed6dc62b2f85002d3182912e31c50a63f4df05b99238a7b5e28728",
+   "size": [
+    17,
+    7,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1058,
+   "sha256": "df2105665703a5bcba79791ee16153875e75ad9fa3f816a04cade43dbdb46c70",
+   "size": [
+    23,
+    7,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1241,
+   "sha256": "31f2cc12484dcb10ee27cc5ec0dccefa39430440660e5979f69e6bfebf1784b8",
+   "size": [
+    27,
+    7,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/sapa_empire/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 387,
+   "sha256": "da7e69360a4d6eef750ed4f5cf6f3a6ab24505fa680776351d43f87e5ffdc902",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/sapa_empire/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 621,
+   "sha256": "8cb55221396430befe743d80fcd22ea90fa4c96163eea03f0be0514a40985df5",
+   "size": [
+    15,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/sapa_empire/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 765,
+   "sha256": "6f786024b27f3205ebaacc5d2dc9befaed2d7b7f9f9dab568f76133310c87b4c",
+   "size": [
+    17,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/sapa_empire/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1019,
+   "sha256": "aba2a1fb8b6c0ee0a7fe96438d555e0f41c8f9c7c461d39c87dd85cf8f90ac96",
+   "size": [
+    24,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/sapa_empire/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1210,
+   "sha256": "a4e1df92454ef4c840c1cb37f0b78d039ba9517d62a6b476258666ceb88e0f4c",
+   "size": [
+    27,
+    8,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "e0591fae13876c3440ab11a51085d2c097d59053d023cdcb567c7ece3d12558d",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 685,
+   "sha256": "fedbd88d2e09c04310fb9c81a56485e594e64e0d7e10dadf4f060a8f890d6981",
+   "size": [
+    13,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "ed626675edaa01bf71edf317f621bef46865d8230bd26ac386dc0abe8d464b2d",
+   "size": [
+    19,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1060,
+   "sha256": "21917e675d9f03de000a6497b5e1501a2e71527339a7daf2c685b0d29c19a8a8",
+   "size": [
+    25,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 1434,
+   "sha256": "92f6a7afb46ef7978c6e522f13a505e7c5b7c7a3cfce332e4ab6eeb074eb9977",
+   "size": [
+    25,
+    16,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/mining_free_town/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "d890b424a542c4e37b229b3721cf83727f29fa7eae5434ce7d9a53a5efb73080",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/mining_free_town/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "db8f11202ff64f089eaa12b886db67ec8e5086896cf451a5cd2923aa89c79129",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/mining_free_town/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 1437,
+   "sha256": "1eaf05632a884195808832e3926dbd5e18509415f8b5428761d120128bffd7b1",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/mining_free_town/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "3994dbb384b74ae4dc974a0bbdc74390a0e474aab0b733159ce3c27932c654f0",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/mining_free_town/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 2056,
+   "sha256": "731525bb40130ded1caf65fd4b8136d6c3108169b94688acc4066b37fcc913b3",
+   "size": [
+    23,
+    19,
+    21
+   ]
+  },
   "capitals_nordic/capitals/envoyhall/default/cn_envoy_hall1.blueprint": {
    "attempt": 0,
    "blocks": 388,
@@ -2598,6 +4398,1806 @@
     25,
     16,
     15
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "7520d40923666f47c479e900fd99c8b810d960a838c5de8acb82d9118fa344be",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works2.blueprint": {
+   "attempt": 0,
+   "blocks": 893,
+   "sha256": "7ee6e6806de056e9ed0b07df32f73d83b77285f73bc52d4f7c88f286aa33c44f",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works3.blueprint": {
+   "attempt": 0,
+   "blocks": 1028,
+   "sha256": "0f15a0bf458a4d77b8ecf76caadbc2c2073c8350b472ce63f6c149821670bcb5",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works4.blueprint": {
+   "attempt": 0,
+   "blocks": 1117,
+   "sha256": "595d5d0984b77674aa84b3c2dc2c289394570a0f1d81aa71d40b13833bcef687",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works5.blueprint": {
+   "attempt": 0,
+   "blocks": 1208,
+   "sha256": "a2cbe87df2cefb8ff2f4390f30ac4c7f95856bd4487df7590071018ca8a83487",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 495,
+   "sha256": "5e9483ac635f7e73e9a7ee3f9e296a164bb53ef748bb0f590f59b8ce1726459c",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 874,
+   "sha256": "519992f15367d1f23d152307776099fcbef8fc8e40173e8861d1fe0bc49cc170",
+   "size": [
+    17,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1063,
+   "sha256": "73bf1bd6219794c2c25aa0837d2f1ad653db3910e209daf9a0d4330212cde361",
+   "size": [
+    23,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "4c49356176b66047ecbedfa0efa551cbb419e24f39684b5b171acaab3d42fa3a",
+   "size": [
+    29,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1650,
+   "sha256": "fe7b5c6debe384795121b6483e79355c9226ed5e5fa7e1ad9e22181458928138",
+   "size": [
+    29,
+    8,
+    25
+   ]
+  },
+  "capitals_nordic/core/arsenal/jarldom/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 550,
+   "sha256": "29dbb6553cf9299ad787c8632649d12630314b7f32491b0cae6976870ffac813",
+   "size": [
+    19,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/arsenal/jarldom/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 721,
+   "sha256": "e1f098558e7df117ae1f083aae091d7a859ae4d93ffd8068c44da87f7b64ba98",
+   "size": [
+    21,
+    8,
+    16
+   ]
+  },
+  "capitals_nordic/core/arsenal/jarldom/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1464,
+   "sha256": "b68eefbcfc1198d82853507d4b7e090d1293c11fde81a82127d3a81541c66f30",
+   "size": [
+    27,
+    8,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/jarldom/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 2098,
+   "sha256": "ad1e6adddd48bf18536c3dc7fd16b099b4fd2a66984efe247db9f046ac6e636b",
+   "size": [
+    27,
+    8,
+    29
+   ]
+  },
+  "capitals_nordic/core/arsenal/jarldom/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 2255,
+   "sha256": "6ca6d58c25f1bfea817ad90e3c6ae89d3f08508d0f3c7e3c0d4cd18bdac7ca83",
+   "size": [
+    29,
+    8,
+    29
+   ]
+  },
+  "capitals_nordic/core/arsenal/merchant_republic/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 481,
+   "sha256": "54d22b63c9c13e24f5468e51704d487839013555fbdaed82414d528971dabecd",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/arsenal/merchant_republic/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "77ffa244c196f496e4232e86c932d1728685607cbfc15dcd7037ac7ce8541789",
+   "size": [
+    21,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/merchant_republic/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1076,
+   "sha256": "986978133a45a46525802bf1f0a8b69569b28a4438d47adda89d88008cca536e",
+   "size": [
+    22,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/merchant_republic/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1262,
+   "sha256": "b140220b4b409e95f820f81290f03bb42885e9c1f2d3580e433ee477cbe3f047",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/merchant_republic/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1569,
+   "sha256": "884bfed19385f72f8e9b9da3870e08588bb594cc4ecf49e9d1cdc7d3086963f1",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/polis/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 681,
+   "sha256": "97ad18271bbb7eca3cce2668a5a70081b22927b39f32663d355c3402dd6bdc64",
+   "size": [
+    9,
+    11,
+    19
+   ]
+  },
+  "capitals_nordic/core/arsenal/polis/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 1181,
+   "sha256": "ded32c1597cc4f2ee675e65a1190cb99e5144bb0df4be48d372b02fe158b4fa6",
+   "size": [
+    15,
+    11,
+    19
+   ]
+  },
+  "capitals_nordic/core/arsenal/polis/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1882,
+   "sha256": "bc8d8e296a891abb9373c7af6bffec058325356fabed294768158fd7b179b568",
+   "size": [
+    21,
+    11,
+    25
+   ]
+  },
+  "capitals_nordic/core/arsenal/polis/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 2520,
+   "sha256": "c37ad274cb16ac019f27df800c73e7e156093124bdc528a8871cdb9a2d462203",
+   "size": [
+    27,
+    11,
+    25
+   ]
+  },
+  "capitals_nordic/core/arsenal/polis/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 3484,
+   "sha256": "7b3bc39736c57771c1db463d9d31373bcfb653a03316e99d7d75988d3aab8c64",
+   "size": [
+    33,
+    11,
+    33
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 441,
+   "sha256": "f00e07003c540dd3de4a5e50ba1002f0a078a0788eb818eb30373d5c58c598a9",
+   "size": [
+    15,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 580,
+   "sha256": "d6c5fccfef9b5de368a113794d9c262c01016b95191b117fcf6a76ffbf664246",
+   "size": [
+    17,
+    8,
+    16
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 826,
+   "sha256": "4c80328e8dbf3166316983271315e754a5b06a4daefabbde4129c3e4cab01fd2",
+   "size": [
+    18,
+    8,
+    17
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 940,
+   "sha256": "13e6eae249f8c28d974013219f245c906eb6252c907437ef9b0242a3b9da2e6f",
+   "size": [
+    19,
+    8,
+    17
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "e8e4b2247b7336417ea5056b80a8af071f9ebc83fb06eea7702730a3895bb796",
+   "size": [
+    25,
+    8,
+    17
+   ]
+  },
+  "capitals_nordic/core/craftquarter/pharaonic_throne/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 296,
+   "sha256": "90676a1b8506c2f8cd2fb2ea2f0a908ea565828473118bec7d1b6c756c90337d",
+   "size": [
+    13,
+    5,
+    8
+   ]
+  },
+  "capitals_nordic/core/craftquarter/pharaonic_throne/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 367,
+   "sha256": "e07535dbee0b14c04d8bc09b75ce606ffd66d056bafd61f833d774a5a8fd8af3",
+   "size": [
+    17,
+    5,
+    11
+   ]
+  },
+  "capitals_nordic/core/craftquarter/pharaonic_throne/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 556,
+   "sha256": "f743ec5cc02aacc3fc36931b6b6d31b45dd27bfdf7c30d5f776361873202b12f",
+   "size": [
+    17,
+    5,
+    15
+   ]
+  },
+  "capitals_nordic/core/craftquarter/pharaonic_throne/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 650,
+   "sha256": "4b4db16374b36a0150287e8d28d5a703cc2551d78883066f41dc674f56ce23a9",
+   "size": [
+    17,
+    5,
+    15
+   ]
+  },
+  "capitals_nordic/core/craftquarter/pharaonic_throne/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "21d9e499d4e0fec096b8c95c12d9922c946661a9d5ee51efc8c93fb4a19b6a0f",
+   "size": [
+    23,
+    5,
+    15
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "ff4858e2b60550e2c25a27e91a485903d75581b689dfb3a94b24fb8489a152b9",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "8f593323b9635324b22bd76a340bc14cb80a5633a5acf40db7cff804be8e32b8",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1565,
+   "sha256": "280fbd9cbbe76a399dd9eb913501445e4eb88e64b12acdb8a1a04d3c8c078ccb",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1942,
+   "sha256": "a3d7cf543e69b0264c3e8498d10d9ec122c50be86b4219790747750265391491",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2228,
+   "sha256": "832e34b8ccfb4f9ed46a519993e4cdade658798039f1419029640663b5eda57e",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/military_order_state/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "85211fb74e6c5090dc2610a4f1b251fc5279acf3c999ea89b8ab3603c5358e7d",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_nordic/core/garrison/military_order_state/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "27d9a4079abecdd63a9bd52e6a459ec3fc015498a4411c688d41de0b71b19bd5",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/military_order_state/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1449,
+   "sha256": "24c5e6804aa201709095190c70334d8afe896850058c625a2631b9d08bb258d4",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/military_order_state/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1826,
+   "sha256": "f4141335889705ddee7312bf1502dfd9bf7b87e0cc94b1d7fd2c643f6daf8cd8",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/military_order_state/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2113,
+   "sha256": "7eed9dbb77b85e18240dbea51bb90d2e3588e37d8747bd6aee7280918c73009e",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/sultanate/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 756,
+   "sha256": "b2251b2125ef6afbd1d5834398ba913de07daff9df9c71da34da8ceb4c28be6d",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_nordic/core/garrison/sultanate/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1072,
+   "sha256": "85252406b402ff626f7f0af3feb5478e67f1c4108a275ab2617bcc84a76d0bd5",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/sultanate/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "d603ff36fd1c2a977853e2d1eb1089cb95dc7a64fb14322148af9148e984e1fe",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/sultanate/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1837,
+   "sha256": "9e2cd210a14564a31c8c8fa541929b00c2b1a351425c793b978b19c25d1fcd70",
+   "size": [
+    19,
+    15,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/sultanate/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2360,
+   "sha256": "f55689b0f8fe29c4af1b2f24cb501a940e52f090a81b1ad740c5fe030fc5f1b8",
+   "size": [
+    25,
+    20,
+    21
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 514,
+   "sha256": "b038162208b2a3174bd2be05b754b2e9a30ded2907a0b51f9811a56b331e3aca",
+   "size": [
+    13,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 749,
+   "sha256": "da3d894803dba300fed828642682d2ed349d61e20bd41c22e87e5aa6adb2f2ef",
+   "size": [
+    19,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "9990a08c97c0c71fe3cb6ef7dd69e78e310b5569a00bf534954f6b0794e25147",
+   "size": [
+    28,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "d1c8b814b4a982e0d8005e3db3517d4fd567f0785369ac864c26e71013255399",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2133,
+   "sha256": "87d338028381535ffefadac8a5f8a4157e210bdccd83834a9124db19654cbcef",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/holy_lordship/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 329,
+   "sha256": "daaec80870f883050369855c68b9eefc46c7293f2334d0f7b77009da3acaeba4",
+   "size": [
+    11,
+    5,
+    10
+   ]
+  },
+  "capitals_nordic/core/grandmarket/holy_lordship/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 564,
+   "sha256": "1b636332b382133449a4d30566336edd7345814d5c87be9a925006f9e2848a65",
+   "size": [
+    19,
+    5,
+    21
+   ]
+  },
+  "capitals_nordic/core/grandmarket/holy_lordship/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 880,
+   "sha256": "14135787e2949b8fcb4aa1f9b737d7233d91105a1ca75425868d429549372115",
+   "size": [
+    27,
+    5,
+    21
+   ]
+  },
+  "capitals_nordic/core/grandmarket/holy_lordship/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1194,
+   "sha256": "9920cf0e4bcb00dfd7b7aa83722be5689f59f683865b037d90a3aeb3f8658088",
+   "size": [
+    35,
+    5,
+    21
+   ]
+  },
+  "capitals_nordic/core/grandmarket/holy_lordship/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 1463,
+   "sha256": "2b2926e7f0b8c2f140544aa8c44b94d583f2edf7e15ef4e1db9864af34c9d493",
+   "size": [
+    35,
+    5,
+    21
+   ]
+  },
+  "capitals_nordic/core/grandmarket/mining_free_town/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 722,
+   "sha256": "1f4fd7ecd3f13efadb836509eeefe54469c8d0a300b00e81999ea57f0bb7fad9",
+   "size": [
+    13,
+    13,
+    11
+   ]
+  },
+  "capitals_nordic/core/grandmarket/mining_free_town/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 958,
+   "sha256": "fdf087e096b9c2fbae6e1a9336fc34843b48d0670448fd43a720180bb1ce6729",
+   "size": [
+    19,
+    13,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/mining_free_town/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1668,
+   "sha256": "5b99661cfe605f0a19c75e97ad6f368b12ff22b56be30b7f6e29b255b29f2832",
+   "size": [
+    28,
+    13,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/mining_free_town/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 2376,
+   "sha256": "adf5cfcdb0a0b8ee34db19ea562a8d5403b86122f9583c13f16dc0a94bd236e3",
+   "size": [
+    37,
+    13,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/mining_free_town/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2828,
+   "sha256": "e0af9e6500fe9c5a99423ee892e0bed92757e00f797d2e0285986432a5bb4e00",
+   "size": [
+    37,
+    13,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/sultanate/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 737,
+   "sha256": "f71f6040cfc71b874ecfd9cec72834880d8bddd89b433c5ae565cf155e31d801",
+   "size": [
+    13,
+    12,
+    14
+   ]
+  },
+  "capitals_nordic/core/grandmarket/sultanate/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 1091,
+   "sha256": "739b853849a72a8cf016cd637aac31e4e1b0a0cbf98cb85ad5044397157f8fec",
+   "size": [
+    21,
+    12,
+    24
+   ]
+  },
+  "capitals_nordic/core/grandmarket/sultanate/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1315,
+   "sha256": "f3be4a435c8c5b25e162b4b1a1c399a8fe98a6a6387337e4344d8a6a3532d852",
+   "size": [
+    22,
+    12,
+    24
+   ]
+  },
+  "capitals_nordic/core/grandmarket/sultanate/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1536,
+   "sha256": "2118184c72c0c7284a7f17f837dcf86279d3b82a82040551aa373b827e0eab7a",
+   "size": [
+    23,
+    12,
+    24
+   ]
+  },
+  "capitals_nordic/core/grandmarket/sultanate/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 1889,
+   "sha256": "537d6fd1a11fc8f1a4e35f5a73af61b6f3550b427282315ae4c18851f68fd0bc",
+   "size": [
+    26,
+    12,
+    24
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine1.blueprint": {
+   "attempt": 0,
+   "blocks": 613,
+   "sha256": "67f0fefc9caa199a08e92ae6b261012e08afe95c49d0854f783da91e0461dea9",
+   "size": [
+    11,
+    13,
+    11
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine2.blueprint": {
+   "attempt": 0,
+   "blocks": 1038,
+   "sha256": "a10a8f7f98fa515e483c0bf3ec9a85f4a7bd78ed85a5054bfe8d71274218ab1d",
+   "size": [
+    21,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine3.blueprint": {
+   "attempt": 0,
+   "blocks": 1337,
+   "sha256": "7d04619a0b19683be7c6b103779ca1a1c866782c36764224cb4c1a6eb12b585a",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine4.blueprint": {
+   "attempt": 0,
+   "blocks": 1555,
+   "sha256": "93289642437eafb0483172604f74b41864b00177f265a6c8526f108fc04a2040",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine5.blueprint": {
+   "attempt": 0,
+   "blocks": 1803,
+   "sha256": "c08d601d6e1aee46ae10c0ba86e3a8c29a563489ba177f635181521e6d9ae6f5",
+   "size": [
+    27,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 821,
+   "sha256": "056ff10c117071bc64cc26da6fadb92c178dc468ad5d6cc8bee9c3a9bde7e2c5",
+   "size": [
+    13,
+    12,
+    15
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1144,
+   "sha256": "f2e76042c77b21c139fbec9ea0b0636fcf091a12702c510822dc8f0ca1c36290",
+   "size": [
+    13,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1475,
+   "sha256": "bb52a1641c5df05f77a54db3b63188a96c00e0173602d800364c9bd98213920d",
+   "size": [
+    19,
+    12,
+    31
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1797,
+   "sha256": "e5e5e5b2a9ca20b61a2a71d2f19e81facf0b12cff36c6df610ac8b8c4110daf3",
+   "size": [
+    22,
+    12,
+    31
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2122,
+   "sha256": "b1c3121882e8317b3f5a8a2cc27780e3bf787dad9b061a82b36ebc770e1a7c80",
+   "size": [
+    25,
+    12,
+    31
+   ]
+  },
+  "capitals_nordic/core/greattemple/merchant_republic/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 444,
+   "sha256": "1e87dc98db3c1671df4988534163613ce33761314c863b9124c0b3efcc8dadcf",
+   "size": [
+    11,
+    12,
+    11
+   ]
+  },
+  "capitals_nordic/core/greattemple/merchant_republic/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 743,
+   "sha256": "731d5caa7b49e466b9efe40fe89896de1918b6e0f4a88b2568be410e26f190c7",
+   "size": [
+    11,
+    12,
+    17
+   ]
+  },
+  "capitals_nordic/core/greattemple/merchant_republic/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1039,
+   "sha256": "137f83132071f8c133a6bde976eabb6fdacd74ef6cae76d254fb47c547c0a0e0",
+   "size": [
+    17,
+    12,
+    17
+   ]
+  },
+  "capitals_nordic/core/greattemple/merchant_republic/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1333,
+   "sha256": "7ea9941d913e51a963e694e058416a8069eab511fa513481c2b30a7009f63829",
+   "size": [
+    23,
+    12,
+    17
+   ]
+  },
+  "capitals_nordic/core/greattemple/merchant_republic/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 1623,
+   "sha256": "56954a9ed92031c39298119d121543651824280e75ccd6a856de0ab079047e41",
+   "size": [
+    23,
+    12,
+    23
+   ]
+  },
+  "capitals_nordic/core/greattemple/polis/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 1228,
+   "sha256": "df5fa22cfbb7e4bbd4bc71e93dac07dd52608c4f8fdf738236ee8395024509a4",
+   "size": [
+    15,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/greattemple/polis/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1498,
+   "sha256": "1b110262fa36ff74e17c4a75f99d54f094510bdc39ea787091a6a0c3735b9c2a",
+   "size": [
+    21,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/greattemple/polis/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 2209,
+   "sha256": "b616d022e8eb3687af5ff399180299b583c4fc52a53da87cdaea18aaaef86d0d",
+   "size": [
+    21,
+    14,
+    29
+   ]
+  },
+  "capitals_nordic/core/greattemple/polis/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 2632,
+   "sha256": "8360221b03d3afbb7337e12781ea8762caa1354dd447dec55adb34b0f567d469",
+   "size": [
+    26,
+    14,
+    39
+   ]
+  },
+  "capitals_nordic/core/greattemple/polis/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2902,
+   "sha256": "622126e94800b9681ff93fdf1482841799073ec30dcd2550f8519a1b1c2bb34f",
+   "size": [
+    27,
+    14,
+    39
+   ]
+  },
+  "capitals_nordic/core/greattemple/sapa_empire/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 501,
+   "sha256": "87df8f8b0e55f68fc68d9d518a95e7247647136f430bfeda7d248b84a8658f92",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/greattemple/sapa_empire/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 825,
+   "sha256": "93365765ad2d64e01b97e6e663ee9eac9e4eeb78ae3de2062b0b7cbc1c02bf31",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_nordic/core/greattemple/sapa_empire/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1024,
+   "sha256": "29fdafb6061f77d3a689d45cd2e0bec330f86aa024fd02a470b5e9771c132de5",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_nordic/core/greattemple/sapa_empire/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1220,
+   "sha256": "15bd2f61bb937df34efa37df2c132046585d3c446f3313c6959cb67a818fbf26",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_nordic/core/greattemple/sapa_empire/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 1601,
+   "sha256": "f143ecf6e337fae3dbd7a77ed5a759709c5a45dbafca8d0582b871fd85dd87d6",
+   "size": [
+    17,
+    8,
+    29
+   ]
+  },
+  "capitals_nordic/core/greattemple/sultanate/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 753,
+   "sha256": "90f9a81160286c913446e44462d021ba1823d19e5e2ef4ea34cda643c59c1fd9",
+   "size": [
+    13,
+    13,
+    14
+   ]
+  },
+  "capitals_nordic/core/greattemple/sultanate/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1161,
+   "sha256": "4a973935b9eda5bc584c0bba5bcba6b30d7010228da2ce6e2e5945932eaaff52",
+   "size": [
+    21,
+    13,
+    26
+   ]
+  },
+  "capitals_nordic/core/greattemple/sultanate/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1411,
+   "sha256": "8c8fa08ba925b230a4ac20d8c9d00a959c64c3564cdb3e42bc9141c398490de7",
+   "size": [
+    23,
+    13,
+    26
+   ]
+  },
+  "capitals_nordic/core/greattemple/sultanate/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1661,
+   "sha256": "dc4dd6e03fac1e4251abf1163613689830f2ddbf34d35559d21a912c88f81cd7",
+   "size": [
+    25,
+    13,
+    26
+   ]
+  },
+  "capitals_nordic/core/greattemple/sultanate/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2017,
+   "sha256": "08b89e6c51bc4a88668efe3a8222831c083c0f86fe4cec7da17f6f5b2c3d6919",
+   "size": [
+    25,
+    13,
+    33
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "51491e4eb1e679a31069e44bf3c5573e074020c2b55707b151653a551e72de18",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor2.blueprint": {
+   "attempt": 0,
+   "blocks": 1077,
+   "sha256": "9b464e89c3c4a16fc516ef93f507a68b311a63daab7ec2350c6c668c51c6a34e",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor3.blueprint": {
+   "attempt": 0,
+   "blocks": 1079,
+   "sha256": "a2bbeacaf97fb4db0459b677c5a7305aeb655376e789768a91143f1917d54cb4",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor4.blueprint": {
+   "attempt": 0,
+   "blocks": 1282,
+   "sha256": "815937ae2d38e8a1026ea8e09be1f8da11e65b3d6c5dfd169a105f598d2972d2",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor5.blueprint": {
+   "attempt": 0,
+   "blocks": 1284,
+   "sha256": "f5401b6b8746b825e3572c51014f73afb0c27b1a5c455fc22cdb0150036f2d8b",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school1.blueprint": {
+   "attempt": 0,
+   "blocks": 594,
+   "sha256": "8afbb601d0aa5d2f8ecae4ab7b062799c0dbe2c1834976256051bbc4c906859e",
+   "size": [
+    19,
+    9,
+    9
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school2.blueprint": {
+   "attempt": 0,
+   "blocks": 910,
+   "sha256": "4a78c8b873c5ef1cc0ec15f6b7e833d8dedbc85af16fe7e7cf5fdef30f348a99",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school3.blueprint": {
+   "attempt": 0,
+   "blocks": 1141,
+   "sha256": "517c3a7343f151fd75804906117191a6bb7fce38f186063fe3ffa5544c12e766",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school4.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "cd7ae3ba0156ebdbe4d51a8119b67d60d1a2b38526625108edbab24a90587624",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school5.blueprint": {
+   "attempt": 0,
+   "blocks": 1641,
+   "sha256": "2f714f473e2a5f115a48b79457288c8b092cc554d2de841dd159d22bbada3c90",
+   "size": [
+    25,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1516,
+   "sha256": "1d4710a71fa583717740a8e7f5981ad13bc99990ca1c0a5c9105bdcbeecdd416",
+   "size": [
+    23,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1653,
+   "sha256": "67f01574178e8b52bdd162b28ae7ed9018690e35e4d71f8e4e98743ac366207b",
+   "size": [
+    24,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 1793,
+   "sha256": "c2fd2cab70156131c86477cb2f45edfd74753fc69bb435a0ac59dc11e278506f",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 1920,
+   "sha256": "1dad21cfe3c28e856f31974a769aec83d17e7e761c6f8047fbb96c6a0d7fb7f1",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2050,
+   "sha256": "cceca53d4961ffae98c17c8ebda496b9e22d3621787f5c4a96654e6cba31573f",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/mining_free_town/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1022,
+   "sha256": "59111ab1f2c667fdae0d208f471f1415b006a5d1b5156d8facc8356b96da31c4",
+   "size": [
+    11,
+    14,
+    21
+   ]
+  },
+  "capitals_nordic/core/monument/mining_free_town/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1534,
+   "sha256": "b7538853d5c60e1772dcc94429d789f8d00e4f8b3acc12d74d36a8c6aad33e1a",
+   "size": [
+    17,
+    14,
+    21
+   ]
+  },
+  "capitals_nordic/core/monument/mining_free_town/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 2047,
+   "sha256": "576c961f386819ab435c6855495a85606d7289fb0ed528ffa607abf4c21e1c5f",
+   "size": [
+    23,
+    14,
+    21
+   ]
+  },
+  "capitals_nordic/core/monument/mining_free_town/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 2419,
+   "sha256": "d9958e0632eda7d795020b2b073648c622c48ecbaa6aba91088a1022a601d890",
+   "size": [
+    23,
+    14,
+    29
+   ]
+  },
+  "capitals_nordic/core/monument/mining_free_town/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2689,
+   "sha256": "affc891f44e5e6d07be06ace05dc812772406b87585173bc636e22c4f09c6780",
+   "size": [
+    23,
+    14,
+    37
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "b314e754d134edd77f3f7c584b0b5c226671c391ada2d31fe905ed9e6a4e2eff",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 726,
+   "sha256": "15521d967a37fbc3783185c74500bff00632b726e5fbd6639cb198c806f9ec48",
+   "size": [
+    22,
+    11,
+    10
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1027,
+   "sha256": "1215dcfafcef881f6bf3634b9aba25b7ac2c3c5836533fc1c32ae474e9c10d3c",
+   "size": [
+    22,
+    11,
+    16
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1213,
+   "sha256": "376d7b8a0a763ef9e7d296f2226ff1e09f85ac8473ea2978a250b81d8f21684c",
+   "size": [
+    28,
+    11,
+    16
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1587,
+   "sha256": "5d944bd244bd86fd372761f51f1884d270f25d73de9f61b64a2950bafad2eb85",
+   "size": [
+    28,
+    16,
+    16
+   ]
+  },
+  "capitals_nordic/core/observatory/holy_lordship/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 376,
+   "sha256": "653752ccfcae78215417948c2830481230d1658a8258d31884e819cdb3e5bed3",
+   "size": [
+    8,
+    5,
+    17
+   ]
+  },
+  "capitals_nordic/core/observatory/holy_lordship/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 579,
+   "sha256": "916ad00b5da41a3eb608cd682e399ff98c866f281233bc6f8d777c9847c48496",
+   "size": [
+    19,
+    5,
+    17
+   ]
+  },
+  "capitals_nordic/core/observatory/holy_lordship/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1287,
+   "sha256": "0c152239251f9752b9fc60b1f3f50c0a0a928e4680afee2781c89a71dd4ffd5f",
+   "size": [
+    29,
+    12,
+    17
+   ]
+  },
+  "capitals_nordic/core/observatory/holy_lordship/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1421,
+   "sha256": "3cc31c81eb7f5a6212a386a68e85406eb0dce1fec2b962eec0ac6eff44bff8fb",
+   "size": [
+    35,
+    12,
+    17
+   ]
+  },
+  "capitals_nordic/core/observatory/holy_lordship/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1557,
+   "sha256": "dc1fca520a898157fa7079c639c26311ef0b7d54aef540c6475a0a692b44399c",
+   "size": [
+    35,
+    12,
+    17
+   ]
+  },
+  "capitals_nordic/core/observatory/shogunate/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 336,
+   "sha256": "1ecd2ad1431c03d40dfd1284efa55272a054a0ab8582f618106ea57d700e2f0a",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/observatory/shogunate/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 794,
+   "sha256": "174333563658d1a8cc2e23dec90cc460b77219c9eef7d8bd8c20d7b5ef19d390",
+   "size": [
+    22,
+    10,
+    14
+   ]
+  },
+  "capitals_nordic/core/observatory/shogunate/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1047,
+   "sha256": "e2806fbd9ad04ab88d09d9ae41247475cbcb2e48097396ad59a28f7b8ae9f302",
+   "size": [
+    22,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/observatory/shogunate/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1216,
+   "sha256": "fc5af1cf2d710a14d12eaecf3d96ce1a781df8d0aca5372989130cf520f79cc6",
+   "size": [
+    28,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/observatory/shogunate/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1347,
+   "sha256": "2db91b1b4260fe42e51a4e8f96f96293e1af73d75a81d2961cb10280bf0354ff",
+   "size": [
+    28,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 630,
+   "sha256": "9ff335b5788cf066807cc0794a3baad537f6898d083c281f1943a433b326b033",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 1040,
+   "sha256": "350d880e4aeed519a9fbd47fa5e8ec0302ad4f46457dbdcdc20be4ffc4d063ed",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1268,
+   "sha256": "f2818fb3f7fa5a0699a7f078ead65df9b64a0d1d1dcdc3a0fafeb9136435b481",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1687,
+   "sha256": "6cb813af85039a1c233c2295cdf050e0f3d0be80fb9b4c028eed9cbb8b733e42",
+   "size": [
+    26,
+    13,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1992,
+   "sha256": "e8c717d725ea18247e0b5b64cd2d0d9993e5d9b1f7e1116a348fff5dea58839d",
+   "size": [
+    33,
+    13,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/sapa_empire/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 501,
+   "sha256": "344aa2e59ed85f2f040a1bfe541e72b00de8922222abbf880c8290588ba7739f",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/relayhub/sapa_empire/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 952,
+   "sha256": "cc17a950f6edd913c3058009d1021ee97f8156f5cf7b49c708bbbd676987f0b7",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/relayhub/sapa_empire/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1137,
+   "sha256": "4bae134ecc9e9f230439a741ec99ae6865c5205dc7ac1e153b1243bdb4cc87ac",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/relayhub/sapa_empire/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1320,
+   "sha256": "c198f7ef5d37ef633bd04352a9fdf156fcfac667bef416eae757892a6848776c",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/relayhub/sapa_empire/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1748,
+   "sha256": "70b36e6de23d27965f58e874a4df0ac34d7d47f413a9b2ab47992f3adc193c32",
+   "size": [
+    30,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "32a866cb8acd60711855b9c64b66e5905ac643cc25119b35181849bde98bd251",
+   "size": [
+    19,
+    10,
+    15
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "821e477e81f3b170c6e467ce54f891218a4d65d1e3e54b779ae80456b6093245",
+   "size": [
+    19,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 1171,
+   "sha256": "1d9dee3579a1aea858287816112af915fe677b4e55cc93a708db8bb7cbeb2b6d",
+   "size": [
+    20,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 1317,
+   "sha256": "f924a5095458ba68e915a69d69949ff19148e103d3a3eb90f88887d70a192cde",
+   "size": [
+    21,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1735,
+   "sha256": "ed748ee52d332907b85b2b6456bfb481234276884fc5c1294ed288eeca87d550",
+   "size": [
+    29,
+    10,
+    20
+   ]
+  },
+  "capitals_nordic/core/ritualsite/holy_lordship/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 278,
+   "sha256": "303f4d17429afeb8ff25ebdc9cce59e6b85320789e932df384386126270351dc",
+   "size": [
+    11,
+    8,
+    8
+   ]
+  },
+  "capitals_nordic/core/ritualsite/holy_lordship/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 413,
+   "sha256": "182e0f38406cda64fe85480ec77f6bab541d6c86ce59a43b32b45137cd734d34",
+   "size": [
+    11,
+    8,
+    23
+   ]
+  },
+  "capitals_nordic/core/ritualsite/holy_lordship/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 763,
+   "sha256": "3922b3fd1bc14f8cf8389cd8fb485593f9f989544c1c57950069be3f761e1d23",
+   "size": [
+    19,
+    8,
+    23
+   ]
+  },
+  "capitals_nordic/core/ritualsite/holy_lordship/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 849,
+   "sha256": "10294e1460c39ead1538a3f2f50d29eed8cb916e1f6460aad6bac1915a4f375a",
+   "size": [
+    19,
+    8,
+    27
+   ]
+  },
+  "capitals_nordic/core/ritualsite/holy_lordship/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "0b8aa3f66df54ad99a2580d9628238dd271dd6184149d2c4ccce79d1b4792225",
+   "size": [
+    23,
+    8,
+    27
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 631,
+   "sha256": "81b280ad05101d428590e633963263205616c67fe0ace4f0be48136b3a283396",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 959,
+   "sha256": "498d4e2813635aeea3f696d5d7f529805833a04d0cb1116091f8008b06e4c9de",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 1233,
+   "sha256": "3d6f9510f07633f92c08b9d77ce0b568daf291fd185172b1b8ff5f10cbecdfc2",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1489,
+   "sha256": "a73dcf03acdfc44426f6a36f2f5ecfee04c8f19a1c39be1d11945c05c98f4ec2",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1870,
+   "sha256": "0599140a53dd08716dd243fdcf726e2767c4b42e70d8067c9b0db25e32c5c667",
+   "size": [
+    17,
+    9,
+    31
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 361,
+   "sha256": "868c8fe1fac4c3a9dc2ec40ae5ac53de55bfd0e9dd266e3233151277b82e0be4",
+   "size": [
+    13,
+    5,
+    10
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 695,
+   "sha256": "5d0b7e739c205fc968fd55ce7cd91ea6060b5c817023cec54792c63798ab502b",
+   "size": [
+    17,
+    5,
+    22
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 853,
+   "sha256": "b91858b582beab5dd91155c7af4d02593677be788eeadd6284c214a2eb591096",
+   "size": [
+    17,
+    7,
+    22
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1058,
+   "sha256": "ad795228f9928e015989f31140b2053809478e495fd11146dd94ca00bff94a8a",
+   "size": [
+    23,
+    7,
+    22
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1240,
+   "sha256": "e1502f489753ce57e9e77e942577b69db32c5dd2ddcaa82e0f2d5063d3af1d9e",
+   "size": [
+    27,
+    7,
+    22
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/sapa_empire/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 387,
+   "sha256": "928b47e7ffa93a20122db09975e9c7ac275f284d287439c044d7fb60366206e7",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/sapa_empire/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 621,
+   "sha256": "815e6b8db886b2e6ebd305b86ec98d7cfaca0b9479c182c8db34b82024192db6",
+   "size": [
+    15,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/sapa_empire/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 765,
+   "sha256": "321ce8a1c041ef7b4cc02e32c775745704bc0971b91c9c9e6c97e5b8f768b3b7",
+   "size": [
+    17,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/sapa_empire/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1019,
+   "sha256": "c0b09c6a0d5f8b082e88c9a6ee8c9dc3a242b506e7bb44d9f1672b540818b69e",
+   "size": [
+    24,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/sapa_empire/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1211,
+   "sha256": "1b811266231165a4893281277c98e0e4cb8c62bc6512563eb05766c846e14cbb",
+   "size": [
+    27,
+    8,
+    20
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "0fec01cd545c29c9f459eb9fe82b6d80b648f1450ad4136933fe054a91b54a90",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 685,
+   "sha256": "590c77ab1b2fd5d29d89dfc5e0ecfa1ffc1716d7b4b1a63da5dbfe511a19bd4e",
+   "size": [
+    13,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "05c28b6b29225202552b0cef59efbf074b3407a8a60a9080ce2bfbfca816877d",
+   "size": [
+    19,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1060,
+   "sha256": "bc7106dc1a73becba81cc5e4fee860c324249e462594d2213668bc6bb545bb65",
+   "size": [
+    25,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 1434,
+   "sha256": "1a885ac8fc2e4ab91ea19a5b51f38c5f2655f169333414523b1d2c2552622589",
+   "size": [
+    25,
+    16,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/mining_free_town/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "686371170b82daa0e200d824677839320f327c10a17f8333961ec2556d198e30",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_nordic/core/treasurymint/mining_free_town/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "4dd24cc2d2dd7b77e172735591537668c03be954326961d60fbf264ced96fce7",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/treasurymint/mining_free_town/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 1437,
+   "sha256": "fd88dd41c7f93fe76c404a394646d3e31788cecf48abe897854629196ce8f580",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/treasurymint/mining_free_town/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "3ffe887e0ec4b252380951277e5f2c8235f4d8aa29dc4783205a0c21013a9d49",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/treasurymint/mining_free_town/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 2056,
+   "sha256": "4f9d286b5c3def920df253f9ce2ae22c55e8a5732ff4bc6e567cb4922fb7c094",
+   "size": [
+    23,
+    19,
+    21
    ]
   },
   "capitals_original/capitals/envoyhall/default/cn_envoy_hall1.blueprint": {
@@ -3899,9 +7499,1809 @@
     16,
     15
    ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works1.blueprint": {
+   "attempt": 0,
+   "blocks": 564,
+   "sha256": "6f88688823e1f8d249534b41a31ccd686d38685d43106d78746be680250f8eeb",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works2.blueprint": {
+   "attempt": 0,
+   "blocks": 895,
+   "sha256": "e136fb61004530f07b2f90fa799cb79cc31b5b4724a143368a7c02523d6d25c5",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works3.blueprint": {
+   "attempt": 0,
+   "blocks": 1029,
+   "sha256": "f7dc970a0002962c6217a576f19e76af25b646f5f2f268d65b894d79802742f0",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works4.blueprint": {
+   "attempt": 0,
+   "blocks": 1117,
+   "sha256": "2b7ac8f621e2e70cbbfbba93434b3112dfe3d885df671a4298befe76787bca63",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works5.blueprint": {
+   "attempt": 0,
+   "blocks": 1208,
+   "sha256": "84e553bd040d2a6ff9a8cc7274145e306d988c4c5e316008a2303f7d75ac8c95",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 495,
+   "sha256": "a6a8251c7158b3d5268e36f5d2971a24d519a0ca5cd83f9611ec31602ae76b7f",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 874,
+   "sha256": "508c7057cd16a35c55027785461f1d7001a15c77f97c624f288c96f57e45696f",
+   "size": [
+    17,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1063,
+   "sha256": "7c41bac4e3e21d571d3ee214d568a3b5f30a59fe9f24c7ee371b7aba774c38cb",
+   "size": [
+    23,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "2f8a2fa4241ecaf2edeb5791ee54b4b2556f64ee16178889b36553c3bed7d205",
+   "size": [
+    29,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1650,
+   "sha256": "f1b08d138d95c582427b6e92fc07fc611b57916cb96ea13476cb0126e9b65b3b",
+   "size": [
+    29,
+    8,
+    25
+   ]
+  },
+  "capitals_original/core/arsenal/jarldom/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 549,
+   "sha256": "44de71eb9f647847020e9d333ad772462133a2972e512a2eba42f0021368666b",
+   "size": [
+    19,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/arsenal/jarldom/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 720,
+   "sha256": "d0c26e3afe2786522c5f0c3d7a45a99031b1ea16c21a192723859ff7c2a55343",
+   "size": [
+    21,
+    8,
+    16
+   ]
+  },
+  "capitals_original/core/arsenal/jarldom/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1463,
+   "sha256": "ed8e66021caeb4d02eed2017f600ca04c18a93c648748f0aeafe664e8da8c9f9",
+   "size": [
+    27,
+    8,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/jarldom/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 2098,
+   "sha256": "90f11a6f05b029eae95b2e322d98c76cfbb5333022ccff7d572eb3fe878f9d4b",
+   "size": [
+    27,
+    8,
+    29
+   ]
+  },
+  "capitals_original/core/arsenal/jarldom/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 2255,
+   "sha256": "71123afa845037ac6ec479088e775e6c906c82899ae357517cc53578232fa575",
+   "size": [
+    29,
+    8,
+    29
+   ]
+  },
+  "capitals_original/core/arsenal/merchant_republic/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 481,
+   "sha256": "c5714cc94bee2dd1e9086af5e3bf3910a1557c079bff0ad655d1a62b4f1f833e",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/arsenal/merchant_republic/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "3f996c3667df4449d160984068787d3ca9ccab1790a3716e202b58469669d93d",
+   "size": [
+    21,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/merchant_republic/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1076,
+   "sha256": "e26e2a6d0603a3d783876ec88912cb1cd169ac262128ed2adb6875a32d753acc",
+   "size": [
+    22,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/merchant_republic/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1262,
+   "sha256": "936a9abd46a32ea5eb9f18cc68b64c0cf288c76e53cfad1bad061bca9484c286",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/merchant_republic/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1569,
+   "sha256": "550ae0e5cde4e80aa289acc4070182cc4ada90f108dc871d364dd3d1b06e315e",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/polis/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 682,
+   "sha256": "ac2fed27a6c3209f08393e483bebc837f307dd185c4d261147422830bf9cac94",
+   "size": [
+    9,
+    11,
+    19
+   ]
+  },
+  "capitals_original/core/arsenal/polis/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 1183,
+   "sha256": "99a31ec82692b01ba057dcc2229041e5ce24c243ba1c8fec8fbecf5d79dc9503",
+   "size": [
+    15,
+    11,
+    19
+   ]
+  },
+  "capitals_original/core/arsenal/polis/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1885,
+   "sha256": "6780fb76bb7b44d596843231becb3fab8262189e9bc90607e5933d3223ddb98c",
+   "size": [
+    21,
+    11,
+    25
+   ]
+  },
+  "capitals_original/core/arsenal/polis/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 2524,
+   "sha256": "9e0bab2b432b50dbc936f64dd49371a10f973687cc74370d29d37ae4745cc81b",
+   "size": [
+    27,
+    11,
+    25
+   ]
+  },
+  "capitals_original/core/arsenal/polis/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 3490,
+   "sha256": "4f73f513035e3a8e2248ed01ce9645a7c4728f51636009e252aa9b98b57d250c",
+   "size": [
+    33,
+    11,
+    33
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 441,
+   "sha256": "95aa6cc31855d578588980c519fd3788e012707949d6ba039fe9c5eaf53b313c",
+   "size": [
+    15,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 580,
+   "sha256": "e94123831d935dfb4f201a1aefc38d043860986dde4108c3e9f6d75e2367f6d7",
+   "size": [
+    17,
+    8,
+    16
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 826,
+   "sha256": "7d6e5d483b11fbaf0316e407503ca9522d12b9a58dfb282fc53060ddce110890",
+   "size": [
+    18,
+    8,
+    17
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 940,
+   "sha256": "0cfafc396902800de6d768935af9a576800545dc4cf7f83ce465973de3504ed4",
+   "size": [
+    19,
+    8,
+    17
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "7b2202d510478269890a7264f998870eb3a72aea9f90ea38b7081ae5fad90cdb",
+   "size": [
+    25,
+    8,
+    17
+   ]
+  },
+  "capitals_original/core/craftquarter/pharaonic_throne/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 296,
+   "sha256": "e30e9e45776df506cd1df0f11a4b902f66d1480d9bdd52eccdc867a2d4208278",
+   "size": [
+    13,
+    5,
+    8
+   ]
+  },
+  "capitals_original/core/craftquarter/pharaonic_throne/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 367,
+   "sha256": "db6b67544397bb93e2f6d1253a1a71d73c1c52df1c88e718903c9c0120a81874",
+   "size": [
+    17,
+    5,
+    11
+   ]
+  },
+  "capitals_original/core/craftquarter/pharaonic_throne/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 556,
+   "sha256": "f6a0e420edb5215f5c31efc31707e58596ecdfdf2969d5588d0c786894aabea0",
+   "size": [
+    17,
+    5,
+    15
+   ]
+  },
+  "capitals_original/core/craftquarter/pharaonic_throne/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 650,
+   "sha256": "25cc969e0067bb73a822c2be05399e465a3ce86c340e0e40aa13e47da8c9f1e6",
+   "size": [
+    17,
+    5,
+    15
+   ]
+  },
+  "capitals_original/core/craftquarter/pharaonic_throne/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "c48a56af7619ed085cc0c020ab5c2b2346051cf6bf9a187769fbc8c6bb5b000e",
+   "size": [
+    23,
+    5,
+    15
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "34fdcf4c1766040980a0d48c2e22cae884d53d29aac286afbb9abc8ab5745bec",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "5d97d982d3781f98097d9c24c33d0c4eb918d8948a5df9b082c7fae6e934b772",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1565,
+   "sha256": "158586de46ee315464ac2a1d5d1a4b29d6d466c58619bc2f0af5bd097cc93b94",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1942,
+   "sha256": "401ca02cd2e4ed739d50eb86d9bd30d6df085c0bc64d540514f6e090d14a5666",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2228,
+   "sha256": "8842234b12f6fc2a81abbec668c59b5490cdbcad69c89cac656a0501ec198a48",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/military_order_state/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "e352f0718d7b00cd2a25ca543c438f7d6478e15eb3c2162f4ae863cbee96514f",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_original/core/garrison/military_order_state/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "4db3277051e6bc04140e56f0fe0ba06f71948a5e0c18794c06835b3ebf2aa1f7",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/military_order_state/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1449,
+   "sha256": "859c2865338c5a3986a0fbbc77d63cbe1413d1f004f71f40eb88df26fde3045e",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/military_order_state/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1826,
+   "sha256": "43e9a5eb50d629e6a4e6041a6a151141aec1bd4e92bf752fbe80904a846a219d",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/military_order_state/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2113,
+   "sha256": "5d01c78f6799337f6a9083997394974fa9815c63764f8536ad7c4c751be6d33b",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/sultanate/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 756,
+   "sha256": "2d4f198cc5aca0a04391decca30d2e2702bf2d9a35f38b63bafb0cdf5e03c575",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_original/core/garrison/sultanate/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1072,
+   "sha256": "31a40dcba832e6fc7a3ac21e75814d5e3306f88fc66f2d9b1371bff115300eee",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/sultanate/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "d28bfe9c60622a61fed5be1519ad5346a1505df5f6a8dbf56f12fbc67f0f9c83",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/sultanate/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1837,
+   "sha256": "02af59be6913f09ee16ba5406cc7b003189c66482757b1c2f5232afe2546bfd4",
+   "size": [
+    19,
+    15,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/sultanate/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2360,
+   "sha256": "fa02adde1d13f9b64b8272b8ba5de4415a9010fc3aeab76a495d0b7adf4ecdc4",
+   "size": [
+    25,
+    20,
+    21
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 517,
+   "sha256": "a6e1e09e68f0fb008494ee1ab7d7b3c4d9f37a274d59aba64ce3ace38debae20",
+   "size": [
+    13,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 753,
+   "sha256": "d65700c46e971722ec0e64af88cd8120160df0ff2cbcdf7a84516b7cafbffb1e",
+   "size": [
+    19,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1256,
+   "sha256": "375572becd1f8d799ff51b751f530461ffd7ec7eb62046d01e5d807ab85c2bef",
+   "size": [
+    28,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1756,
+   "sha256": "6c52d172d45fd3fbcec9e206112ac7b596133cd9810742fc74aa569d090557ae",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2143,
+   "sha256": "e6102a466293c4da722d30fdc1f9009829f536fe18db5663a1bcb27f5dc78edd",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/holy_lordship/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 329,
+   "sha256": "de055e613cbe8c1f65d0134b8721e754809eb3f2c556234a7eabf8555fb9368c",
+   "size": [
+    11,
+    5,
+    10
+   ]
+  },
+  "capitals_original/core/grandmarket/holy_lordship/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 564,
+   "sha256": "4ba76287a4a9406f16ab68a817514c350dd4c680ce43f0fcf47d2175f43bb089",
+   "size": [
+    19,
+    5,
+    21
+   ]
+  },
+  "capitals_original/core/grandmarket/holy_lordship/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 880,
+   "sha256": "81435e36833b6f7236b119003691b07599f4983aa53389d10ef6fb72396ab16d",
+   "size": [
+    27,
+    5,
+    21
+   ]
+  },
+  "capitals_original/core/grandmarket/holy_lordship/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1194,
+   "sha256": "c093660f3d3f4efc9d67b62c05617228aefc518db2356885e03867f6dd2e69cd",
+   "size": [
+    35,
+    5,
+    21
+   ]
+  },
+  "capitals_original/core/grandmarket/holy_lordship/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 1463,
+   "sha256": "d1ae9a22a328631f5ff480a4587616d091c6494e1ac5d46b1f2bfcf1c0e85aaa",
+   "size": [
+    35,
+    5,
+    21
+   ]
+  },
+  "capitals_original/core/grandmarket/mining_free_town/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 722,
+   "sha256": "99836d0ec9918e84355dca98ee912dd876bd06acea32071595f406ef9256ffb6",
+   "size": [
+    13,
+    13,
+    11
+   ]
+  },
+  "capitals_original/core/grandmarket/mining_free_town/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 958,
+   "sha256": "160a76dff50d2f246ee71830d29ece0fdb41b5faa26052194204d70e2b1a372b",
+   "size": [
+    19,
+    13,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/mining_free_town/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1668,
+   "sha256": "d7d16d0cac699f3bfdaea5b4994402a8a86fd6de11fa83bee3f201925e611b73",
+   "size": [
+    28,
+    13,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/mining_free_town/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 2376,
+   "sha256": "25eb0c9668a9c1bbd92202e1e851afc28b198f371e750dbf92eecfa3ee3851ef",
+   "size": [
+    37,
+    13,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/mining_free_town/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2828,
+   "sha256": "06908715eb0b2eac7c8ae130453fb1e9dbde7ab72b44a59acfe9d3c1de892c9b",
+   "size": [
+    37,
+    13,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/sultanate/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 737,
+   "sha256": "34bab0532b2cc4b6dac571d6ee50a597d20b3313b84ca66e1eb84ec0086ce340",
+   "size": [
+    13,
+    12,
+    14
+   ]
+  },
+  "capitals_original/core/grandmarket/sultanate/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 1091,
+   "sha256": "5dbf7ede49e2903fac91dd94a7fc2ae0f4cd5a974510ce1d71a9deb5de466d3e",
+   "size": [
+    21,
+    12,
+    24
+   ]
+  },
+  "capitals_original/core/grandmarket/sultanate/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1315,
+   "sha256": "e3cb1f668e580633f7077282d10bc0c8947d48e7fe4433feb4a40005c61ebe90",
+   "size": [
+    22,
+    12,
+    24
+   ]
+  },
+  "capitals_original/core/grandmarket/sultanate/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1536,
+   "sha256": "c1df36206d72b7f2bb56d89a7ab1a40d51a0b50c8ded40c7f92984a32b4c3a4c",
+   "size": [
+    23,
+    12,
+    24
+   ]
+  },
+  "capitals_original/core/grandmarket/sultanate/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 1891,
+   "sha256": "455fed5989cae186fee038c8d651fc22c1a3768e4bbfebfd67cbebb695242870",
+   "size": [
+    26,
+    12,
+    24
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine1.blueprint": {
+   "attempt": 0,
+   "blocks": 613,
+   "sha256": "e61d3f1d53af8fe9e2644e7e823ea3788f4fc2b1a12e624909c83ff13ad63856",
+   "size": [
+    11,
+    13,
+    11
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine2.blueprint": {
+   "attempt": 0,
+   "blocks": 1037,
+   "sha256": "94d73ef8ec37ec4da20fb2fa08d7466a8487f68ffcedf986001ad6396b4df5b2",
+   "size": [
+    21,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine3.blueprint": {
+   "attempt": 0,
+   "blocks": 1336,
+   "sha256": "4b506cb01268004233bcfa223eab7521fb82f7120f6df5c7ee41a4632b693f36",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine4.blueprint": {
+   "attempt": 0,
+   "blocks": 1554,
+   "sha256": "4d1700a269e1c36cd0462d62dfe1c293ff2f0612dab65e8eaa318c48594e685c",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine5.blueprint": {
+   "attempt": 0,
+   "blocks": 1803,
+   "sha256": "c8d4e99615ad8976d7c04090677b813835b6885a86887194d788c4224a3bcc8f",
+   "size": [
+    27,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 821,
+   "sha256": "bab867a73c93f1864752de680e88fab67ff11f0698b8dc317f9cff502b99a07e",
+   "size": [
+    13,
+    12,
+    15
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1144,
+   "sha256": "36400ec39c1c968c64ec9f37135627086c9641413d6a64954455707dafbf4467",
+   "size": [
+    13,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1475,
+   "sha256": "e304f672ee42724c4dd7d0f1b9a0169db5546b20a6cf4f9789b843e758c5ca38",
+   "size": [
+    19,
+    12,
+    31
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1797,
+   "sha256": "9753d1a4668991b14f82f6a45f8fe0f293220e13c0e249cbcc8d44268fc5c319",
+   "size": [
+    22,
+    12,
+    31
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2122,
+   "sha256": "3ed46da979828454bd03d01f3571db25088969b4f97c30c7a22b0e136d49bcac",
+   "size": [
+    25,
+    12,
+    31
+   ]
+  },
+  "capitals_original/core/greattemple/merchant_republic/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 444,
+   "sha256": "6e013e78fc2519749f031ff9f40c0665944f35876848747c00a176ed52749da8",
+   "size": [
+    11,
+    12,
+    11
+   ]
+  },
+  "capitals_original/core/greattemple/merchant_republic/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 743,
+   "sha256": "950ea05714768ecdfffc2cbd1cefebb91ba9cb1d7acbc0c3700a8af643d9da4e",
+   "size": [
+    11,
+    12,
+    17
+   ]
+  },
+  "capitals_original/core/greattemple/merchant_republic/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1039,
+   "sha256": "a796b5aaba2a6939f8103f574c2026aa22497ba8c3dd95078a0706e99de92c37",
+   "size": [
+    17,
+    12,
+    17
+   ]
+  },
+  "capitals_original/core/greattemple/merchant_republic/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1333,
+   "sha256": "5a7f61b003ff37b4af069d8ea2586e1c5752a1b32fb177d16f3fa08b3b98e9ab",
+   "size": [
+    23,
+    12,
+    17
+   ]
+  },
+  "capitals_original/core/greattemple/merchant_republic/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 1623,
+   "sha256": "a3c9a7ddf645083b29a68c42620e9fe2b91b8539be31737932df52a8317a4d69",
+   "size": [
+    23,
+    12,
+    23
+   ]
+  },
+  "capitals_original/core/greattemple/polis/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 1231,
+   "sha256": "1d8b0f5183b2f185ebc1c5d8aa6264d992c716ea84610b3b13bd684789407f9d",
+   "size": [
+    15,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/greattemple/polis/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1501,
+   "sha256": "de0926c6963e1cef0483af32525fe4288f7cc0c023affc8054a2f5236ac0fe29",
+   "size": [
+    21,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/greattemple/polis/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 2213,
+   "sha256": "752f9dae19263680545ba1477c2b9137f29484a90b97f660cffdc8862df7b2d4",
+   "size": [
+    21,
+    14,
+    29
+   ]
+  },
+  "capitals_original/core/greattemple/polis/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 2637,
+   "sha256": "7da9c8fccae61f375af4b9368491ccf3a4115364bcebef299df9d88e918cfd81",
+   "size": [
+    26,
+    14,
+    39
+   ]
+  },
+  "capitals_original/core/greattemple/polis/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2906,
+   "sha256": "7cb6d384cdbd7cfe80510eae6edb921a00accd38fdfe5b199fa83cb59f120833",
+   "size": [
+    27,
+    14,
+    39
+   ]
+  },
+  "capitals_original/core/greattemple/sapa_empire/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 503,
+   "sha256": "bf865d8c265526c9771017b8829346663c488afabfcc670a25b9aab832f7812a",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/greattemple/sapa_empire/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 827,
+   "sha256": "6238129a9803768df1f76ff41b6e62f20b6dd8c98a831372ceb3e54f710402f3",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_original/core/greattemple/sapa_empire/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1026,
+   "sha256": "711183b58eeb8e0697021d9b6ad172d525663654e2d23cb1f5375909c228336b",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_original/core/greattemple/sapa_empire/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1222,
+   "sha256": "d295f4c1b936e70aaadadad9047f0c7d8d6e481c460b5280a77d4b36246d4011",
+   "size": [
+    17,
+    8,
+    23
+   ]
+  },
+  "capitals_original/core/greattemple/sapa_empire/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 1607,
+   "sha256": "9d209ee8613f4ac88d16424eb3dcf82a5c58ad2f950bda12be7dc755b26b8390",
+   "size": [
+    17,
+    8,
+    29
+   ]
+  },
+  "capitals_original/core/greattemple/sultanate/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 755,
+   "sha256": "422a320b7b8321e90a90d7715d5ce267764cf29802711c4a1f33ea8430af259d",
+   "size": [
+    13,
+    13,
+    14
+   ]
+  },
+  "capitals_original/core/greattemple/sultanate/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1163,
+   "sha256": "6b587429932bca53d72a670adefa9f47de7a69c87610183b62dd320f364fdaa7",
+   "size": [
+    21,
+    13,
+    26
+   ]
+  },
+  "capitals_original/core/greattemple/sultanate/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1414,
+   "sha256": "ec9341e9377966094e3353aba6609554fd8b9c4cc0dcce1360a7435fe537f425",
+   "size": [
+    23,
+    13,
+    26
+   ]
+  },
+  "capitals_original/core/greattemple/sultanate/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1663,
+   "sha256": "1ae7fe6de2a0f1907fcf47883ebd35b653c466e68df22c379fcc538140fef27d",
+   "size": [
+    25,
+    13,
+    26
+   ]
+  },
+  "capitals_original/core/greattemple/sultanate/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2018,
+   "sha256": "6680e6f875854c69aa09152b0a0af81f776f75b52e3df2cd3420c7bad35fe3b3",
+   "size": [
+    25,
+    13,
+    33
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor1.blueprint": {
+   "attempt": 0,
+   "blocks": 565,
+   "sha256": "f298fdb65f81f1ed966260bed5208bc8758c8aabff2d26d3bc02d361e36f0b9b",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor2.blueprint": {
+   "attempt": 0,
+   "blocks": 1080,
+   "sha256": "f0307649e5756d585a7cc288b758b7c666a52e41a53fa1aff22c0d96adfe394f",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor3.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "046e972378a823691eb03bfcf4c3706f0fcc579215ea1812f9da07d8e2edaed9",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor4.blueprint": {
+   "attempt": 0,
+   "blocks": 1284,
+   "sha256": "7ea820cf4bba6eb3b2577c86450966ad054073ee6ec6687639a22038cf60be33",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor5.blueprint": {
+   "attempt": 0,
+   "blocks": 1286,
+   "sha256": "298596f11090482ce6552c1153073fb4eb5a059866a4a1d539bfb44e58ef8f5d",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school1.blueprint": {
+   "attempt": 0,
+   "blocks": 593,
+   "sha256": "3a4d12ccb06c3bf52ca6f8be2633cc956e423aebbaee3625c379c3f8384e437b",
+   "size": [
+    19,
+    9,
+    9
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school2.blueprint": {
+   "attempt": 0,
+   "blocks": 910,
+   "sha256": "3d742a1aa0af9028034ed9fc54d700ae79f126297c8ccef8d1a0380e5aa7f0cc",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school3.blueprint": {
+   "attempt": 0,
+   "blocks": 1141,
+   "sha256": "d41a98600a8357379bf8db3fea5c4fba3d89f6479e31f1c429b5b9e17afcb020",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school4.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "2e1a77ac34950db5c485e05a985b3566f95a429c5885d514d554f1ce429160ab",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school5.blueprint": {
+   "attempt": 0,
+   "blocks": 1642,
+   "sha256": "77c6c488bb3993fc492bcc939eb504cabbcf52f0dd4683c32985dcdc42de2930",
+   "size": [
+    25,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1516,
+   "sha256": "bac4f9985770c4db39de80252d4208a7c93b22f1798aa86d183d7cd398001f36",
+   "size": [
+    23,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1653,
+   "sha256": "b2891039a713263b2394eb7f1f3bf67676b5c2808002fca03c618b33d5fd4b97",
+   "size": [
+    24,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 1793,
+   "sha256": "3b7f0a690cb7a3fce2cc5e7e2fd06de8b971a41f9eaa832e1d23404525ee19d2",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 1920,
+   "sha256": "1ce31c2ea254a7c4efaec2980cbdd4bbb1c3bcb0ce6f184e7cb1867ad5ab0bb5",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2050,
+   "sha256": "449f94e3b0048345e10b2795cf96f08c8f4b565fe71f86173892a287062e9b37",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/mining_free_town/cn_monument1.blueprint": {
+   "attempt": 1,
+   "blocks": 1022,
+   "sha256": "23c1dcfff5595407816dcdb7a3618084a11a4595a46285555bbc3a680ec99ae1",
+   "size": [
+    11,
+    14,
+    21
+   ]
+  },
+  "capitals_original/core/monument/mining_free_town/cn_monument2.blueprint": {
+   "attempt": 1,
+   "blocks": 1534,
+   "sha256": "0fd14599bda4cfb2f8ebcd2c683c4d58cd265815fc2d2dde722e2fb91f7b005a",
+   "size": [
+    17,
+    14,
+    21
+   ]
+  },
+  "capitals_original/core/monument/mining_free_town/cn_monument3.blueprint": {
+   "attempt": 1,
+   "blocks": 2047,
+   "sha256": "0bc4bca2654e8f0ca4a384028921bbaaa5c80a4668c5cdbd71e6db367628d514",
+   "size": [
+    23,
+    14,
+    21
+   ]
+  },
+  "capitals_original/core/monument/mining_free_town/cn_monument4.blueprint": {
+   "attempt": 1,
+   "blocks": 2419,
+   "sha256": "f348e5450cc65ff50f1684391a3bac31f1334b2830961055d588716806754edb",
+   "size": [
+    23,
+    14,
+    29
+   ]
+  },
+  "capitals_original/core/monument/mining_free_town/cn_monument5.blueprint": {
+   "attempt": 1,
+   "blocks": 2689,
+   "sha256": "2648423686f2c297a0e87731c2c9a95d023a7aee9c01640f0e252bf6b3b48308",
+   "size": [
+    23,
+    14,
+    37
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "13b3c411831c1a715969f10a90d11fdf3d68b6fd650a2ca093d4a07ba43373e5",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 726,
+   "sha256": "07edc974cc55c1735adbfe54049fa17b4ef8de9fd13d4e1cdf6c2dd9468d27cc",
+   "size": [
+    22,
+    11,
+    10
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1027,
+   "sha256": "07bfaaad2aa5e7fd6957a1214cb38af1b48d051355bc16ad713df1e035405996",
+   "size": [
+    22,
+    11,
+    16
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1213,
+   "sha256": "6d4fb88c878d0e711d8e9ef71c828e5f43bfe37be4c6769c353c06ca10df101c",
+   "size": [
+    28,
+    11,
+    16
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1587,
+   "sha256": "02b2ce8f2afab24abcecc43533acdb24b80d69964ef8590ecc8bead0534389d7",
+   "size": [
+    28,
+    16,
+    16
+   ]
+  },
+  "capitals_original/core/observatory/holy_lordship/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 376,
+   "sha256": "e352b903f385a93e93ec75cd03a6eb801752bc05acef570ae91a036322196c29",
+   "size": [
+    8,
+    5,
+    17
+   ]
+  },
+  "capitals_original/core/observatory/holy_lordship/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 579,
+   "sha256": "cf5c2ba5f938aeda11979eeb711253d04875aa3f664c6134cf75defd95eed1b3",
+   "size": [
+    19,
+    5,
+    17
+   ]
+  },
+  "capitals_original/core/observatory/holy_lordship/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1287,
+   "sha256": "a94cfe57d501994c4a18cf262a4a93711c5ebfe250ebae92cf0d297cc3d35afc",
+   "size": [
+    29,
+    12,
+    17
+   ]
+  },
+  "capitals_original/core/observatory/holy_lordship/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1421,
+   "sha256": "60677f960b8e98b9f082c9db5c5e789516a81636527edea10b8e83d24a25187e",
+   "size": [
+    35,
+    12,
+    17
+   ]
+  },
+  "capitals_original/core/observatory/holy_lordship/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1556,
+   "sha256": "e5537a6a5683977719d1a67b2b3dd0b30bff077e51bdc0301c9f1ca7f0a233d8",
+   "size": [
+    35,
+    12,
+    17
+   ]
+  },
+  "capitals_original/core/observatory/shogunate/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 336,
+   "sha256": "722e22f46fe28cf1a609ddc5fc4f5b94877e074be264ab2c150f6c71f91e774b",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/observatory/shogunate/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 794,
+   "sha256": "e3fcdfea8fe4140708916bef194f067cb61c06997b7c26ab5f90a9478723b193",
+   "size": [
+    22,
+    10,
+    14
+   ]
+  },
+  "capitals_original/core/observatory/shogunate/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1047,
+   "sha256": "9fca38f5f2178f44d53ece22732ed0071354d4d6e52b2449e782828bbf310577",
+   "size": [
+    22,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/observatory/shogunate/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1216,
+   "sha256": "1933b7c32ca4a5d34cfdd00b376fd969f2f4995292baf275008449858c53b756",
+   "size": [
+    28,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/observatory/shogunate/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1346,
+   "sha256": "55155a5cfcc76ab1d8fd9df95c3ceb3a87d7366e501848ab5d6c005ed32c741c",
+   "size": [
+    28,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 632,
+   "sha256": "ba5d73c7ae9026c69e5c8ac6efc10655bd52411172f25b92707184345ce65fbe",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 1043,
+   "sha256": "94a979b35ca9296199f27ff7456a23218c5741113e848fd846f148785999de60",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1271,
+   "sha256": "b849f2af999805a42bbd711e835c5969bfd43a85439ec4e139b214c4041dae85",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1693,
+   "sha256": "8d5e132b7eb49eb69b7b41a400aa4eec5110b47162ad6806bf60aeeee968c378",
+   "size": [
+    26,
+    13,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1999,
+   "sha256": "f470fd3081c40221722e07511f44dc44515bbe80d2d78e0154d6733852ac646e",
+   "size": [
+    33,
+    13,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/sapa_empire/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 501,
+   "sha256": "3956eff8fd41257417aaa6a6cd6d88b7e819ce333bb459939ef4126179b3b4f0",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/relayhub/sapa_empire/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 952,
+   "sha256": "a079563f1c2ba4196989b18de124a1a8fe074049177b1ff1ede9b347a4279bbb",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/relayhub/sapa_empire/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1137,
+   "sha256": "edebbd907e44dbdb8637a7bc227a5f1dc6ae51f4d0c5077bfdebbba289e99a52",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/relayhub/sapa_empire/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1320,
+   "sha256": "2c89b0dbd32999a0acdf35fd2694a4022e995a3d64a03f9b05f65c408108013b",
+   "size": [
+    19,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/relayhub/sapa_empire/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1748,
+   "sha256": "75f1fef1897382c9f2f5ccec2192d1ef343bbc435f41f6d268ae112b91319c66",
+   "size": [
+    30,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "3d129a3d5f65cb5fe2b101ce79d5995688275d9cc6212779fc04debde1d08bc2",
+   "size": [
+    19,
+    10,
+    15
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "4f5ffc3d02e92dc17214a038b03142bbfead341873c11b0c5e55f58ddfd3792d",
+   "size": [
+    19,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 1171,
+   "sha256": "2b459ecf4fdc31644583f3dfe924c704c833a143a5d659dd225892addca8dce7",
+   "size": [
+    20,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 1316,
+   "sha256": "40b760ed5a7fc186c431167841f32f2456d739d74eeae69b83334f21abeab6d5",
+   "size": [
+    21,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1734,
+   "sha256": "0bc5176d94057bf3a88ba3a2a6b4470aa82a26b2774ebdfee2c481e0af420a94",
+   "size": [
+    29,
+    10,
+    20
+   ]
+  },
+  "capitals_original/core/ritualsite/holy_lordship/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 280,
+   "sha256": "719cb9d302600b864f6a8e1f050f8163dcb014a604d02d5ca2b6ae1ce1a2b2c0",
+   "size": [
+    11,
+    8,
+    8
+   ]
+  },
+  "capitals_original/core/ritualsite/holy_lordship/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 415,
+   "sha256": "059adff0ee629c47db2022b8ec13dd410f0a3d2a0b38c1cefb7ba8b4ed4db620",
+   "size": [
+    11,
+    8,
+    23
+   ]
+  },
+  "capitals_original/core/ritualsite/holy_lordship/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 765,
+   "sha256": "bd87829eee7c080bba46238c3db0f1fcdff88130a6791ca7531a4b4c944fc3a0",
+   "size": [
+    19,
+    8,
+    23
+   ]
+  },
+  "capitals_original/core/ritualsite/holy_lordship/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 851,
+   "sha256": "36e1574158b8e7e23b9cb7e3cbb4571dc492a23a6b5a3de2625c76411c0f9ba7",
+   "size": [
+    19,
+    8,
+    27
+   ]
+  },
+  "capitals_original/core/ritualsite/holy_lordship/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1026,
+   "sha256": "356607b0d2d754ed26a00966e044bb5a4d936c0bca8b43c6828d404a847abfa8",
+   "size": [
+    23,
+    8,
+    27
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 631,
+   "sha256": "c11ed0cf11b13fb9452bd27a779d2753526d8c3a7e86654eed656d50ff3bc2a4",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 959,
+   "sha256": "14f16b41782c06896d6fc3930bd37f3ecb5ef4789244cbedaf0e224d189c006e",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 1233,
+   "sha256": "116606b31da77235e9041ad64d119740731b562c63bbafcfb858932ed5bb1b82",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1489,
+   "sha256": "4a6044223e2d4a3e3f37b300eb1680b1bdeb9d117e55b598667a249e7a2ef4c5",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1870,
+   "sha256": "9f8a181253e2c2b1c526e951ca220b93aac484ca4a83494c5654d8d2599f7329",
+   "size": [
+    17,
+    9,
+    31
+   ]
+  },
+  "capitals_original/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 362,
+   "sha256": "59b15b6cd93090c54acaf2a00cac9d7c5cf16692ab86cb8d493d26a50205d7da",
+   "size": [
+    13,
+    5,
+    10
+   ]
+  },
+  "capitals_original/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 696,
+   "sha256": "e2c02d8605fd9c2d7b9297609b69fbc354922783508c6779871abe9f1bd7a92f",
+   "size": [
+    17,
+    5,
+    22
+   ]
+  },
+  "capitals_original/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 855,
+   "sha256": "b93d10af3289cb2f22a0bff7210b0beee7828d3eeb177559b52d3ebcc225bd3c",
+   "size": [
+    17,
+    7,
+    22
+   ]
+  },
+  "capitals_original/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1062,
+   "sha256": "9cddb1f0a1a085613167e873f7120983ea38ea9ae83624f46ed1f63293d7e309",
+   "size": [
+    23,
+    7,
+    22
+   ]
+  },
+  "capitals_original/core/royalstorehouse/pharaonic_throne/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1245,
+   "sha256": "5de1a931aab89b66b8e85555c01edd69ffb6cf091e26cc121ca00fc5b3ab5795",
+   "size": [
+    27,
+    7,
+    22
+   ]
+  },
+  "capitals_original/core/royalstorehouse/sapa_empire/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 387,
+   "sha256": "6a2db4f9415c2f4987955f094e8f614370cfd99b668d32f7052c3a0abe638147",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/royalstorehouse/sapa_empire/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 621,
+   "sha256": "9e7e0b4bce762b8d3022880c778b26ec7fe0ed48fb758161146b99fdbf03d8d7",
+   "size": [
+    15,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/royalstorehouse/sapa_empire/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 764,
+   "sha256": "f7167c3c353b33dd85228417e7dbe3e5a5d1b00e8e6908e3bf3e539e7b807d12",
+   "size": [
+    17,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/royalstorehouse/sapa_empire/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1019,
+   "sha256": "26ae36f110b75e71c227212677f411c79bf92444612a77a542b28fa057e4b285",
+   "size": [
+    24,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/royalstorehouse/sapa_empire/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1211,
+   "sha256": "d0e74769c469b8d9e67ab73e10470dffd5fb8d58fe9d57c1f789c2370d1c4d93",
+   "size": [
+    27,
+    8,
+    20
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "e3bdf241a7740cec44cb3c430e73285ab1b3b50840a2d589f67f95a54690f716",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 685,
+   "sha256": "12c5828c73080e284ce870a8b1366bc04fbf797626325c8c63c65ebd4fde5dc9",
+   "size": [
+    13,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "e194f2a183a8bd30f5561b737085ab88b154e8b49ff8ff9ab78418c568157f5c",
+   "size": [
+    19,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1060,
+   "sha256": "8d514b3176883f1e79ef5f58384f76448a54c262bd7c5f2db14525270abc5334",
+   "size": [
+    25,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 1434,
+   "sha256": "7674da4fa5ff824d9213d83b7caa064eb57899138932bce51cd42914d456f4d8",
+   "size": [
+    25,
+    16,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/mining_free_town/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "d0836694ff72d04a03a6b9049c0ce73f717125ce598caf8a0bb77599b97af6fe",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_original/core/treasurymint/mining_free_town/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "ea5d313d4ecfea8d64326a4b4c36a6bba25b3bb158cb161fe6eb17f075e1caf2",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/treasurymint/mining_free_town/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 1437,
+   "sha256": "ca459547e45b77a6ab241ce33c18bb069ddf6016de38aba3c203a7e7e728c1ba",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/treasurymint/mining_free_town/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "4b3d36588a02bca6aea408ac6215e4a57164e141a5dfb81287158012215ac50b",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/treasurymint/mining_free_town/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 2056,
+   "sha256": "d74150ca31b310c7bcc848e763498d72d945f2005ca32b1effb47a8b2b15aedf",
+   "size": [
+    23,
+    19,
+    21
+   ]
   }
  },
- "count": 390,
+ "count": 930,
  "generator": "1",
  "note": "Digests of the capital blueprints (uncompressed NBT). Written by tools/capitalgen/gen_capitals.py; do not edit by hand. A change here means the generator places different blocks.",
  "pack_version": "1"

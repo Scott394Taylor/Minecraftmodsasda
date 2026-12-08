@@ -29,6 +29,7 @@ public final class EconomyPages
     /** Government page id and action verbs. */
     public static final String PAGE = "treasury";
     public static final String PAY = "treasury_pay";
+    public static final String MINT = "treasury_mint";
 
     private EconomyPages()
     {
@@ -62,6 +63,42 @@ public final class EconomyPages
         {
             rows.add(Row.line(Component.translatable("colonynations.economy.mode_changing", String.valueOf(left))));
         }
+        if (!self.isAi())
+        {
+            taxAndMint(rows, state, content, self, mode, share);
+        }
+    }
+
+    /** Phase 4a part 2 (design 6, 11.1, 20.9): the colonies' tax rate and the Coin Mint with its button. */
+    private static void taxAndMint(final List<Row> rows, final WorldState state, final com.aexm.colonynations.data.Content content, final Nation self,
+                                   final com.aexm.colonynations.data.ExchangeModeDef mode, final double share)
+    {
+        final com.aexm.colonynations.data.PriceRulesDef rules = com.aexm.colonynations.economy.market.PriceFormula.rules(content, mode);
+        if (EconomyService.warNTaxes())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.economy.tax_war_n_taxes")));
+        }
+        else if (com.aexm.colonynations.economy.tax.Taxes.active)
+        {
+            final double pi = com.aexm.colonynations.economy.tax.Taxes.policy(self);
+            final double hut = com.aexm.colonynations.economy.tax.Taxes.capital(self, com.aexm.colonynations.economy.tax.Taxes.CAPITAL_TAX);
+            rows.add(Row.line(Component.translatable("colonynations.economy.tax_line",
+                fmt1(100 * com.aexm.colonynations.economy.tax.Taxes.playerRate(rules, pi, hut, share)), fmt1(pi), fmt1(100 * hut))));
+        }
+        final String why = EconomyService.mintRefusal(content, self);
+        if (why != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.economy.mint." + why)));
+            return;
+        }
+        final double cap = EconomyService.mintCap(content, self);
+        final EconomyRecord rec = MoneyLedger.record(state);
+        final com.aexm.colonynations.economy.barter.Valuation table = com.aexm.colonynations.economy.barter.Valuation.current();
+        rows.add(Row.button(Component.translatable("colonynations.economy.mint_line",
+            fmt2(com.aexm.colonynations.economy.mint.CoinMint.struck(rec, self.id, state.day)), fmt2(cap),
+            fmt2(com.aexm.colonynations.economy.mint.CoinMint.perItem(rules, table, "minecraft:raw_iron")),
+            fmt2(com.aexm.colonynations.economy.mint.CoinMint.perItem(rules, table, "minecraft:raw_copper"))),
+            "gov:" + MINT, Component.translatable("colonynations.economy.mint_button")));
     }
 
     public static void page(final List<Row> rows, final WorldState state, final Nation self)
@@ -151,6 +188,11 @@ public final class EconomyPages
     private static String fmt(final double v)
     {
         return String.valueOf(Math.round(v));
+    }
+
+    private static String fmt1(final double v)
+    {
+        return String.format(Locale.ROOT, "%.1f", v);
     }
 
     private static String fmt2(final double v)

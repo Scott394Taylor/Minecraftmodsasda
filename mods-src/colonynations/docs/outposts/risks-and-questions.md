@@ -69,6 +69,10 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   notes that keying by government follows Rule 1 more closely where a culture hosts several models (sunreach, jadecourt).
   Ours: a government's form may name its own style, otherwise the culture's style, otherwise a generic labeled one. First
   content: valeborn, northfolk, stonehold. Design 12.2.
+  2026-12-08, Phase 5b part 2: government styles added for five governments of sunreach and jadecourt (polis O25,
+  sultanate O26, shogunate O15 and O17, holy_lordship O29, sapa_empire O6); the Pharaonic Throne keeps the generic style
+  (O21 `UNVERIFIED`) and the Merchant Republic its culture's. A standing wall keeps the style it was built in (D-O105).
+  Design 12.2.
 - **D-O14 No palette swap.** Structurize 1.0.840 has none and Palette Swap is not in the pack (ground-truth section 4).
   Ours: one complete blueprint set per wall style, shipped in the jar. Runtime copies with other materials are possible
   but their client rendering is `UNVERIFIED`. Adding Palette Swap would be Scott's decision (a new mod). Design 7.6.
@@ -97,6 +101,9 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   tool of forward expansion). Clan Chiefdom, Holy Lordship, Ecclesiastical Principality and Mining Free Town have no
   documented form (Historical Basis section 18): their outposts are a generic game form, labeled, with no special
   building. A datapack can set `allowsOutposts: false`; a capture by such a government only occupies. Design 9.1, 12.1.
+  2026-12-08, Phase 5b part 1: built as the forms in `outpost_forms/` (D-O103, D-O104); every shipped form has
+  `allowsOutposts: true`. A form with `false` refuses founding (`Outposts.Failure.FORM`), makes the AI site search skip
+  the faction (`AiSites.Skip.FORM`) and makes a capture only occupy (`Fates.formAllows`). Design 9.1, 12.1.
 - **D-O23 Shogunate walled outposts.** The shogunate banned new castles and limited daimyo to one (O17); its documented
   form is a sekisho, a pair of wooden gates on a highway (O15). A walled outpost is a departure for this model. Ours: kept,
   labeled as a departure in the data and codex. Question for Scott: limit Shogunate outposts (for example to the palisade
@@ -334,6 +341,164 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
 - **D-O81 Influence line in cost units.** The influence line is Dmax in cost units (chunks over open land, twice that
   along roads), not a measured radius of the drawn territory. A reading. Design 10.1, 13.
 
+PR #91 merged (merge 6316c5a), CI green, 43 of 43 GameTests (the territory timing GameTest failed once at p95 2302 us
+against its 2184 us limit and passed on the one rerun at 661 us).
+
+## Phase 4 part 1 readings and defaults (ours, flagged)
+
+- **D-O82 Phase 4 split in two.** Part 1: score, search, AI founding and the first hut. Part 2: the soak (expansionist
+  against secluded governments) and the tick cost measured on a real server (GameTest). AI charters (design 11.4 last
+  line, 9.4) move to Phase 5a with the player charter work. A default. Roadmap.
+- **D-O83 Founding roll before the search.** The founding roll (chance) is drawn before the search, not after a site
+  of 0.40 or more is found. The odds of founding per council day are the same, but a faction that fails the roll costs
+  no search time. The roll is seeded per faction and day (deterministic). A default. Design 11.4.
+- **D-O84 Steep chunks count as hills.** A chunk whose terrain rule gives no resource but whose slope is 0.3 blocks per
+  block or more gives ore and stone (the design lists only the mountain and hills rules). A default. Design 11.2.
+- **D-O85 Slope and border sampling.** Slope = height difference in blocks between neighbouring chunk centres / 16 (the
+  cache holds one height per chunk). Foreign territory is sampled every 2 chunks, so B can be under by up to about 1
+  chunk. A default. Design 11.2.
+- **D-O86 Stone gives a miner.** A stone site's first hut is a miner, not a quarry: simulated towns have no quarry
+  building profile. A default. Design 5.6, 11.2.
+- **D-O87 AI outposts need the Territory module.** With territory (03) off there is no terrain cache, so no AI site
+  search and no AI outposts. Player outposts are unaffected. A default. Design 11.6.
+
+## Phase 4 part 2 readings and defaults (ours, flagged)
+
+- **D-O88 Homes need the means of a founding.** `AiSites.homes` requires the parent to hold the materials (30 wood, 20
+  stone) and the food of a founding (`Outposts.food`) besides the settlers. A faction without them is skipped
+  (`skip_no_home`) instead of searching and being refused (`refused_materials`). In the first soak run, 22 of 67
+  searches ended refused_materials. A default. Design 11.6.
+- **D-O89 Equal means in the soak.** In the soak's equal-means run each dawn the capital is topped up to the settlers,
+  materials, food and 3 x the cost of a founding. This is a test choice to isolate the founding decision, not a game
+  rule. Design 11.6.
+
+## Phase 5a part 1 readings and defaults (ours, flagged)
+
+- **D-O90 Phase 5a split.** Part 1: outposts without a real colony (never materialized): capture in a siege between AI
+  factions, the war goal `border_settlement`, surrender, abandonment and AI charters, all on the faction records.
+  Part 2: outposts with a real colony (`IPermissions#setOwner`, ranks, citizens home, `captureStep` for players,
+  outposts as siege objectives, `abandonMode` RUINS / REMOVE, `aiCapturesPlayerOutposts`, `playerSurrender`), the
+  player's charter and abandon buttons, and the GameTests "capture transfers ownership" and "abandonment returns
+  citizens and loses no items". Design 9.5.
+- **D-O91 Which governments may take an outpost.** Every government may hold outposts until Phase 5b's forms give a
+  datapack `allowsOutposts: false` (D-O22), so "if the captor's government allows outposts" is, for now, the module and
+  the new config switch `outposts.capture` (default true). Design 9.1, 9.5.
+  2026-12-08, Phase 5b part 1: `Fates.mayTake` now also asks the captor's form (`Fates.formAllows`, D-O22); every
+  shipped form allows outposts, so only a datapack form with `allowsOutposts: false` changes the result. Design 9.1.
+- **D-O92 The captor's parent.** A taken outpost's parent is the captor's nearest standing non-outpost settlement by
+  straight distance (as `Outposts.refresh` already does at dawn); design 9.1's "within 30 cost chunks, else cut off" is
+  left to section 8: the faction network cuts off an outpost it cannot reach. Design 9.5.
+- **D-O93 Abandoning an outpost without a colony.** Its people and stores go to its parent (else the owner's nearest
+  standing non-outpost settlement; with none they stay in the ruin), it becomes a RUIN and leaves the count; the record
+  stays. `abandonMode` matters only for a real colony (part 2). Abandoning a faction's last settlement ends the
+  faction, as any lost last settlement does. Design 9.3, 9.5.
+- **D-O94 Whom a garrison surrenders to.** Of the factions at war with the owner that own chunks within 16 chunks of the
+  outpost, the one with the most chunks, then the smaller id; without the Territory module, factions with a standing
+  settlement within 16 chunks (one each). A besieger (siege objectives) joins in part 2. A surrender also needs the
+  owner to keep another settlement (as every cession, `Cession`); otherwise the garrison abandons the outpost.
+  Design 9.2, 9.5.
+- **D-O95 Charter readings.** An AI faction's road: any chain of finished faction roads from the outpost to one of its
+  standing non-outpost settlements (also through its other outposts). Days held count from `heldSince`, so a captured
+  outpost starts again. The cost is paid from the treasury as `Category.OUTPOST`. The chartered settlement's role is
+  cleared (the ministries give it one), its record is kept with `charteredDay` (design 9.4: "The record is kept with
+  the charter day for history"), so the wall keeps its term in `defense`, and the faction history keeps the day
+  (`outpost_chartered`). An AI faction charters at most one outpost per council day, the lowest id first. Design 9.4,
+  9.5.
+- **D-O96 A siege takes an outpost at once.** Between AI factions a won siege of an outpost changes its faction then
+  and there (`Cession.capture`, goal `siege`), instead of adding it to the war's occupied list: the war score gets the
+  siege's +15 but no daily occupation points, and a lost battle cannot "liberate" it; taking it back needs another
+  siege or a peace term. Design 9.1, 9.5.
+
+## Phase 5a part 2 readings and defaults (ours, flagged)
+
+- **D-O97 Who may take a real outpost.** `Fates.mayTake`: module on, `capture` on, captor standing, an outpost that is
+  not a RUIN and not MATERIALIZING; a real colony only with `realColonies`; a player's faction takes only a real outpost
+  (it holds no simulated settlements); an AI takes a player's outpost only with `aiTakesPlayers`. A colony still being
+  pasted (MATERIALIZING) never changes hands. `realColonies` is not a config key: only the server turns it on, because
+  it hands colonies over; pure tests and soaks keep part 1's rule. Design 9.6.
+- **D-O98 Hand-over.** The colony's owner becomes the new faction's FakePlayer, also for a player's faction (as at the
+  charter, design 3.5); every other player is removed from the colony, the rank sync gives the new faction's members
+  their ranks again, and `WarService.syncHostile` gives the war's Hostile ranks again while it runs. Players a member
+  added by hand lose their rank: a reading, since the spec says only that holding the hub "transfers the outpost to the
+  captor". Design 9.1, 9.6.
+- **D-O99 Phase 5a part 3.** Phase 5a is now three parts: part 1 is outposts without a real colony (PR #103, merged);
+  part 2 is outposts with a real colony (PR #105, merged); part 3 is the player's charter and abandon buttons (Outpost window and
+  Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults,
+  "move in" restored). Then 5b. Reason: part 2 already changes the war rules and the colony side, and the buttons need
+  their own window rows and lang. Roadmap; design 9.6.
+- **D-O100 AI sieges of a player's outpost.** Only when the AI is ahead and no joint project is left to besiege; the
+  outpost nearest the AI; never the player's last settlement; the settlement siege numbers (government design 18.5); a
+  won siege gives +15 (+25 for the player's capital) and the player's colony loses no people; a lost one gives -8, AI
+  casualties and captives for the player. A player's faction takes an AI outpost only by holding its Town Hall area
+  (`captureStep`, `captureSeconds` 300), never by an abstract siege. Design 9.1, 9.6.
+
+## Phase 5a part 3 readings and defaults (ours, flagged)
+
+- **D-O101 A chartered player outpost keeps its FakePlayer owner.** When a player's faction charters a real outpost,
+  its colony stays owned by the faction's FakePlayer, and the Sovereign and Lords stay Officers through the rank sync.
+  Reason: MineColonies looks a player's colony up by its owner and expects one (`ColonyManager#getIColonyByOwner`;
+  `CreateColonyMessage` founds a colony only for a player who owns none, tag v1.21.1-1.1.1420,
+  `CreateColonyMessage.java:157`), so handing the colony to the Sovereign would give them two owned colonies. A
+  default, flagged for Scott (R-O67). Design 9.7.
+
+## Phase 5b part 1 readings and defaults (ours, flagged)
+
+- **D-O102 Phase 5b split.** Phase 5b is now three parts: part 1 is the government outpost forms (`outpost_forms/`),
+  their game effects, `allowsOutposts`, the form huts on two governments' `outpost_buildings` lists, and the codex
+  rows; part 2 is the government-keyed wall styles for sunreach and jadecourt (blueprints through
+  `tools/blueprints/gen_walls.py`: polis limestone O25, sultanate palanka O26, shogunate wooden barrier O15; perhaps
+  holy_lordship O29 and sapa_empire O6) and the optional compact hub style; part 3 is the soak (outposts founded,
+  captured, abandoned, chartered; threat change; tick cost; R-O58), the risk register update and the spec 05
+  completion report. Roadmap.
+- **D-O103 The forms' game effects as built.** All are game balance, not history: convent castle garrison x 1.5 in
+  the defense rating; tambo `sendCap` 4; longphort coastal and staging distance x 1.5; port of call coastal; sekisho
+  road link x 2.0 and palanka x 1.5 in the AI's site score; the other forms none. Of design 12.1's proposals these are
+  not built: the Sapa outpost-parent link as a road in the network, trade income for the Merchant Republic, and the
+  Shogunate's "seclusion bonus" (a game link, not a documented one, design 12.3). Jarldom "staging also for raids" is
+  built as the longer staging distance, since raids are already engagements. The Military Order's chapel is the
+  Religion module's temple hut (`cn_temple`) and the Merchant Republic's trade is the Economy module's Market hut
+  (`cn_market`), each on its government's outpost building list; they count toward the 3 huts. Design 7.8, 8.4,
+  10.3, 11.3, 12.1.
+- **D-O104 Fit values and the codex.** Five fit values: supported, partial, corrected, departure and none. The
+  Shogunate's form is "departure" (Historical Basis section 18: "supported as a checkpoint; a walled outpost is a
+  departure"); D-O23 is still open for Scott. The codex shows the form, fit, sources, note and game effects on the
+  Government page and in the Outpost window, and every effect line starts "Game effect:". Design 12.1, 13.
+
+## Phase 5b part 2 readings and defaults (ours, flagged)
+
+- **D-O105 A standing wall keeps its style.** `OutpostRecord.wallStyle` holds the id of the style the wall is built in
+  (an additive field: record version 1 and save schema 2 unchanged, design 2.3, so Scott's approval for a schema 3
+  migration is not needed). `WallDay.pin(content, nation, record)` pins the faction's style when a level is started on a
+  wall with no piece standing, and clears the pin while no piece stands and nothing is being raised. A standing wall with
+  no pin was built before Phase 5b part 2 and is pinned to `content.wallStyle(culture, null)`, the culture lookup, the
+  only one before this part (R-O72). `WallDay.day` (each dawn, before deciding), `WallDay.build`
+  and `OutpostWallWorks.style` (every build, paste, repair and check) use it. So a capture (`Fates.taken` keeps the
+  record) or a reform (`Governments.reform`) no longer makes the next wall check count every piece as damaged and
+  rebuild it in another style; the captor or the reformed faction keeps building and repairing in the wall's style until
+  no piece stands. Default kept; reversible by clearing `wallStyle`. Design 7.6, 7.9, 12.2.
+- **D-O106 No compact hub style in Phase 5b.** The optional compact Colony Nations hub style (design 5.5, D-O102) is not
+  built. The deliverable "Outpost hub (levels 1 to 3)" stays met by the faction style's Town Hall at levels 1 to 3 (Rule
+  4). A hut style pack is a full MineColonies style (hut blocks, levels, schematics) and is left for later if Scott
+  wants it. Design 5.5.
+- **D-O107 Block stand-ins and materials are look choices and game balance.** Andesite for the gray limestone (polis),
+  stone bricks for the cut blocks (sapa_empire), cobblestone for Maya masonry, granite blocks for granite (shogunate),
+  dark oak and jungle logs, and oak logs for the palanka are look choices. The materials per piece for simulated
+  building keep each level's generic total (game balance). Only the material named in the source is a claim. Design 7.7,
+  12.2.
+
+## Phase 5b part 3 readings and defaults (ours, flagged)
+
+- **D-O108 No network migration out of or into outposts.** Faction-network migration (`Network.migrate`) no longer
+  moves people out of or into an outpost (`Outposts.isOutpost`), as source or as destination. Reason: the first soak
+  run saw an outpost lose a settler to migration (3 -> 2 people); an outpost's people are a garrison and staff, sent by
+  the founding (3 settlers) and the staffing rule (one person per empty job, D-O76), not free colonists. Found by the
+  soak. Design 9.8, 18.2.
+- **D-O109 The economy's ruin rule skips outposts while the module is on.** The rule "population below 2 becomes a
+  RUIN" in `sim/Economy` skips an outpost while `Outposts.settings.enabled()`; `Fates.dawn` abandons such an outpost
+  with reason "depopulated" (people and stores home, history line, `OutpostAbandonedEvent`). Reason: the first soak run
+  saw outpost s47 captured in a siege at population 2, drop to 1, and become a RUIN through `Economy` with no fate, no
+  history line and no event (a "silent ruin"). With the module off the old rule holds. Design 9.3, 9.8, 18.2.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -501,6 +666,115 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
   10). Design 13.
 - **R-O51 Bookmark delay and limit.** The bookmark appears up to 10 seconds (200 ticks) after founding an outpost or
   after logging in, and the list holds at most 256 outposts. Design 13.
+- **R-O52 Flat featureless land scores low.** With no resource terrain, no foreign faction within 24 chunks and no
+  relief, the score is about 0.30 x 0 + 0.20 x 0.8 + 0.25 x 0 + 0.25 x 0.3 = 0.24, below 0.40, so AI factions in empty
+  flat country found no outposts. Intended (nothing worth holding), but watch it in the Phase 4 part 2 soak. Design 11.3.
+- **R-O53 Server path untested in game.** The server path (`core/OutpostSites`) has no in-game test yet; it is covered
+  in Phase 4 part 2. Kill switch: `outposts.aiFounding = false`. Design 11.6.
+  2026-12-07, Phase 4 part 2: the server path now has a GameTest
+  (`OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`), first CI run (after the GitHub billing block ended)
+  scored the best forest site 0.390 under minScore 0.40 because the capital's wood need was 0; the test now sets it to
+  0.8. Design 18.
+- **R-O54 Site reports in memory only.** The last 64 reports are not saved, so after a restart
+  `/colonynations outpost sites <faction>` shows nothing until the faction's next council day. Design 11.6.
+- **R-O55 Economies outweigh the founding drive.** In the full-economy soak secluded governments held more
+  outpost-days than expansionist ones (1,054 against 693), because expansionist governments' capitals lacked materials
+  or food more often (`skip_no_home` 65 against 40). Spec 05's "expansionist found more" holds only with equal means
+  (D-O89). The cause per resource was not measured. A balance question, not changed; watch in play. Design 11.6.
+- **R-O56 Soak purposes almost all food.** In the equal-means soak 42 of 43 outposts had the purpose resource:food: river chunks
+  plus food need dominate R on its synthetic terrain. Real terrain is unmeasured. Design 11.2, 11.6.
+- **R-O57 The search's first tick was not sliced (fixed).** CI run 47887681493 (2026-12-07, GameTest
+  `anAiFactionFindsAndFoundsAnOutpostSite`, green, 44 of 44): 154 points scored, the sliced search founded after 22
+  ticks, 5.09 ms in all, worst tick 1.591 ms against the 200 us slice budget (limit in the test 2 ms x runner speed,
+  calibration 1473 us, x 1.00). The next run, on commit 3996dd1, failed the same check: worst tick 3.086 ms against a
+  2.272 ms limit. The first tick also ran `start()` (gate, homes, needs and the foreign-territory scan every 2 chunks
+  around each home) in one piece. Fix: `AiSites.ContextBuilder` builds the context one row of the scan at a time and
+  checks the clock after each row; `core/OutpostSites` runs the builder and then the search in the same 200 us slices,
+  so `start()` now does only the gate, the roll and the builder's constructor (rings, homes, roads). The soak slices
+  the same way. Measured in the pure soak (this sandbox, one run): the first search of a cold JVM still has slices of
+  about 2.6 ms (754 us of it the builder's constructor, the rest first-time class loading and compiling); after
+  that, worst slice 0.39 ms in the second soak run. CI run 47896103969 on the fix (commit eb3f353, green, 44 of 44):
+  154 points scored in 4.50 ms, the sliced search founded after 16 ticks, 3.47 ms in all, worst tick 1.611 ms against
+  the 2 ms limit (calibration 1275 us, x 1.00). The worst tick is still 8 times the slice budget; the tick that
+  founds the outpost (`finish`, which creates the settlement and its record) is counted in it, which most likely
+  explains it, but the founding tick was not measured on its own. Design 11.6.
+
+- **R-O58 Outposts as the first siege target.** `Wars.siegeTarget` picks the defender's weakest free settlement, which
+  is usually an outpost, so AI wars may now trade outposts often. Unmeasured until the Phase 5b soak (part 3,
+  D-O102). Design 9.5.
+  2026-12-08, Phase 5b part 3: measured in the soak (design 18.2). With charters on (default), 3 sieges in 200 days,
+  all 3 on outposts (1 won, 2 lost). With charters off, 11 sieges, 8 on outposts (7 won, 1 lost) and 3 on other
+  settlements (2 won, 1 lost); 7 outposts captured. So `Wars.siegeTarget` does make outposts the usual siege target,
+  as predicted. Kept as is (an outpost is a border garrison; being attacked first is its role), flagged.
+- **R-O59 Part 1 runs on a server only through the CI build.** The dawn run (`OutpostService.fateDay`), the cession
+  listener and the events are not exercised by a GameTest in part 1 (the GameTests of design 9 need real colonies,
+  part 2); the pure rules are unit-tested (`OutpostFatesTest`). Design 9.5.
+  2026-12-07, Phase 5a part 2: resolved by the two GameTests `OutpostFateGameTests#captureTransfersOwnership` and
+  `#abandonmentReturnsCitizensAndLosesNoItems`, both passed in CI (PR #105 merged as 5e01593, run 47940814590, 49 of
+  49 GameTests). Design 9.6, 18.
+- **R-O60 The history line of an abandoned outpost does not say why.** The reason (abandoned, surrendered, unpaid) is in
+  the event and the server log only. Design 9.5.
+  2026-12-08, Phase 5b part 3: the reasons now include "depopulated" (D-O109); the history line still does not say
+  why. Design 9.8.
+- **R-O61 The founding was counted in the site search's worst tick (fixed).** After PR #103 merged, main's push run
+  47934916108 (merge b064bbf) failed one GameTest, `anaifactionfindsandfoundsanoutpostsite`: "worst tick 2.811 ms is
+  over 2.000 ms" (runner calibration x1.00 for that test, x2.30 for the events test in the same run); Capitals PR
+  #102's run then passed it (45 of 45). The tick that finished the search also founded the outpost (R-O57). Fixed with
+  Phase 5a part 2: `core/OutpostSites.tick` founds on the next tick, measured apart (`OutpostSites.worstFoundNanos()`),
+  and the GameTest holds search ticks below 2 ms x `RunnerSpeed.factor` and the founding tick below 10 ms x factor.
+  Earlier measurements with the founding counted in: 1.611 ms (PR #95, run 47896103969) and 1.493 ms (PR #103, run
+  47903234232). With the fix, PR #105's run 47940814590 (green, 49 of 49 GameTests) measured a worst search tick of
+  0.215 ms and a founding tick of 1.095 ms. Design 11.6.
+- **R-O62 A moved citizen is a new citizen.** The citizen-move fallback of ground-truth section 7 makes a new citizen in
+  the home colony: name, gender, skills, saturation, inventory, child flag and captive mark go with it; job, home,
+  happiness history and Colony Relations' relationships (kept by citizen) do not. What else MineColonies would carry
+  over is `UNVERIFIED`; an in-game check. Design 9.6.
+- **R-O63 REMOVE mode is not GameTested.** In REMOVE mode the hut inventories drop as item entities, which vanilla
+  removes after 6,000 ticks (5 minutes) unless picked up. Design 9.3, 9.6.
+- **R-O64 The AI's choice to besiege is unit-tested only.** The GameTest fixes the AI's siege roll (u = 0) and calls
+  `besiegeOutpost` directly; the choice inside `Wars.engage` (AI ahead, no joint project) is covered by the pure test
+  only. Design 9.6.
+- **R-O65 An AI faction runs a former player outpost.** An AI faction that holds a former player outpost runs it as one
+  of its real towns (TownKeeper, Provisioner, build planner over huts a player built); behaviour beyond the hand-over is
+  not tested in game. Design 9.6.
+- **R-O66 The player's charter is paid in emerald items.** The "Charter" button takes 100 emerald items from the
+  player's inventory, not from Economy's player treasury. When Economy offers player payments by treasury this may
+  move, as the founding and wall fees may (D-O25). Design 9.7.
+- **R-O67 MineColonies still shows the FakePlayer as owner.** MineColonies' own Town Hall still names the faction's
+  FakePlayer as owner of a chartered player settlement (D-O101); the Sovereign manages it as an Officer. An in-game
+  check (design 18.1). Design 9.7.
+- **R-O68 A pending "Abandon" is forgotten at a restart.** The waits for "Confirm" are held in memory per player
+  (`GovernmentService.pendingAbandon`), with no save data, so a server restart forgets a pending "Abandon" and the
+  player presses it again. Design 9.7.
+- **R-O69 "By water" is a game simplification.** For a coastal form (longphort, port of call) "by water" is any sampled
+  river, lake or ocean chunk within 3 chunks of the site (the terrain rules of the territory module), not the sea alone.
+  The quotes read say longphorts were bases where warships were protected (O7, O8) and that Modon was a port on the
+  routes to the East (O10); they do not say how far from water a post may stand, so "within 3 chunks" is a game
+  number. Design 11.3.
+- **R-O70 Codex rows and form huts unseen in game.** The codex rows and the form huts (a temple in a Military Order
+  outpost, a market in a Merchant Republic outpost) are unseen in game; an in-game check for Scott (design 18.1, check
+  13). The AI plans a temple in an outpost only where `Temples.plannable` allows it, and no AI building profile plans a
+  market, so AI Merchant Republic outposts never build one (only players' do). Design 12.1, 13.
+- **R-O71 The new wall shapes are unseen in game.** A three-block-thick wall (the palanka, the Inca wall) fills rows 1
+  to 3 of its 5 x 5 cell, so each face is one block closer to the neighbouring cells than a one-block wall's; the
+  planner's one-cell margin (design 7.2, D-O41) still lies between the wall's cells and the buildings. Gates are 3
+  blocks wide and at least 2 high in every shape. An in-game check for Scott (design 18.1, check 14). Design 7.6, 12.2.
+- **R-O72 A legacy record is assumed to be in its culture's style.** A standing wall saved before Phase 5b part 2 (no
+  `wallStyle`) is pinned to its culture's style (D-O105); if its faction's culture changed since, the pin picks the new culture's
+  style, and the next check then counts pieces as damaged. Unlikely: Scott's PC has 0.36.0 (no outposts), so no legacy
+  outpost wall exists there. Design 7.6.
+- **R-O73 AI factions charter most outposts within about 10 days.** In the default soak 27 outposts were founded and 17
+  chartered (15 while the capitals were provisioned, days 1-90; 2 later); the days held before the charter sum 170 over
+  17 charters = 10.0 days on average, right at `charterDays` 10. The AI charter rule (D-O95, Phase 5a part 1) charters
+  as soon as the outpost has a road, 10 days held and 2 x 100 emeralds. So few AI outposts stay outposts (most standing
+  at once: 6; 15 with charters off). Balance question for Scott: keep it (default kept), or make AI charters rarer (for
+  example only when the outpost has grown, or a longer hold). Not changed in Phase 5b part 3. Design 9.4, 18.2.
+- **R-O74 The outposts' threat term is small in play.** Measured for the offense half only (the soak runs `ThreatDay`
+  without the territory proximity view, so the proximity half of design 10.2 is not in these numbers): with charters
+  on, pressing pairs appear only on days 140-160 (2 pairs, +0.005 each; one pair a threat level higher on days 140 and
+  150); with charters off, 1 to 5 pairs pressed from day 70 on, mean +0.005 to +0.007, max +0.01, and one pair a threat
+  level higher on day 150. This matches design 10.2's worked example (4 outposts raise threat by 0.045 with both
+  halves; the offense half per outpost is 0.20 x 0.10 x 1/4 = 0.005). Intended small; flagged. Design 10.2, 18.2.
 
 ## `UNVERIFIED` items
 
@@ -509,7 +783,7 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
 | English text of MineColonies' "no permission" message | show "n of 3" in Colony Nations' own UI | design 5.2 |
 | How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b part 2 GameTest | design 3.5, R-O13 (2026-12-07, Phase 1b part 2: path (a) built, GameTest CI pending) |
 | Stopping an upgrade past a level cap; reading a work order's target level | remove the work order; else advice only | design 5.5, R-O11 (2026-12-07, Phase 1b part 2: resolved, `IWorkOrder#getTargetLevel`) |
-| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3, D-O36 |
+| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3, 9.6, D-O36, R-O62 |
 | In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
 | Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |
 | Palette Swap's data format | not used | D-O14 |
@@ -527,5 +801,10 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
    (default kept: they stay outposts with their caps).
 4. D-O33 whether to allow one residence per outpost, counting toward the 3-hut cap (default kept: no residence, staff
    live without a bed).
+5. D-O101 whether a chartered player outpost's colony should stay owned by the faction's FakePlayer (default kept) or
+   go to the Sovereign, who would then own two colonies.
+6. R-O73 whether AI factions should keep chartering an outpost as soon as it has a road, 10 days held and 2 x 100
+   emeralds (the AI charter rule D-O95, default kept), or charter more rarely (for example only when the outpost has
+   grown, or after a longer hold).
 
-None blocks Phase 1b part 2.
+None blocks the completion of spec 05.

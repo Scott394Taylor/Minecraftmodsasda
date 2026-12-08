@@ -1,0 +1,38 @@
+{
+  "category": "diplomacy",
+  "jobs": [
+    "runner",
+    "caravaneer"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 12,
+  "upkeep": 0.15,
+  "pillar": "diplomacy",
+  "latent": true,
+  "power": 1.5,
+  "ministry": "envoy",
+  "fits": {
+    "provisioning_and_infrastructure": 1,
+    "territorial_expansion": 0.5
+  },
+  "effects": [
+    {
+      "key": "caravanSpeed",
+      "rate": 0.05
+    },
+    {
+      "key": "envoyHaste",
+      "rate": 0.1
+    },
+    {
+      "key": "interception",
+      "rate": 0.1
+    }
+  ]
+}

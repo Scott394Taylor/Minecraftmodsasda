@@ -8,12 +8,14 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.government.Climates;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.SettlementTier;
+import com.aexm.colonynations.territory.ExpansionBorder;
 import com.aexm.colonynations.util.Rng;
 import com.aexm.colonynations.worldgen.SitePlanner;
 
@@ -199,7 +201,9 @@ public final class Founding
 
     /**
      * The AI nation of the same culture a new settlement joins: the one with the smallest distance / reach among those
-     * whose capital is within joinDistance x reach and that hold fewer than maxSettlements x reach settlements.
+     * whose capital is within joinDistance x reach and that hold fewer than maxSettlements x reach settlements. While the
+     * expansion border is on, the site must lie inside the nation's expansion border instead of within joinDistance;
+     * while spec 10's regions are on and the site lies in a region, the region rules decide instead (overhaul D-V17).
      * Reach comes from the nation's goals (Factions spec 02 Phase 4, design section 13.4): 0.5 to 1.5, 1 without goals.
      */
     private static Nation joinable(final WorldState state, final Content content, final String culture, final Settlement s, final Settings settings)
@@ -208,7 +212,8 @@ public final class Founding
         double bestDist = Double.MAX_VALUE;
         for (final Nation n : state.nations.values())
         {
-            if (!n.isAi() || n.ended() || !culture.equals(n.culture))
+            // Spec 10 (overhaul design 9.1): no new town joins a minor faction (a Free City).
+            if (!n.isAi() || n.ended() || n.minor || !culture.equals(n.culture))
             {
                 continue;
             }
@@ -222,9 +227,39 @@ public final class Founding
             {
                 continue;
             }
-            final double d = Math.hypot(cap.x - s.x, cap.z - s.z);
-            final double scaled = d / reach;
-            if (d <= settings.joinDistance() * reach && scaled < bestDist)
+            final double scaled;
+            final RegionRules.Verdict verdict = RegionRules.settlement(state, n.id, s.dimension, s.x, s.z, s.id);
+            if (verdict != null && verdict.decides())
+            {
+                // Spec 10 regions (overhaul design 1.2, D-V17): a faction takes a town in a neutral region next to one it
+                // holds (or holding its outpost); among those, the one whose capital is nearest (distance / reach).
+                if (!verdict.allowed())
+                {
+                    continue;
+                }
+                scaled = Math.hypot(cap.x - s.x, cap.z - s.z) / reach;
+            }
+            else if (ExpansionBorder.settings.enabled())
+            {
+                // Expansion border (docs/territory/expansion-border.md): the site must lie inside the faction's border;
+                // among those, the one where it lies deepest (distance / limit) takes it. Replaces joinDistance.
+                final ExpansionBorder.Zone zone = ExpansionBorder.zone(state, content, n, s.dimension, s.x, s.z, ExpansionBorder.Kind.SETTLEMENT);
+                if (zone == null || !zone.inside())
+                {
+                    continue;
+                }
+                scaled = zone.limitBlocks() <= 0 ? 0 : zone.distanceBlocks() / zone.limitBlocks();
+            }
+            else
+            {
+                final double d = Math.hypot(cap.x - s.x, cap.z - s.z);
+                if (d > settings.joinDistance() * reach)
+                {
+                    continue;
+                }
+                scaled = d / reach;
+            }
+            if (scaled < bestDist)
             {
                 best = n;
                 bestDist = scaled;
@@ -286,7 +321,8 @@ public final class Founding
         return n;
     }
 
-    static List<String> twoPersonalities(final Content content, final CultureDef culture, final SplittableRandom rng)
+    /** Two personalities drawn by the culture's weights (also spec 10's Free Cities, overhaul design 4.3). */
+    public static List<String> twoPersonalities(final Content content, final CultureDef culture, final SplittableRandom rng)
     {
         final Map<String, Double> pool = new LinkedHashMap<>();
         for (final String p : content.personalities.keySet())

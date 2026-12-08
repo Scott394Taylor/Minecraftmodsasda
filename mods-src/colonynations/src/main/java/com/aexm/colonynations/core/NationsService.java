@@ -101,22 +101,35 @@ public final class NationsService
         com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
+        ExpansionBorderGuard.clear();
         com.aexm.colonynations.economy.EconomySettings.reset();
+        EmeraldCountryService.clear();
         OutpostColonies.clear();
         OutpostWalls.clear();
         OutpostWallWorks.clear();
+        OutpostSites.clear();
+        OutpostService.clear();
         com.aexm.colonynations.outpost.Pressure.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();
         com.aexm.colonynations.war.Cession.reset();
         CapitalService.stop();
+        CapitalGenService.clear();
         CapitalHutKeeper.clear();
         com.aexm.colonynations.capital.CapitalHuts.enabled = true;
+        com.aexm.colonynations.capital.CapitalKit.enabled = true;
+        com.aexm.colonynations.capital.LeaderCitizen.enabled = true;
+        com.aexm.colonynations.capital.LeaderLook.reset();
         com.aexm.colonynations.clergy.ClergyLook.reset();
+        // Spec 10 (overhaul design 3.4): the overhaul sets it again each tick while its site tiers are on.
+        com.aexm.colonynations.faction.Factions.preferredCapital = null;
         ServiceKeeper.clear();
+        CitizenTradeService.clear();
         if (s != null)
         {
             s.territory.close();
+            s.watcher.close(); // the site screen thread (docs/17-founding-sites.md)
         }
     }
 
@@ -287,6 +300,8 @@ public final class NationsService
             MineColoniesHooks.registerExisting(this);
         }
 
+        // Expansion border (docs/territory/expansion-border.md): where factions may settle and found outposts
+        com.aexm.colonynations.territory.ExpansionBorder.settings = NationsConfig.expansionBorderSettings();
         // Outposts (spec 05): the config's caps and founding numbers for the pure rules
         OutpostService.applySettings(this);
         // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy
@@ -304,8 +319,13 @@ public final class NationsService
         // Outposts Phase 2a: wall plans, inside a time budget per tick (design 7.1 to 7.4)
         OutpostWalls.tick(this);
         OutpostWallWorks.tick(this);
+        // Outposts Phase 4: AI site search, inside a time budget per tick (design 11)
+        OutpostSites.tick(this);
         // Capitals Phase 4: capital huts taken down outside the capital, capital colony sent to players (design 6.3, 9.3)
         CapitalHutKeeper.tick(this);
+        // Capitals Phase 7: capital packs generated for the capitals' style packs on a background thread (design 15.22)
+        CapitalGenService.applySettings();
+        CapitalGenService.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
         power.tick();
         advanceClock(overworld.getDayTime() / 24000L);
@@ -334,6 +354,8 @@ public final class NationsService
         territory.tick(ticks);
         // Emerald Economy: TreasuryChangedEvent and BankruptcyEvent for what the ledger recorded this tick
         EconomyService.tick(this, ticks);
+        // Emerald Economy Phase 3b: citizen trade at Market huts in real colonies (economy design 10.2)
+        CitizenTradeService.tick(this, ticks);
         EconomyService.postEvents(this);
         if (NationsConfig.SPAWNING.get())
         {

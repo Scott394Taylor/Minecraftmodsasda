@@ -127,7 +127,8 @@ public final class TerrainProbe
     }
 
     /** Blocks that stand on the ground but are not the ground: tree trunks and crowns, cacti, bamboo, huge mushrooms. */
-    private static boolean notGround(final BlockState state)
+    /** Trees, cacti, bamboo and huge mushrooms: blocks that stand on the ground but are not ground. */
+    public static boolean notGround(final BlockState state)
     {
         return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.CACTUS) || state.is(Blocks.BAMBOO)
             || state.is(Blocks.BROWN_MUSHROOM_BLOCK) || state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.MUSHROOM_STEM);

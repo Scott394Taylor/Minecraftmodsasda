@@ -1,0 +1,74 @@
+{
+  "unlocks": [
+    {
+      "building": "monument",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C234",
+        "basis-capitals C235",
+        "basis-holy_lordship S1",
+        "basis-holy_lordship S5"
+      ],
+      "name": "colonynations.core.monument",
+      "note": "colonynations.core.monument.holy_lordship.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C222",
+        "basis-capitals C235"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.holy_lordship.note"
+    },
+    {
+      "building": "ritual_site",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C237",
+        "basis-capitals C221",
+        "basis-capitals C222"
+      ],
+      "name": "colonynations.core.ritual_site",
+      "note": "colonynations.core.ritual_site.holy_lordship.note"
+    },
+    {
+      "building": "agricultural_works",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C243",
+        "basis-capitals C244",
+        "basis-capitals C235"
+      ],
+      "name": "colonynations.core.agricultural_works",
+      "note": "colonynations.core.agricultural_works.holy_lordship.note"
+    },
+    {
+      "building": "grand_market",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C230",
+        "basis-capitals C231",
+        "basis-capitals C232",
+        "basis-capitals C233"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.holy_lordship.note"
+    },
+    {
+      "building": "observatory",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C238",
+        "basis-capitals C239",
+        "basis-capitals C240",
+        "basis-capitals C241",
+        "basis-capitals C242",
+        "basis-capitals C236"
+      ],
+      "name": "colonynations.core.observatory",
+      "note": "colonynations.core.observatory.holy_lordship.note"
+    }
+  ]
+}

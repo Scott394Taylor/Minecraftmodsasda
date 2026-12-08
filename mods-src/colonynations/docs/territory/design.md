@@ -549,6 +549,11 @@ outposts.
 
 These numbers are unit tests (`AdjacencyTest#theWorkedExampleOfDesignSection10`).
 
+**Emerald Economy (module 06, its design 20.14).** With the economy's politics on, `Adjacency` also counts the emerald
+country chunks on each shared border edge (a 4th count, `emerald`, 0 to 2 an edge) and pressure becomes
+`min(1, 0.5 a + 0.5 c + 0.25 e)`, e = emerald / (2 L) (`BorderEffects.emeraldWeight`, config
+`economy.geography.borderWeight`). Without the economy the weight is 0 and everything above is unchanged.
+
 ### 10.4 API, events, command, config
 
 - `INationsApi#territoryAdjacency(a, b)` gives, as seen from A: border (chunk edges), contested chunks of A and of B,

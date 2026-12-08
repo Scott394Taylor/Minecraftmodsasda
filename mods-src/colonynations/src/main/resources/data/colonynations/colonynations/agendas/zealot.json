@@ -1,0 +1,12 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "pious_leader": 3
+  },
+  "likes": [
+    "same_faith"
+  ],
+  "dislikes": [
+    "other_faith"
+  ]
+}

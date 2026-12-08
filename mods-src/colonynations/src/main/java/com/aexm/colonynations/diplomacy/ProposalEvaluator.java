@@ -47,7 +47,13 @@ public final class ProposalEvaluator
         DISTRUST("colonynations.reason.distrust"),
         WANT_BETTER_TERMS("colonynations.reason.better_terms"),
         /** Balance of Power Phase 3c: a treaty only a war or an ultimatum makes (the vassal treaty), or switched off. */
-        NOT_OFFERED("colonynations.reason.not_offered");
+        NOT_OFFERED("colonynations.reason.not_offered"),
+        /** Spec 10 Phase 5 (docs/overhaul/design.md 8.3): no alliance or defensive pact with an Oath-breaker. */
+        UNRELIABLE("colonynations.reason.unreliable"),
+        /** Spec 10 Phase 5 (design 8.5): an alliance or defensive pact needs a declared friendship held in the last 30 days. */
+        NEEDS_FRIENDSHIP("colonynations.reason.needs_friendship"),
+        /** Spec 10 Phase 5 (design 8.5): no open borders or friendship while either side denounces the other. */
+        DENOUNCED("colonynations.reason.denounced");
 
         public final String key;
 
@@ -132,7 +138,7 @@ public final class ProposalEvaluator
         // Balance of Power Phase 3c (docs/power/design.md section 14.2): a treaty of submission is no trade, so an embargo
         // does not stop it, and no government's list of treaties forbids submitting (D-P35).
         final boolean submission = treaty.subordinate;
-        if (submission && (!treaty.proposable || !Subordination.enabled))
+        if (submission && (!treaty.proposable || !Subordination.enabled) || !Treaties.offered(treaty))
         {
             return refuse(Reason.NOT_OFFERED, threshold);
         }
@@ -148,7 +154,8 @@ public final class ProposalEvaluator
         {
             return refuse(Reason.MOD_MISSING, threshold);
         }
-        if (!submission && gov != null && !gov.allowedTreaties.isEmpty() && !gov.allowedTreaties.contains(treaty.id))
+        // A module's own treaty (spec 10's declared friendship) is outside the governments' lists, which name 01's treaties.
+        if (!submission && treaty.system == null && gov != null && !gov.allowedTreaties.isEmpty() && !gov.allowedTreaties.contains(treaty.id))
         {
             return refuse(Reason.GOVERNMENT_FORBIDS, threshold);
         }
@@ -228,6 +235,25 @@ public final class ProposalEvaluator
     public static boolean helpsNeeds(final Map<String, Double> factors)
     {
         return factors.containsKey("trade") || factors.containsKey("aid");
+    }
+
+    /** A refusal that no value can change (standing, prerequisites, rules): not worth a button. */
+    public static boolean hard(final Reason reason)
+    {
+        return switch (reason)
+        {
+            case ACCEPTED, LOW_VALUE, DISLIKE, DISTRUST, WANT_BETTER_TERMS -> false;
+            default -> true;
+        };
+    }
+
+    /**
+     * {@code res}, unless another module's hard rule ({@code reason}, spec 10's {@code DiplomacyRules#refusal}) refuses
+     * the treaty: then a refusal with that reason. 01's own hard refusals (already active, standing, ...) stay first.
+     */
+    public static Result overrule(final Result res, final Reason reason)
+    {
+        return reason == null || hard(res.reason()) ? res : refuse(reason, res.threshold());
     }
 
     private static Result refuse(final Reason reason, final double threshold)

@@ -97,7 +97,13 @@ public final class CapitalHutBuildings
         {
             b.addBuildingModuleProducer(CapitalHutModules.living(hut)).addBuildingModuleProducer(BuildingModules.BED);
         }
-        return b.addBuildingModuleProducer(CapitalHutModules.work(hut)).createBuildingEntry();
+        b.addBuildingModuleProducer(CapitalHutModules.work(hut));
+        if (CapitalHuts.PALACE.equals(hut))
+        {
+            // Phase 5 part 3: the Core Buildings tab, after the worker module (design 9.2).
+            b.addBuildingModuleProducer(CapitalHutModules.CORE_INFO);
+        }
+        return b.createBuildingEntry();
     }
 
     public static BlockEntityType<TileEntityColonyBuilding> blockEntity(final String hut)

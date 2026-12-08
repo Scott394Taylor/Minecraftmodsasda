@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "homeland_defense",
+  "likes": [
+    "treaty:non_aggression",
+    "treaty:defensive_pact"
+  ],
+  "dislikes": [
+    "near"
+  ]
+}

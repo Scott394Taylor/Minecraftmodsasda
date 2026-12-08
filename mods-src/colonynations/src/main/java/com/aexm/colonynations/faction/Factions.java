@@ -604,6 +604,16 @@ public final class Factions
             // Capitals (spec 08, docs/capitals/design.md 4.2): a capital an enemy occupies in a running war is lost
             // ("captured"), but only to a settlement of the faction that is not occupied itself; false with the module off.
             final boolean occupied = held && com.aexm.colonynations.capital.Capitals.lostToOccupation(state, cap);
+            // Capitals Q-C6 (Scott 2026-12-08, design 4.2): a capital an enemy took is the capital again once freed in that war.
+            final Settlement freed = com.aexm.colonynations.capital.Capitals.liberatedCapital(state, n);
+            if (freed != null)
+            {
+                final String was = n.capital;
+                n.capital = freed.id;
+                record(n, day, FactionEvent.CAPITAL, freed.name, cap == null ? null : cap.name);
+                changes.add(new Change(Type.CAPITAL_CHANGED, n.id, freed.id, was));
+                continue;
+            }
             if (held && !occupied)
             {
                 continue;
@@ -618,6 +628,10 @@ public final class Factions
                 end(n, day, changes);
                 continue;
             }
+            if (occupied)
+            {
+                com.aexm.colonynations.capital.Capitals.noteOccupied(state, n, cap, day);
+            }
             final String old = n.capital;
             n.capital = next.id;
             record(n, day, FactionEvent.CAPITAL, next.name, cap == null ? null : cap.name);
@@ -627,12 +641,21 @@ public final class Factions
     }
 
     /**
+     * Spec 10 (docs/overhaul/design.md 3.4, agreed with the Capitals and Outposts threads): settlements {@link #nextCapital}
+     * tries first among the free full ones, or null (every other case, and with the overhaul's site tiers off). Set each
+     * tick by the overhaul ({@code TierCapService}), cleared at server stop. Must be pure and cheap: no chunk, no colony.
+     */
+    public static volatile java.util.function.BiPredicate<WorldState, Settlement> preferredCapital;
+
+    /**
      * Spec 08 section 1.3 order (docs/capitals/design.md 4.3, D-C8): highest tier, then highest population, then highest
      * connectivity (spec 02's network, last measured; -1 = never measured ranks lowest), then the shortest cost distance
      * to the old capital (computed only for candidates still tied; {@code Capitals.costDistance}, straight chunks x the
      * cheapest terrain cost as fallback), then the oldest settlement, then id. Outposts (spec 05) are passed over while
      * the faction still holds a full settlement (docs/outposts/design.md section 10.5, D-O19). Settlements an enemy
-     * occupies in a running war come after all free ones (Capitals, design 4.2).
+     * occupies in a running war come after all free ones (Capitals, design 4.2). Spec 10 (docs/overhaul/design.md 3.4):
+     * while {@link #preferredCapital} is set, the free full settlements it accepts (the faction's held province capitals)
+     * are tried first, in the same order; then the four groups as before.
      */
     public static Settlement nextCapital(final WorldState state, final Nation n, final Settlement old)
     {
@@ -656,6 +679,24 @@ public final class Factions
         final List<Settlement> heldOutposts = com.aexm.colonynations.capital.Capitals.occupiedOnes(state, outposts);
         full.removeAll(heldFull);
         outposts.removeAll(heldOutposts);
+        // Spec 10 (overhaul design 3.4): a held province capital first, among the free full settlements only.
+        final java.util.function.BiPredicate<WorldState, Settlement> preferred = preferredCapital;
+        if (preferred != null)
+        {
+            final List<Settlement> first = new ArrayList<>();
+            for (final Settlement s : full)
+            {
+                if (preferred.test(state, s))
+                {
+                    first.add(s);
+                }
+            }
+            final Settlement best = com.aexm.colonynations.capital.Capitals.best(first, old);
+            if (best != null)
+            {
+                return best;
+            }
+        }
         for (final List<Settlement> group : List.of(full, outposts, heldFull, heldOutposts))
         {
             final Settlement best = com.aexm.colonynations.capital.Capitals.best(group, old);

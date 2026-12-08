@@ -1,0 +1,92 @@
+package com.aexm.colonynations.overhaul.border;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Spec 10's part of Colony Nations' saved state (docs/overhaul/design.md section 14.1 "Module state"), the field
+ * {@code WorldState.overhaul}: additive, so the save schema stays 2. Record version 1. Later phases add their records
+ * here (site tiers, Allegiance, Public Order, diplomacy).
+ */
+public final class OverhaulRecord
+{
+    public static final int VERSION = 1;
+
+    public int version = VERSION;
+    /** Culture borders by settlement id (Phase 2 part 2). */
+    public Map<String, BorderRecord> borders = new LinkedHashMap<>();
+    /** Migration from 03 by dimension id (Phase 2 part 2). */
+    public Map<String, MigrationRecord> migrations = new LinkedHashMap<>();
+    /**
+     * Phase 3 part 1 (design 3.3): ranks Colony Nations switched MineColonies' {@code PLACE_HUTS} off for at a site tier's
+     * hut cap, by settlement id, so exactly those come back below the cap or when the cap goes.
+     */
+    public Map<String, List<Integer>> placeHutsOff = new LinkedHashMap<>();
+    /** Phase 3 part 2 (design 4.3): Allegiance by settlement id. */
+    public Map<String, com.aexm.colonynations.overhaul.order.OrderRecord> orders = new LinkedHashMap<>();
+    /** Phase 3 part 2 (design 4.3, D-V39): minor factions (Free Cities) by nation id. */
+    public Map<String, com.aexm.colonynations.overhaul.order.MinorRecord> minors = new LinkedHashMap<>();
+    /** The last overhaul day whose Allegiance update ran (-1: never). */
+    public long orderDay = -1;
+    /** Public Order (design 5.3): province key (dimension, province, faction) -> overhaul day of its last rebellion. */
+    public Map<String, Long> orderRebellions = new LinkedHashMap<>();
+    /** Phase 3 part 4 (design 6.2): governors by target key ({@code province:<province key>} or {@code settlement:<id>}). */
+    public Map<String, com.aexm.colonynations.overhaul.order.GovernorRecord> governors = new LinkedHashMap<>();
+    /** Phase 3 part 5 (design 3.4): walls of walled AI capitals by settlement id. */
+    public Map<String, com.aexm.colonynations.overhaul.tier.CapitalWallRecord> walls = new LinkedHashMap<>();
+    /** Phase 4 (design 7.1): Provincial Decrees in force by {@code Decrees.key} ("province key#decree"). */
+    public Map<String, com.aexm.colonynations.overhaul.decree.DecreeRecord> decrees = new LinkedHashMap<>();
+    /** Phase 4 (design 7.1): a revoked decree's key -> the overhaul day from which it may be issued there again. */
+    public Map<String, Long> decreeCooldowns = new LinkedHashMap<>();
+    /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
+    public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
+
+    public void repair()
+    {
+        if (version < 1) version = VERSION;
+        if (borders == null) borders = new LinkedHashMap<>();
+        if (migrations == null) migrations = new LinkedHashMap<>();
+        if (placeHutsOff == null) placeHutsOff = new LinkedHashMap<>();
+        placeHutsOff.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().isEmpty());
+        placeHutsOff.replaceAll((id, ranks) -> new ArrayList<>(ranks.stream().filter(java.util.Objects::nonNull).toList()));
+        borders.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().dimension == null);
+        borders.forEach((id, b) -> {
+            b.settlement = id;
+            b.repair();
+        });
+        migrations.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        migrations.forEach((id, m) -> {
+            m.dimension = id;
+            m.repair();
+        });
+        if (orders == null) orders = new LinkedHashMap<>();
+        orders.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        orders.values().forEach(com.aexm.colonynations.overhaul.order.OrderRecord::repair);
+        if (minors == null) minors = new LinkedHashMap<>();
+        minors.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().settlement == null);
+        minors.forEach((id, m) -> {
+            m.nation = id;
+            m.repair();
+        });
+        if (orderDay < -1) orderDay = -1;
+        if (orderRebellions == null) orderRebellions = new LinkedHashMap<>();
+        orderRebellions.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (governors == null) governors = new LinkedHashMap<>();
+        governors.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().equals(e.getValue().target)
+            || !e.getValue().valid());
+        governors.values().forEach(com.aexm.colonynations.overhaul.order.GovernorRecord::repair);
+        if (walls == null) walls = new LinkedHashMap<>();
+        walls.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        walls.values().forEach(com.aexm.colonynations.overhaul.tier.CapitalWallRecord::repair);
+        if (decrees == null) decrees = new LinkedHashMap<>();
+        decrees.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getValue().valid()
+            || !e.getKey().equals(com.aexm.colonynations.overhaul.decree.Decrees.key(e.getValue().province, e.getValue().decree)));
+        decrees.values().forEach(com.aexm.colonynations.overhaul.decree.DecreeRecord::repair);
+        if (decreeCooldowns == null) decreeCooldowns = new LinkedHashMap<>();
+        decreeCooldowns.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
+        diplomacy.repair();
+    }
+}

@@ -61,6 +61,17 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue OUTPOST_WALL_MICROS;
     public static final ModConfigSpec.BooleanValue OUTPOST_SUPPLY;
     public static final ModConfigSpec.IntValue OUTPOST_PRESSURE_CHUNKS;
+    public static final ModConfigSpec.BooleanValue OUTPOST_AI_FOUNDING;
+    public static final ModConfigSpec.IntValue OUTPOST_SITE_MICROS;
+    // Outposts Phase 5a (docs/outposts/design.md section 9 and 16)
+    public static final ModConfigSpec.BooleanValue OUTPOST_CAPTURE;
+    public static final ModConfigSpec.BooleanValue OUTPOST_CHARTER;
+    public static final ModConfigSpec.IntValue OUTPOST_CHARTER_DAYS;
+    public static final ModConfigSpec.DoubleValue OUTPOST_CHARTER_EMERALDS;
+    // Outposts Phase 5a part 2 (real colonies; design 9.1 to 9.3 and 16)
+    public static final ModConfigSpec.EnumValue<Removal> OUTPOST_ABANDON_MODE;
+    public static final ModConfigSpec.BooleanValue OUTPOST_PLAYER_SURRENDER;
+    public static final ModConfigSpec.BooleanValue OUTPOST_AI_CAPTURES_PLAYERS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -71,6 +82,16 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
     public static final ModConfigSpec.IntValue ECONOMY_REFORM_DAYS;
     public static final ModConfigSpec.DoubleValue ECONOMY_REFORM_STABILITY;
+    // Emerald Economy Phase 4b part 1 (design 5.1, 5.2, 20.11): emerald country and mining
+    public static final ModConfigSpec.BooleanValue ECONOMY_MINING;
+    public static final ModConfigSpec.BooleanValue ECONOMY_POLITICS;
+    public static final ModConfigSpec.DoubleValue ECONOMY_BORDER_WEIGHT;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ECONOMY_EXTRA_BIOMES;
+    // Emerald Economy Phase 4b part 2 (design 4.1, 4.3, 20.12): the purse refill switch and attrition
+    public static final ModConfigSpec.BooleanValue ECONOMY_LEGACY_PURSE_INCOME;
+    public static final ModConfigSpec.DoubleValue ECONOMY_ATTRITION;
+    // Emerald Economy Phase 4b part 5 (design 11.1, 12, 20.15): taxes in kind and labour, the storehouse, rations
+    public static final ModConfigSpec.BooleanValue ECONOMY_STOREHOUSE;
     /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
     public static final ModConfigSpec.BooleanValue RELIGION;
     public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
@@ -112,10 +133,22 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue CAPITAL_REBUILD_DISCOUNT_COUNT;
     public static final ModConfigSpec.DoubleValue CAPITAL_GROWTH_BONUS;
     public static final ModConfigSpec.BooleanValue CAPITAL_SYNC_PLAYERS;
+    public static final ModConfigSpec.BooleanValue CAPITAL_LIBERATION_RETURNS;
     public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
+    public static final ModConfigSpec.BooleanValue CAPITAL_AI_KIT;
+    public static final ModConfigSpec.BooleanValue CAPITAL_AI_LEADER;
+    public static final ModConfigSpec.BooleanValue CAPITAL_AI_LEADER_LOOK;
     public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
+    public static final ModConfigSpec.BooleanValue CAPITAL_CORE;
+    public static final ModConfigSpec.IntValue CAPITAL_SLOTS;
+    public static final ModConfigSpec.IntValue CAPITAL_CITY_SLOTS;
+    public static final ModConfigSpec.DoubleValue CAPITAL_REPLACE_COST;
+    public static final ModConfigSpec.IntValue CAPITAL_REPLACE_COOLDOWN;
+    public static final ModConfigSpec.IntValue CAPITAL_CORE_REVIEW;
+    public static final ModConfigSpec.BooleanValue CAPITAL_GEN_RUNTIME;
+    public static final ModConfigSpec.IntValue CAPITAL_GEN_ATTEMPTS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -180,6 +213,16 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue FOUND_RADIUS;
     public static final ModConfigSpec.DoubleValue MAX_ROUGHNESS;
     public static final ModConfigSpec.DoubleValue MAX_WATER;
+    /** Founding sites (docs/17-founding-sites.md): generator screen at planning, moves after a refusal, levelling. */
+    public static final ModConfigSpec.BooleanValue SCREEN_SITES;
+    public static final ModConfigSpec.IntValue SCREEN_SHIFT;
+    public static final ModConfigSpec.IntValue RELOCATE_SHIFT;
+    public static final ModConfigSpec.BooleanValue LEVEL_GROUND;
+    public static final ModConfigSpec.DoubleValue LEVELLED_ROUGHNESS;
+    public static final ModConfigSpec.IntValue BLEND_APRON;
+    public static final ModConfigSpec.BooleanValue NEAR_SPAWN_TOWN;
+    public static final ModConfigSpec.IntValue NEAR_SPAWN_MIN;
+    public static final ModConfigSpec.IntValue NEAR_SPAWN_MAX;
     public static final ModConfigSpec.DoubleValue JOIN_CHANCE;
     public static final ModConfigSpec.IntValue MAX_SETTLEMENTS_PER_NATION;
     public static final ModConfigSpec.DoubleValue VILLAGE_CHANCE;
@@ -281,6 +324,11 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue FACTIONS;
     public static final ModConfigSpec.BooleanValue PLAYER_ONE_FACTION;
     public static final ModConfigSpec.BooleanValue FACTION_PANEL;
+    public static final ModConfigSpec.BooleanValue EXPANSION_BORDER;
+    public static final ModConfigSpec.DoubleValue EXPANSION_BORDER_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue OUTPOST_BORDER_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue EXPANSION_BORDER_MAX_CHUNKS;
+    public static final ModConfigSpec.BooleanValue OUTPOST_BORDER_REPLACES_DISTANCE;
     public static final ModConfigSpec.BooleanValue SYNC_COLONY_RANKS;
     public static final ModConfigSpec.IntValue LEAVE_COOLDOWN_DAYS;
     public static final ModConfigSpec.DoubleValue LEAVE_STABILITY_PENALTY;
@@ -326,7 +374,8 @@ public final class NationsConfig
         REGION_SIZE = b.comment("Side of one planning region in blocks. At most one settlement per region (spec default ~1 per 1500x1500).")
             .defineInRange("regionSize", site.regionSize(), 256, 16384);
         DENSITY = b.comment("Chance that a region holds a settlement (0..1).").defineInRange("density", site.density(), 0.0, 1.0);
-        MIN_SPAWN_DISTANCE = b.comment("No settlement within this many blocks of world spawn.").defineInRange("minSpawnDistance", site.minSpawnDistance(), 0, 100000);
+        MIN_SPAWN_DISTANCE = b.comment("No settlement within this many blocks of world spawn (300 since 0.100.0, Scott 2026-12-08: towns 300 to",
+                "1,200 blocks from spawn; was 1000).").defineInRange("minSpawnDistance", 300, 0, 100000);
         MIN_SETTLEMENT_DISTANCE = b.comment("Minimum distance between two AI settlements.").defineInRange("minSettlementDistance", site.minSettlementDistance(), 64, 10000);
         MIN_COLONY_DISTANCE = b.comment("No AI settlement within this many blocks of any existing MineColonies colony (player or not).")
             .defineInRange("minColonyDistance", 500, 64, 10000);
@@ -342,6 +391,33 @@ public final class NationsConfig
             .defineInRange("foundRadius", 176, 64, 512);
         MAX_ROUGHNESS = b.comment("Largest standard deviation of ground height (blocks) on a founding site.").defineInRange("maxRoughness", 3.5, 0.5, 20.0);
         MAX_WATER = b.comment("Largest share of water surface on a founding site.").defineInRange("maxWater", 0.15, 0.0, 1.0);
+        SCREEN_SITES = b.comment("Judge a planned site's land from the world generator before planning it (no chunk is loaded): too much",
+                "water or too rough ground moves the site to the nearest land that fits, within screenShift blocks, or leaves the region",
+                "empty, so borders are only drawn where a town can be founded. Runs on a background thread.")
+            .define("screenSites", true);
+        SCREEN_SHIFT = b.comment("Farthest a planned site may move to land that fits (blocks; 0 = only the planned spot is judged).")
+            .defineInRange("screenShift", 240, 0, 600);
+        RELOCATE_SHIFT = b.comment("When founding refuses a planned settlement's ground (water or terrain), the generator is asked for the",
+                "nearest land that fits within this many blocks and the settlement (and its borders) moves there; at most twice per",
+                "settlement. 0 = never move.")
+            .defineInRange("relocateShift", 320, 0, 800);
+        LEVEL_GROUND = b.comment("Level the ground under each building when a settlement is founded: cut natural blocks up to 10 above",
+                "the building's floor and fill up to 8 below it, blend the land around it (blendApron) and keep water and lava out, so",
+                "sites up to levelledRoughness are founded instead of refused.")
+            .define("levelGround", true);
+        LEVELLED_ROUGHNESS = b.comment("Largest standard deviation of ground height (blocks) on a founding site while levelGround is on.")
+            .defineInRange("levelledRoughness", 7.0, 0.5, 20.0);
+        BLEND_APRON = b.comment("While levelGround is on: how far (blocks) around each building's one-block walkway the ground is cut or",
+                "filled to a slope of one block up or down per block, so it meets the land around without a cliff or a pit. Water and",
+                "lava beside the worked ground are banked off with a block of the ground there (stone for lava). 0 = footprint and",
+                "walkway only.")
+            .defineInRange("blendApron", 8, 0, 16);
+        NEAR_SPAWN_TOWN = b.comment("Plan one AI settlement near world spawn, due north, east, south or west of it (the first direction",
+                "with land that fits, picked from the world seed), between nearSpawnMin and nearSpawnMax blocks from spawn, as soon as a",
+                "player is online in the overworld. Once per world (Scott, 2026-12-08).")
+            .define("nearSpawnTown", true);
+        NEAR_SPAWN_MIN = b.comment("Nearest the near-spawn settlement may be to world spawn (blocks).").defineInRange("nearSpawnMin", 300, 0, 10000);
+        NEAR_SPAWN_MAX = b.comment("Farthest the near-spawn settlement may be from world spawn (blocks).").defineInRange("nearSpawnMax", 1200, 64, 20000);
         final Founding.Settings f = Founding.Settings.defaults();
         JOIN_CHANCE = b.comment("Chance a new settlement joins a nearby nation of its culture instead of founding its own.")
             .defineInRange("joinChance", f.joinChance(), 0.0, 1.0);
@@ -570,6 +646,22 @@ public final class NationsConfig
         FACTION_PANEL = b.comment("The Faction panel (spec 02 Phase 2): a key (default comma, change it in Controls) opens a list of the",
                 "factions you have met and their details. Off: the key does nothing and the server answers no panel requests.")
             .define("panel", true);
+        EXPANSION_BORDER = b.comment("The expansion border (docs/territory/expansion-border.md): a faction may settle a new settlement only within",
+                "expansionBorderMultiplier x the border radius of one of its settlements or outposts in that dimension, and found an",
+                "outpost only within outpostBorderMultiplier times that. The first settlement is free. Applies to AI factions (joining",
+                "a new town) and players (placing a Town Hall, founding an outpost). Off: no such limit.").define("expansionBorder", true);
+        EXPANSION_BORDER_MULTIPLIER = b.comment("A new settlement must lie within this many times a holding's border radius (territory radius),",
+                "at most expansionBorderMaxChunks.")
+            .defineInRange("expansionBorderMultiplier", 5.0, 1.0, 100.0);
+        EXPANSION_BORDER_MAX_CHUNKS = b.comment("Largest expansion border around one holding, in chunks (Scott: settlements within 15 chunks, so",
+                "outposts, at twice that, reach further). 0 = no cap: only the multiplier counts.")
+            .defineInRange("expansionBorderMaxChunks", 15.0, 0.0, 256.0);
+        OUTPOST_BORDER_MULTIPLIER = b.comment("A new outpost may lie this many times further out than a new settlement (2 = twice the expansion border).")
+            .defineInRange("outpostBorderMultiplier", 2.0, 1.0, 20.0);
+        OUTPOST_BORDER_REPLACES_DISTANCE = b.comment("While the expansion border is on, the outpost border replaces outposts.maxDistanceChunks as the outpost's",
+                "distance limit. Off (Scott's choice, the default): an outpost must meet both (maxDistanceChunks from a settlement and",
+                "inside the outpost border).")
+            .define("outpostBorderReplacesMaxDistance", false);
 
         b.push("network");
         NETWORK = b.comment("The faction network (spec 02 Phase 3, docs/factions/design.md section 12): connectivity of each settlement to",
@@ -792,6 +884,28 @@ public final class NationsConfig
                 "outposts' upkeep. Off: no outpost's supply, morale or readiness changes.").define("supply", true);
         OUTPOST_PRESSURE_CHUNKS = b.comment("Phase 3b (design 10.2): an outpost within this many chunks of a chunk another faction owns counts",
                 "toward that faction's threat and border proximity from the outpost's owner.").defineInRange("pressureChunks", 16, 1, 64);
+        OUTPOST_AI_FOUNDING = b.comment("Phase 4 (design 11): AI factions look for outpost sites on their council day (every 10 days) and found",
+                "one when a site scores at least 0.40 and the day's roll (0.3 x founding reach) succeeds. Reads only sampled terrain of",
+                "the territory module (needs territory.enabled); never loads a chunk. Off: AI factions found no outposts by themselves.")
+            .define("aiFounding", true);
+        OUTPOST_SITE_MICROS = b.comment("Server time the AI site search may use per tick, in microseconds (design 11.6).")
+            .defineInRange("siteSearchMicros", 200, 50, 5000);
+        OUTPOST_CAPTURE = b.comment("Phase 5a (design 9.1, 9.2): an outpost won in a siege or by surrender, or ceded at peace (war goal",
+                "border_settlement), changes hands; off: a siege only occupies it, a starving garrison abandons it.").define("capture", true);
+        OUTPOST_CHARTER = b.comment("Phase 5a (design 9.4): an outpost held charterDays days with a road to its faction's settlements may be",
+                "chartered into a full settlement for charterEmeralds (AI factions on their council day with twice the cost).")
+            .define("charter", true);
+        OUTPOST_CHARTER_DAYS = b.comment("Days an outpost must be held before a charter (spec 05: 10).").defineInRange("charterDays", 10, 0, 365);
+        OUTPOST_CHARTER_EMERALDS = b.comment("Emeralds a charter costs (game balance; the spec gives no number).")
+            .defineInRange("charterEmeralds", 100.0, 0.0, 100000.0);
+        OUTPOST_ABANDON_MODE = b.comment("Phase 5a part 2 (design 9.3): what an abandoned outpost with a real colony becomes. RUINS keeps the colony,",
+                "its buildings and containers in place and protected (members keep their ranks to empty it); REMOVE deletes the colony",
+                "(buildings stay as plain blocks, hut inventories drop as items). Citizens go home to the parent first either way.")
+            .defineEnum("abandonMode", Removal.RUINS);
+        OUTPOST_PLAYER_SURRENDER = b.comment("Phase 5a part 2 (design 8.2, 9.2): whether a player faction's real outpost can surrender or be abandoned",
+                "by the supply rule (3 days of garrison morale below 20). Off: only its defense rating falls.").define("playerSurrender", false);
+        OUTPOST_AI_CAPTURES_PLAYERS = b.comment("Phase 5a part 2 (design 9.1): an AI faction's won siege of a player faction's outpost transfers it",
+                "(AI wars against players are off unless government.war.againstPlayers is on).").define("aiCapturesPlayerOutposts", true);
         b.pop();
 
         b.push("economy");
@@ -811,6 +925,32 @@ public final class NationsConfig
             .defineInRange("reformTransitionDays", 30, 1, 3650);
         ECONOMY_REFORM_STABILITY = b.comment("Stability target lost while a faction's exchange mode changes after a reform.")
             .defineInRange("reformStability", 5.0, 0.0, 100.0);
+        b.push("money");
+        ECONOMY_LEGACY_PURSE_INCOME = b.comment("Phase 4b (design 4.3): AI town purses refill by themselves each day (1 + 0.25 x people, up to 32 + 4 x people),",
+                "as before the Emerald Economy. Off: a town's emeralds come only from wages, mining, the Mint and trade.")
+            .define("legacyPurseIncome", com.aexm.colonynations.economy.EconomySettings.LEGACY_PURSE_INCOME);
+        ECONOMY_ATTRITION = b.comment("Phase 4b (design 4.1): share of every AI town purse and citizen purse lost each day (coin worn, buried or",
+                "hoarded); the sink that keeps the money supply bounded. Game balance, not history.")
+            .defineInRange("attrition", com.aexm.colonynations.economy.EconomySettings.ATTRITION, 0.0, 0.1);
+        b.pop();
+        ECONOMY_STOREHOUSE = b.comment("Phase 4b (design 11.1, 12): AI towns pay taxes in kind and labour (goods from their stock to the capital's,",
+                "the faction storehouse) where their government's exchange mode has them, and the storehouse of a rations or",
+                "redistribution government (Pharaonic Throne, Sapa Empire) issues food, goods and luxury to its towns, whose morale",
+                "then follows how well they are supplied (adequacy). Off: none of these.").define("storehouse", true);
+        b.push("geography");
+        ECONOMY_MINING = b.comment("Phase 4b (design 5.2): simulated AI towns mine emeralds each dawn, price_rules emeraldsPerMineLevel x richness",
+                "x their miner levels. Richness is the share of the 9 x 9 chunks around a town whose biome is emerald country.").define("mining", true);
+        ECONOMY_EXTRA_BIOMES = b.comment("Biome ids added to emerald country (design 5.1), on top of the biome tag colonynations:emerald_biomes and the",
+                "biomes whose generation places an ore of #c:ores/emerald (read at server start).")
+            .defineListAllowEmpty("extraBiomes", List.of(), () -> "", o -> o instanceof String);
+        ECONOMY_POLITICS = b.comment("Phase 4b (design 5.3): emeralds in AI choices. Emerald country near a faction raises its Mineral Wealth goal",
+                "(x 1 + 0.5 x the share nearby), conquering a rival's emerald country when it holds none adds 2 to a war plan, and a",
+                "faction whose income is below its upkeep over 30 days trades (x1.25), raids (x1.15) and conquers (x1.15) more and asks",
+                "weaker factions for tribute. Off: none of these.").define("politics", true);
+        ECONOMY_BORDER_WEIGHT = b.comment("Phase 4b part 4 (design 5.3, contested ground): with politics on and the Territory module, a shared border's",
+                "pressure (territory.adjacency) gains this x the share of its border chunks that are emerald country, capped at 1. 0: none.")
+            .defineInRange("borderWeight", 0.25, 0.0, 1.0);
+        b.pop();
         b.pop();
 
         b.push("religion");
@@ -916,6 +1056,8 @@ public final class NationsConfig
         CAPITAL_SYNC_PLAYERS = b.comment("Each dawn, player settlements' tier, population and buildings are read from their colony (read only), so the",
                 "transfer order and other modules see what the colony has (design 4.3). Off: player settlements keep the last values read.")
             .define("syncPlayerSettlements", true);
+        CAPITAL_LIBERATION_RETURNS = b.comment("A capital an enemy took in a war is the capital again when it is freed in that same war (design 4.2;",
+                "Scott's answer to Q-C6, 2026-12-08). Off: capital status stays where it moved.").define("liberationReturns", true);
         CAPITAL_MITMA = b.comment("Phase 2 part 2 (design 15.4): an AI faction whose government has the mitma institution (Sapa Empire) resettles",
                 "part of a town it gains by treaty into its towns of the same climate and moves as many settlers in from its most populous",
                 "towns (simulated towns only; Historical Basis section 5, S4).").define("mitma", true);
@@ -925,10 +1067,41 @@ public final class NationsConfig
                 "Feast Hall) may be placed and upgraded only in your faction's capital, one of each; a creative placement elsewhere is",
                 "taken down. Off: no new capital hut is placed or upgraded; huts already standing stay and nothing is taken down.")
             .define("capitalHuts", true);
+        CAPITAL_AI_KIT = b.comment("Design 15.25 (Scott 2026-12-08): an AI faction's capital is built in the world with the six capital huts at",
+                "level 1 and at least three level-3 residences. Off: AI capitals are built from their settlement template only.")
+            .define("aiCapitalKit", true);
+        CAPITAL_AI_LEADER = b.comment("Design 15.26 (Scott 2026-12-08): while the AI capital kit is on, one citizen of an AI faction's capital carries the",
+                "faction leader's name, lives in the Palace and holds the council's leader seat in the Town Hall. Off: AI capitals have no",
+                "leader citizen (a citizen already named stays as it is).").define("aiLeaderCitizen", true);
+        CAPITAL_AI_LEADER_LOOK = b.comment("Design 15.27 (Scott 2026-12-08): the AI faction leader citizen wears its own skin for its culture and",
+                "government (original art; dress from the government's historical society, design 15.27). Off: the leader seat's",
+                "stock MineColonies aristocrat look.").define("aiLeaderLook", true);
         CAPITAL_HUT_GRACE = b.comment("Phase 4 part 3 (design 15.12): with the Emerald Economy on, a player faction's capital huts charge their upkeep",
                 "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
                 "work at a staffed share of 0 until it is paid (game balance).")
             .defineInRange("hutUpkeepGraceDays", 7, 0, 365);
+        CAPITAL_CORE = b.comment("Phase 5 (design 7): core buildings (the 15 of spec 08 section 3) in faction capitals: AI factions choose, build,",
+                "raise and replace them; their effects, upkeep and Balance of Power inputs apply. Off: nothing is built and none acts;",
+                "records stay.").define("coreBuildings", true);
+        CAPITAL_SLOTS = b.comment("Core building slots of a capital (spec 08 section 3: three); one of each type, the next one refused.")
+            .defineInRange("slots", 3, 0, 15);
+        CAPITAL_CITY_SLOTS = b.comment("Core building slots of a City-tier settlement that is not the capital (D-C1: 0; the spec's alternative is 1, Q-C1).",
+                "Not used yet: no city builds core buildings in Phase 5.").defineInRange("citySlots", 0, 0, 3);
+        CAPITAL_REPLACE_COST = b.comment("Emeralds to demolish a core building and free its slot (design 7.5, game balance).")
+            .defineInRange("replaceCost", 30.0, 0.0, 10000.0);
+        CAPITAL_REPLACE_COOLDOWN = b.comment("Days a freed slot stays shut after a demolition (design 7.5, game balance).")
+            .defineInRange("replaceCooldownDays", 20, 0, 3650);
+        CAPITAL_CORE_REVIEW = b.comment("Days between an AI faction's core building reviews (design 7.4: the council review day, 10).")
+            .defineInRange("coreReviewDays", 10, 1, 365);
+        b.push("gen");
+        CAPITAL_GEN_RUNTIME = b.comment("Phase 7 (design 8.6, 15.22): when a player faction's capital colony uses a style pack with no shipped capital",
+                "theme (the shipped ones: Medieval Oak, Nordic Spruce, Minecolonies Original), a pack \"Colony Nations Capitals: <style pack>\"",
+                "is generated from that pack's materials on a background thread and written to <game folder>/blueprints/; it is reused",
+                "until the style pack or the generator changes. Off: nothing is generated; packs already written stay.")
+            .define("runtime", true);
+        CAPITAL_GEN_ATTEMPTS = b.comment("Attempts per building and form before the shipped Minecolonies Original blueprints are used instead",
+                "(one log line each; design 8.4, 8.6).").defineInRange("maxAttempts", 5, 1, 20);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
@@ -1060,6 +1233,12 @@ public final class NationsConfig
         return SPEC.isLoaded() ? PROTECTED_SHARE.get() : com.aexm.colonynations.government.Sultanate.DEFAULT_PROTECTED_SHARE;
     }
 
+    /** Roughness a founding site may have: maxRoughness, or levelledRoughness while levelGround is on (docs/17-founding-sites.md). */
+    public static double foundingRoughness()
+    {
+        return LEVEL_GROUND.get() ? Math.max(MAX_ROUGHNESS.get(), LEVELLED_ROUGHNESS.get()) : MAX_ROUGHNESS.get();
+    }
+
     public static SitePlanner.Settings siteSettings()
     {
         return new SitePlanner.Settings(REGION_SIZE.get(), DENSITY.get(), MIN_SPAWN_DISTANCE.get(),
@@ -1070,6 +1249,17 @@ public final class NationsConfig
     {
         return new Founding.Settings(JOIN_CHANCE.get(), REGION_SIZE.get() * 2, MAX_SETTLEMENTS_PER_NATION.get(), VILLAGE_CHANCE.get(),
             TOWN_CHANCE.get(), (int) Math.round(REGION_SIZE.get() * 2.33), DRIVE_TIER_FOUNDING.get());
+    }
+
+    /** The expansion border ({@code factions.expansionBorder*}) with the territory numbers; the defaults while not loaded. */
+    public static com.aexm.colonynations.territory.ExpansionBorder.Settings expansionBorderSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
+        }
+        return new com.aexm.colonynations.territory.ExpansionBorder.Settings(factions() && EXPANSION_BORDER.get(), EXPANSION_BORDER_MULTIPLIER.get(),
+            OUTPOST_BORDER_MULTIPLIER.get(), EXPANSION_BORDER_MAX_CHUNKS.get(), OUTPOST_BORDER_REPLACES_DISTANCE.get(), territoryParams(), driveParams());
     }
 
     /** Territory Phase 5 drive modifiers ({@code territory.drive}); the defaults while the config is not loaded. */
@@ -1100,7 +1290,7 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.economy.EconomySettings(ENABLED.get() && ECONOMY.get(), ECONOMY_LOG_SIZE.get(), ECONOMY_SOLVENT_DAYS.get(),
             ECONOMY_WRITE_OFF_DAYS.get(), ECONOMY_BANKRUPT_STABILITY.get(), ECONOMY_WRITE_OFF_LEGITIMACY.get(), ECONOMY_LEDGER_INCOME.get(),
-            ECONOMY_REFORM_DAYS.get(), ECONOMY_REFORM_STABILITY.get());
+            ECONOMY_REFORM_DAYS.get(), ECONOMY_REFORM_STABILITY.get(), ECONOMY_LEGACY_PURSE_INCOME.get(), ECONOMY_ATTRITION.get());
     }
 
     /** Outposts (spec 05) settings; the defaults while the config is not loaded. */
@@ -1190,6 +1380,16 @@ public final class NationsConfig
             : com.aexm.colonynations.capital.Mitma.Settings.defaults();
     }
 
+    /** Capitals Phase 7 (design 15.22): runtime capital packs; defaults while the config is not loaded. */
+    public static com.aexm.colonynations.core.CapitalGenService.Settings capitalGenSettings()
+    {
+        if (!SPEC.isLoaded())
+        {
+            return com.aexm.colonynations.core.CapitalGenService.Settings.defaults();
+        }
+        return new com.aexm.colonynations.core.CapitalGenService.Settings(CAPITAL_GEN_RUNTIME.get(), CAPITAL_GEN_ATTEMPTS.get());
+    }
+
     public static com.aexm.colonynations.capital.Capitals.Settings capitalSettings()
     {
         if (!loaded())
@@ -1205,7 +1405,8 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.capital.Capitals.Settings(ENABLED.get() && FACTIONS.get() && CAPITALS.get(), CAPITAL_SELECTION_DAYS.get(),
             CAPITAL_LOSS_LEGITIMACY.get(), CAPITAL_LOSS_STABILITY.get(), b[0], b[1], b[2], b[3], CAPITAL_REBUILD_DISCOUNT.get(),
-            CAPITAL_REBUILD_DISCOUNT_DAYS.get(), CAPITAL_REBUILD_DISCOUNT_COUNT.get(), CAPITAL_GROWTH_BONUS.get(), CAPITAL_SYNC_PLAYERS.get());
+            CAPITAL_REBUILD_DISCOUNT_DAYS.get(), CAPITAL_REBUILD_DISCOUNT_COUNT.get(), CAPITAL_GROWTH_BONUS.get(), CAPITAL_SYNC_PLAYERS.get(),
+            CAPITAL_LIBERATION_RETURNS.get());
     }
 
     public static com.aexm.colonynations.outpost.Outposts.Settings outpostSettings()
@@ -1217,6 +1418,17 @@ public final class NationsConfig
         return new com.aexm.colonynations.outpost.Outposts.Settings(ENABLED.get() && OUTPOSTS.get(), OUTPOST_BUILDING_CAP.get(),
             OUTPOST_POPULATION_CAP.get(), OUTPOST_FOOTPRINT.get(), OUTPOST_HUB_MAX_LEVEL.get(), OUTPOST_MAX_DISTANCE.get(), OUTPOST_MIN_FOREIGN.get(),
             OUTPOST_PER_SETTLEMENT.get(), OUTPOST_EXTRA.get(), OUTPOST_SUPPLY.get(), OUTPOST_PRESSURE_CHUNKS.get());
+    }
+
+    /** Outposts Phase 5a: capture and charter switches, charter days and cost (design 16). */
+    public static com.aexm.colonynations.outpost.Fates.Settings fateSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.outpost.Fates.Settings.defaults();
+        }
+        return new com.aexm.colonynations.outpost.Fates.Settings(OUTPOST_CAPTURE.get(), OUTPOST_CHARTER.get(), OUTPOST_CHARTER_DAYS.get(),
+            OUTPOST_CHARTER_EMERALDS.get(), OUTPOST_AI_CAPTURES_PLAYERS.get(), OUTPOST_PLAYER_SURRENDER.get(), false);
     }
 
     public static com.aexm.colonynations.territory.BorderEffects.Params adjacencyParams()

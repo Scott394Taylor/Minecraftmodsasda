@@ -1,0 +1,58 @@
+{
+  "pack": "Colony Nations Walls",
+  "government": "sapa_empire",
+  "basis": [
+    "basis-outposts O6"
+  ],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "sapa_empire/palisade/straight.blueprint",
+        "corner": "sapa_empire/palisade/corner.blueprint",
+        "inner_corner": "sapa_empire/palisade/inner_corner.blueprint",
+        "gate": "sapa_empire/palisade/gate.blueprint",
+        "slope1": "sapa_empire/palisade/slope1.blueprint",
+        "slope2": "sapa_empire/palisade/slope2.blueprint",
+        "slope3": "sapa_empire/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 6
+      },
+      "named": true
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "sapa_empire/stone/straight.blueprint",
+        "corner": "sapa_empire/stone/corner.blueprint",
+        "inner_corner": "sapa_empire/stone/inner_corner.blueprint",
+        "gate": "sapa_empire/stone/gate.blueprint",
+        "slope1": "sapa_empire/stone/slope1.blueprint",
+        "slope2": "sapa_empire/stone/slope2.blueprint",
+        "slope3": "sapa_empire/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 12
+      },
+      "named": true
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "sapa_empire/stone/straight.blueprint",
+        "corner": "sapa_empire/stone/corner.blueprint",
+        "inner_corner": "sapa_empire/stone/inner_corner.blueprint",
+        "gate": "sapa_empire/stone/gate.blueprint",
+        "slope1": "sapa_empire/stone/slope1.blueprint",
+        "slope2": "sapa_empire/stone/slope2.blueprint",
+        "slope3": "sapa_empire/stone/slope3.blueprint",
+        "tower": "sapa_empire/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 36
+      },
+      "named": true
+    }
+  ]
+}

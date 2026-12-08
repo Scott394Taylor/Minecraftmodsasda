@@ -1,0 +1,99 @@
+package com.aexm.colonynations.overhaul.diplomacy;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Spec 10 Phase 5's saved state (docs/overhaul/design.md 8.8), the field {@code OverhaulRecord.diplomacy}: additive, so
+ * the overhaul record stays version 1 and the save schema 2.
+ */
+public final class DiplomacyRecord
+{
+    /** Reliability (design 8.3) by faction id, 0 to 100; a faction not listed yet gets its migration value on first use. */
+    public Map<String, Double> reliability = new LinkedHashMap<>();
+    /** Grievance scores (design 8.4) by {@link Grievances#key} ("holder&lt;target"). */
+    public Map<String, GrievanceScore> grievances = new LinkedHashMap<>();
+    /** Running denouncements (design 8.5) by {@link Denouncements#key} ("from&gt;to"). */
+    public Map<String, Denouncement> denouncements = new LinkedHashMap<>();
+    /** Last Colony Nations day a denouncement "from&gt;to" was made (the AI's cooldown, design 8.8). */
+    public Map<String, Long> lastDenounced = new LinkedHashMap<>();
+    /** Last Colony Nations day a declared friendship ran between a pair ({@code Relation.key}): "held in the last 30 days". */
+    public Map<String, Long> friendships = new LinkedHashMap<>();
+    /** Part 2 (design 8.1, 8.9): delegations exchanged, by {@code Relation.key}, to the Colony Nations day of the exchange. */
+    public Map<String, Long> delegations = new LinkedHashMap<>();
+    /** Part 2: embassies exchanged, by {@code Relation.key}, to the Colony Nations day of the exchange. */
+    public Map<String, Long> embassies = new LinkedHashMap<>();
+    /** Part 2: the factions whose capital has an Envoy Hall (08), as the server last counted them. */
+    public List<String> envoyHalls = new ArrayList<>();
+    /** Part 2 (design 8.1): "observer&gt;target" to the target leader's seed whose hidden agenda the observer knows. */
+    public Map<String, Long> revealed = new LinkedHashMap<>();
+    /** The last overhaul day whose daily run ran (-1: never). */
+    public long day = -1;
+    /** Grievances added since the server last posted them as events (memory only, not saved). */
+    public transient List<Added> added = new ArrayList<>();
+    /** The Colony Nations day each "breaker&gt;victim" pair last cost Reliability for a broken treaty (one a day; memory only). */
+    public transient Map<String, Long> breaks = new LinkedHashMap<>();
+    /** Denouncements made, ripened or ended since the server last told the players (memory only). */
+    public transient List<Denouncements.News> news = new ArrayList<>();
+
+    /** One grievance added: {@code amount} by {@code rule}, the score now {@code value}. */
+    public record Added(String holder, String target, String rule, double amount, double value)
+    {
+    }
+
+    public void repair()
+    {
+        if (reliability == null) reliability = new LinkedHashMap<>();
+        reliability.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().isNaN());
+        reliability.replaceAll((k, v) -> Reliability.clamp(v));
+        if (grievances == null) grievances = new LinkedHashMap<>();
+        grievances.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().holder == null
+            || e.getValue().target == null || !e.getKey().equals(Grievances.key(e.getValue().holder, e.getValue().target)));
+        grievances.values().forEach(GrievanceScore::repair);
+        if (denouncements == null) denouncements = new LinkedHashMap<>();
+        denouncements.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getValue().valid()
+            || !e.getKey().equals(Denouncements.key(e.getValue().from, e.getValue().to)));
+        if (lastDenounced == null) lastDenounced = new LinkedHashMap<>();
+        lastDenounced.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (friendships == null) friendships = new LinkedHashMap<>();
+        friendships.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (delegations == null) delegations = new LinkedHashMap<>();
+        delegations.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains("|"));
+        if (embassies == null) embassies = new LinkedHashMap<>();
+        embassies.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains("|"));
+        if (envoyHalls == null) envoyHalls = new ArrayList<>();
+        envoyHalls.removeIf(java.util.Objects::isNull);
+        if (revealed == null) revealed = new LinkedHashMap<>();
+        revealed.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains(">"));
+        if (day < -1) day = -1;
+        if (added == null) added = new ArrayList<>();
+        if (breaks == null) breaks = new LinkedHashMap<>();
+        if (news == null) news = new ArrayList<>();
+    }
+
+    /** Hands over and forgets the denouncement news since the last call (the server tells the players). */
+    public List<Denouncements.News> drainNews()
+    {
+        if (news == null || news.isEmpty())
+        {
+            return List.of();
+        }
+        final List<Denouncements.News> out = List.copyOf(news);
+        news.clear();
+        return out;
+    }
+
+    /** Hands over and forgets the grievances added since the last call (the server posts them). */
+    public List<Added> drainAdded()
+    {
+        if (added == null || added.isEmpty())
+        {
+            return List.of();
+        }
+        final List<Added> out = List.copyOf(added);
+        added.clear();
+        return out;
+    }
+}

@@ -165,6 +165,27 @@ public final class TerritoryInputs
         return strength < 0 ? -1 : Influence.maxDistance(strength, Influence.lambda(p, drive.reach), p.minInfluence());
     }
 
+    /**
+     * The border radius of one holding (a settlement or an outpost) in cost units, about chunks over open land:
+     * Dmax = lambda x ln(S / I_min) with the same S as {@link #build} gives it (an outpost's fixed strength, else the tier
+     * formula with the capital bonus, population and Stability), kept within {@code maxRadius}. 0 when the source is too
+     * weak to own a chunk. Used by {@link ExpansionBorder} (Scott's expansion border).
+     */
+    public static double borderRadius(final Content content, final Nation n, final Settlement s, final Influence.Params p, final DriveParams dp)
+    {
+        if (content == null || n == null || s == null)
+        {
+            return 0;
+        }
+        final ExpansionDriveDef drive = drive(content, n);
+        final double driveStrength = drive.strength * driveModifier(content, n, dp);
+        final double stability = n.gov == null ? 50 : n.gov.stability;
+        final double fixed = outpostStrength(content, s, driveStrength);
+        final double strength = fixed >= 0 ? fixed
+            : Influence.strength(p, s.tier.ordinal(), s.id.equals(n.capital), s.population, driveStrength, stability);
+        return Math.min(p.maxRadius(), Influence.maxDistance(strength, Influence.lambda(p, drive.reach), p.minInfluence()));
+    }
+
     public static List<Influence.FactionInput> build(final WorldState state, final Content content, final Influence.Params p,
                                                      final String dimension, final long day)
     {

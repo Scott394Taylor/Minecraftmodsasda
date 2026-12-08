@@ -176,8 +176,9 @@ capital is read as "the chief seat", a labeled departure (D-C20, HB 21.1, 21.2, 
 | `ADMIN` | `/colonynations capital set` (op) | moves |
 
 All of these already end in `Factions.loseSettlement` / `checkCapitals` (GT 11.2), which calls `nextCapital`.
-Capitals adds the cause, the order of 4.3, and the effects of 4.4-4.6. A capital that is liberated later does **not**
-get its status back by itself (spec: status transfers "immediately"; Q-C6 asks whether it should within the same war).
+Capitals adds the cause, the order of 4.3, and the effects of 4.4-4.6. A capital an enemy's occupation took **is the
+capital again** when it is freed in that same war (Scott's answer to Q-C6, 2026-12-08; D-C81, section 15.24; config
+`capitals.liberationReturns`, default true). Freed by the peace, ceded, or retaken after the war has ended, it is not.
 
 Today capture is abstract and never moves the capital (GT 11.3): Phase 1 adds the `CAPTURED` loss; Phase 2 adds
 cession. A player colony never changes MineColonies ownership (D-C6): capture moves capital status and the faction
@@ -554,7 +555,9 @@ Phase 3 exit). Attempts: up to `capitals.gen.maxAttempts` (5); then the fallback
 - **Runtime (Phase 7):** for an installed pack with no shipped theme, the Java port generates on a worker thread (the
   steps are pure); the main thread only registers the result, within `capitals.gen.tickBudgetMicros` (1000 us) per
   tick (Rule 5, measured with the NeoForge profiler). Output goes to a cache folder per pack name, pack version and
-  generator version, with its own index file (not in the world save).
+  generator version, with its own index file (not in the world save). As built (15.22): the background thread also
+  registers the pack, as Structurize's own loader does, so the main thread only logs; `gen.tickBudgetMicros` was dropped
+  (D-C79) and the service's longest server tick is measured instead.
 - **Fallback:** after the last failed attempt, the default blueprint is used and one log line names the pack, building
   and failed check.
 - **Review mode:** `/colonynations capital preview <building> <level> [pack]` (op 2) pastes the generated building at the
@@ -581,6 +584,9 @@ A crown icon (own pixel art, made for this addon, so no third-party asset) on:
   (what the source documents);
 - the selection window (3.2) while it is open: candidates, "Select" and "Confirm", with the warning about the
   government's footing.
+
+As built (Phase 5 part 3, 15.15, D-C66): a page of the Faction panel reached from the capital's crown row, and a
+read-only "Core Buildings" tab on the Palace and every core hut; no separate window class or payload.
 
 ### 9.3 Capital-only huts in the build tool
 
@@ -630,16 +636,17 @@ person as an item).
 | `capitalHuts` | true | 6 |
 | `slots`, `citySlots` | 3, 0 | 7.1 |
 | `replaceCost`, `replaceCooldownDays` | 30, 20 | 7.5 |
-| `liberationReturns` | false | Q-C6 |
+| `liberationReturns` | true (Scott, Q-C6, 2026-12-08) | 4.2, 15.24 |
 | `mitma`, `mitmaShare` | true, 0.25 | 15.4 (built in Phase 2 part 2) |
-| `gen.runtime`, `gen.maxAttempts`, `gen.tickBudgetMicros` | true, 5, 1000 | 8.6 |
+| `gen.runtime`, `gen.maxAttempts` | true, 5 | 8.6, 15.22 (`gen.tickBudgetMicros` dropped, D-C79) |
 
 Static settings applied each server tick, like Outposts' `Settings` (GT 13).
 
 ### 10.4 Commands
 
 `/colonynations capital info <faction>`, `select <settlement>`, `confirm`, `set <faction> <settlement>` (op 2),
-`core <faction>` (slots and scores), `preview <building> <level> [pack]` (op 2).
+`core <faction>` (slots and scores), `preview <building> <level> [pack]` (op 2), `gen [<pack>]` (op 2, Phase 7: runtime
+packs' status, or generate one now; 15.22).
 
 ### 10.5 Network
 
@@ -667,7 +674,7 @@ NeoForge events (server thread, posted after the change; `CapitalChangedEvent` s
 | `CapitalLostEvent` | faction, settlement, cause, captor | 4.2 |
 | `CapitalTransferredEvent` | faction, from, to | 4.3 |
 | `CoreBuildingEvent` | faction, settlement, type, slot, action (`BUILT`, `UPGRADED`, `REPLACED`, `DISABLED`, `HELD`) | 7 |
-| `BlueprintGeneratedEvent` | pack, building, level, seed, attempts, fallback | 8 |
+| `BlueprintGeneratedEvent` | pack, source, building, form, attempts, seed, fallback, failure (one per building and form, all five levels; D-C80) | 8, 15.22 |
 
 ---
 
@@ -719,8 +726,8 @@ GameTests (spec deliverable 6), by phase:
 | No settlements left destroys the faction | 1 |
 | Capital-only huts refused elsewhere | 4 |
 | Fourth core building refused | 5 |
-| Every generated blueprint passes validation | 3 (shipped), 7 (runtime) |
-| Generation is deterministic | 3 |
+| Every generated blueprint passes validation | 3 (shipped), 7 (runtime: `CapitalGenGameTests`, 15.22) |
+| Generation is deterministic | 3; 7 (the Java port gives the 930 shipped blueprints byte for byte, `CapitalGeneratorTest`; a second request reuses the pack) |
 
 ---
 
@@ -833,7 +840,8 @@ Built (sections 4.2 and 13, D-C19), as agreed with the Outposts thread on 2026-1
   held capital with no free settlement to go to stays. `Capitals.lossOf` gives `CAPTURED` with the occupier as captor,
   so succession runs for an AI faction (4.4). Nothing changes hands: the town is still the faction's settlement. The
   check runs at dawn and right after a war news item that can change who holds what (siege won, capture, liberation,
-  peace, ultimatum accepted; `WarService.announce`). A town liberated later does not get the capital back (D-C24).
+  peace, ultimatum accepted; `WarService.announce`). A town liberated later did not get the capital back (D-C24); since 15.24 the capital taken in a war does, when freed
+  in that war (Q-C6, D-C81).
   With `capitals.enabled` false nothing here applies: a held capital stays, as before spec 08.
 - **The peace term `cede_settlement` (`war/Cession`).** With the war goal `capture_capital` the loser cedes the last
   capital the winner captured in this war, if the loser still holds it, else its current capital. Only the settlement's
@@ -1300,3 +1308,663 @@ thread before building (2026-12-07). Spec 06's numbers are unchanged.
   government; a carry of 1.6 units becomes 16 items in the workshop; a due owed past the grace days idles the huts and
   refuses the festival, and paying it brings them back.
 
+
+### 15.13 Phase 5 part 1: core building rules, the AI's core buildings and their effects (0.80.0-capitals5a, 2026-12-07)
+
+Phase 5 is split (D-C58): part 1 builds everything that does not need a block in the world (data, rules, the AI side,
+effects, Balance of Power inputs, the pilgrimage destination, events, command); part 2 the 15 huts a player places, the
+Core Buildings window and its payload, demolition from the window, the Great Temple's building on Religion's temple,
+and GameTest 7 (a fourth core building refused). Phase 6 then generates their blueprints.
+
+- **Data** (10.1). `tools/textgen/capitals_core.py` (imported by `capitals.py`) writes `core_buildings/<id>.json` (15:
+  jobs, workers 1, 1, 2, 2, 3, fee f, upkeep u, pillar and half, power p, ministry, goal fits, effects, choices, module)
+  and `core_unlocks/<gov>.json` (13 files, 77 unlocks). The unlocks are HB 21's tables row by row: the generator reads
+  every government's "Core-building unlocks" table and fails when a row's sources differ, a kept row is missing, or a
+  DROPPED / REPLACED row is unlocked (D-C59). Each entry has `status` (supported, partial, corrected), `basis`
+  (`basis-capitals C<n>` or `basis-<gov> S<n>`), the name key and a codex note key; the note is the HB row's "culture
+  name and form" cell. Jarldom's and the Military Order's Arsenal `drop` the `naval` effect (7.2). Schemas
+  `core_building.schema.json`, `core_unlocks.schema.json`; validator `core_checks` (sources in section 21's list or the
+  government's own section, 5 to 7 per government, known buildings and goals, lang, Rule 9). Java
+  `data/CoreBuildingDef`, `data/CoreUnlockDef` in `Content.coreBuildings` / `coreUnlocks`.
+- **Rules** (pure `capital/CoreBuildings`): the 7.3 frame (s, k, `rate x k` with caps, floors and "from level"
+  switches; upkeep u x L; fee f x L, x 0.5 for the first 3 buildings within 120 days of a transfer, 4.5; pillar p x k),
+  `check` (NOT_CAPITAL, LOCKED, BUILT, NO_SLOT, COOLDOWN, MODULE, FUNDS, in that order; lang `colonynations.core.check.*`),
+  `build` (lowest free slot), `demolish` (slot shut for `replaceCooldownDays`, levels lost), the 7.4 score and the 1.5 x
+  replacement rule. Saved in `CapitalRecord.core` (type, settlement, slot, level, workers, choice, built day, today's k,
+  use, user), `slotFree`, `coreReview`, `coreDay`, `coreUnpaidDay` (additive; record version 1, schema 2).
+- **The day** (pure `capital/CoreDay`, run from `CapitalHutDay.run` after the huts through `core/CoreBuildingKeeper`):
+  1. use: in its builder's capital `slot`; in a settlement the builder still holds that is no longer its capital
+     `idle` (4.5: it stays, its slot is free there); in another faction's settlement `held` by that faction when its
+     government unlocks the type, else `disabled` (7.7); a builder's building its government no longer unlocks (after a
+     reform) `disabled` (D-C62). Changes to held or disabled post `CoreBuildingEvent`.
+  2. AI review every `coreReviewDays` (10): one action (D-C60): build the best-scoring unbuilt unlocked type into a free
+     slot if its score is above 0 and the fee can be paid (Treasury.spend, category construction); else raise the
+     lowest building one level (fee f x (L + 1)); else, with every slot full, demolish the weakest when the best unbuilt
+     type scores 1.5 times it (30 emeralds; the slot then waits 20 days). Needs from `Ministries.need`, E from
+     `Ministries.e`, goals primary 1.0 and secondary 0.5. Not in an outpost or player capital.
+  3. upkeep once a day (`coreDay`), only with the Emerald Economy on: the sum of u x L of every building the faction
+     uses (held ones included) times (1 - the Treasury and Mint's cut), through `Treasury.upkeep(..., UPKEEP)`. An AI
+     faction that cannot pay it all works its buildings at s = 0 that day; a player's faction owes a due and idles after
+     `capitals.hutUpkeepGraceDays`, like the huts. Then k = L x s (AI: s = 1, D-C60; player: workers / W(L), set by
+     part 2's huts).
+  4. effects: faction keys are added into `GovState.capital` after the huts' (which `CapitalHutDay.run` clears first
+     each dawn); town keys (`out.<resource>`, `defense`, `farmOut`) are read by `WorldSim` for the town the building
+     stands in. Which keys act now (D-C61): `legitimacy`, `stability` (targets, `GovStats.target`), `influence`
+     (`GovStats.influencePerDay`), `envoyHaste` (with the Envoy Hall's; still at most 50%), `warStrength`
+     (`Wars.factor` x (1 + w)), `council` (added to every seat's E in `Ministries.e`), `upkeepCut` (the capital's own
+     upkeep: core buildings and huts), and in a simulated town defence + k, `out.<resource>` units into its stock within
+     the storage cap, `farmOut` x its food output. Exposed for other modules (R-C58): `trade`, `priceDrift`,
+     `traderVisits`, `mintCap`, `seaTrade`, `caravanCapacity`, `tradingPost`, `famineReserve`, `stockoutCut`,
+     `caravanSpeed`, `interception`, `naval`, `garrisonTraining`.
+- **Balance of Power** (7.6): `CoreBuildingKeeper` registers 15 providers `capital_<type>` through
+  `PowerService.register` (the `registerPowerInput` path), pillar and half from the data, value = sum of p x k.
+- **Pilgrimage** (13, agreed with Religion): provider `colonynations:great_temple` through
+  `Pilgrimages.registerDestinations`, weight 2, every Great Temple at work (k >= 1) of the faction using it; Religion
+  keeps those whose faction holds the town and has the pilgrims' state religion.
+- **Config** `capitals`: `coreBuildings` (true), `slots` (3), `citySlots` (0, not used yet), `replaceCost` (30),
+  `replaceCooldownDays` (20), `coreReviewDays` (10). **Command** `/colonynations capital core <faction> [review]` (op 2):
+  slots used, each building (slot, level, k, held / idle / disabled / unpaid), shut slots, the government's unlocks and,
+  for an AI faction, every unlocked type's score; `review` runs its review now. **Event** `CoreBuildingEvent`.
+
+*Worked example (tests).* The 7.3 frame (a level-4 Grand Market with 1 of 2 merchants: s 0.5, k 2, trade + 0.10, price
+drift cut 0.16, upkeep 0.8, pillar 4, fee 60, 30 with the discount) and the 7.4 choice (Merchant Harbor 1.635, Grand
+Market 1.195) are `CoreBuildingsTest`. In `CoreDayTest` a Merchant Republic AI with 500 emeralds builds its best type on
+day 0 (fee 15 and the day's upkeep paid), another on days 10 and 20, then raises the first to level 2 on day 30 (k 2);
+a Monarchy with an empty purse cannot pay its Garrison Fortress's 0.3 upkeep, so k = 0 and no war strength, and with 10
+emeralds the next day war strength + 0.04; a Garrison Fortress left behind when the capital moves idles, ceded to the
+Sultanate (which unlocks it) is held (+0.04 war strength for the Sultanate), then ceded to the Polis (which does not) is
+disabled; a level-2 Great Mine adds 8 ore a day to the simulated capital; a Great Temple at work is a pilgrimage
+destination of weight 2.
+
+### 15.14 Phase 5 part 2: the core buildings as players' huts (0.80.0-capitals5a, 2026-12-07)
+
+Part 2 split again (D-C64): the huts, their rules in the world and GameTest 7 here; the Core Buildings window, its
+payload and "Demolish" from the window in part 3. Phase 6 generates the 15 buildings' blueprints, so until then a core
+hut can be placed and holds a slot at level 0 but the builder has nothing to build (R-C61).
+
+- **Huts** (`capitalhut/CoreHutBuildings`, the capital huts' pattern): per type a hut block and item
+  `colonynations:blockhut<type>` (`BlockHutCore`), its own block-entity type and building entry
+  `colonynations:cn_<type>` (`BuildingCore`, max level 5, schematic `cn_<type>`), one worker module per job
+  (`CoreHutModules`, keys `colonynations_core_<job>_work`, built in one fixed order on both sides) and 19 jobs
+  `colonynations:core_<job>` (`JobCore`, the office AI `EntityAICore` as the capital huts'; skills and stock citizen
+  models in pure `capital/CoreHuts`, game choices). W(L) = 1, 1, 2, 2, 3 is shared out among a building's jobs, the
+  first job taking the odd one. The jobs are fixed in Java because the registries close before the datapack loads;
+  `CoreHutsTest` fails when `CoreHuts.JOBS` and `core_buildings/*.json` drift apart. The **Great Temple** is
+  `BuildingGreatTemple extends clergy.BuildingTemple` with the Religion module's `ClergyModules.CLERGY_WORK`, so its
+  clergy count wherever Religion looks for a temple (agreed with that thread, 13). Assets, recipes (planks, a golden
+  scepter and one vanilla item per building that no MineColonies or Colony Nations hut recipe uses), loot tables and
+  names come from `tools/textgen/capitals_core.py` (`write_huts`); models borrow MineColonies' hut models.
+- **Placement** (7.1, 7.5): `BlockHutCore#canPlaceAt` -> `CoreHutKeeper.mayPlace` -> pure `CoreHuts.place`: the
+  capital huts' rule (a member of the colony's player faction, its capital, not an outpost; any refusal reads
+  `NOT_CAPITAL`), then `CoreBuildings.check` (unlocked by the government, one of each, a free slot that is not cooling
+  down, the module); new `DISABLED` while `capitals.coreBuildings` is off. Funds are not checked: a player's faction
+  pays fees as dues (D-C64). One tick after a core hut's building entered a colony (`BuildingAddedModEvent`) it is
+  admitted again without the player (`CoreHuts.admit`; creative placements skip `canPlaceAt`): admitted, it takes the
+  lowest open slot at its level (`CoreHuts.bind`, `CapitalRecord.Core.pos` = the hut's position); refused, the capital
+  huts' take-down net removes it and gives the item back. Upgrades (`requestUpgrade`) need the capital and the unlock
+  (`CoreHuts.standing`).
+- **Levels and fees**: at dawn, before the core day, `CoreHutKeeper.sync` reads each bound hut's level and the citizens
+  in its worker modules (`Core.workers`, so k = L x workers / W(L) in part 1's day); each level reached costs fee(L) =
+  f x L as a due (category construction; the first level less the rebuild discount of 4.5); a lower level gives
+  nothing back. No dues while the Emerald Economy is off.
+- **Removal** (7.5): `BuildingRemovedModEvent` (MineColonies 1.1.1420
+  `core/colony/managers/RegisteredStructureManager.java:672`) of a bound hut, or a bound hut missing at dawn: the slot
+  shuts for `replaceCooldownDays` (20) and `replaceCost` (30) is owed as a due; members online are told. A hut removed
+  before it reached level 1 frees its slot at once and costs nothing (D-C65).
+- Lang (from `capitals_core.py`): block, building, building description and job names; `colonynations.core.check.*`
+  are now sentences (also the take-down reason); `upgrade_refused`, `fee_owed`, `demolished`, `removed_unbuilt`.
+- **Tests**: `CoreHutsTest` (4: names and jobs against the data, job slots, a fourth refused with fees, removal,
+  cooldown and dues, standing). GameTest 7 `CoreHutGameTests#aFourthCoreBuildingIsRefused` (batch
+  `colonynations_corehut`, X 400000 Z -20000): in a Monarchy player capital three huts placed by hand take slots 0-2; the
+  fourth (a Great Temple, whose building is a `BuildingTemple`) is refused `NO_SLOT` by `canPlaceAt` and a creative
+  placement of it is taken down; removing an unbuilt hut frees its slot at once and the fourth then fits.
+
+### 15.15 Phase 5 part 3: the Core Buildings page and "Demolish" (0.84.0-capitals5b, 2026-12-07)
+
+The Core Buildings window of 9.2 is built as a page of the Faction panel and a tab on the huts, not as a new BlockUI
+window or payload (D-C66): the panel already carries server-built rows with buttons (`FactionDetailViewPayload`), and
+Emerald Economy 2a filled the panel's tab bar (six tabs), so the page has no tab button of its own.
+
+- **Data** (pure `capital/CoreView`): for a faction, the capital's slots (the building in each, its staff of W(L), its
+  upkeep, its effects at today's strength k with the government's corrected form dropped, or the day a cooling slot
+  opens), the faction's buildings outside its slots (idle in an old capital, held from another faction, disabled), and
+  the government's unlocks (data, codex note, status, fee f per level and the first level's fee after the rebuild
+  discount, upkeep per level, and today's `CoreBuildings.check` for the capital). Effects whose data rate is a fraction
+  ("War strength +4% per strength") read as percentages (`CoreView.PERCENT`), the rest as numbers.
+- **Faction panel**: on the viewer's own faction the capital's crown row in the Settlements tab carries a "Core" button
+  that opens the page `capital` (`core/CoreViews.TAB`; accepted by `FactionPanelService.detail` for the own faction
+  only, not in the tab list). The page shows the selection window of 3.2 while it is open (its buttons stay on the
+  page, actions `cap:core:select:<id>` and `cap:core:confirm`), then the view (`core/CoreViews.rows`).
+- **Demolish** (7.5): only the Sovereign of a player faction sees "Demolish" on a building in a slot (D-C67). It takes
+  two presses (D-C68): "Demolish" (`cap:core:ask:<slot>:<type>`) shows what is lost (levels, `replaceCost` owed, the slot
+  shut until day d + `replaceCooldownDays`; for an unbuilt hut: nothing owed, D-C65) with "Confirm"
+  (`cap:core:demolish:<slot>:<type>`) and "Cancel"; any other page action forgets the question. Both are checked again
+  on the server (`CoreView.demolish`: module on, the viewer's own player faction, the Sovereign, a building in that slot
+  of the type the page showed, so an old page never takes down a newer building). `CoreHutKeeper.demolish` takes the
+  hut down as the capital huts' net does (`CapitalHutKeeper.takeDown`: the building is removed, the hut block goes, the
+  hut item goes to the nearest member within range or drops at the hut; the rest of the structure stands, Rule 6,
+  D-C69); MineColonies' `BuildingRemovedModEvent` then books the slot, cooldown and cost (`CoreHuts.removed`, 15.14). A
+  building with no hut is removed from the record directly.
+- **Hut tab**: the Palace and every core hut (the Great Temple too) carry a "Core Buildings" tab
+  (`capitalhut/CoreInfoModule`, producer `CapitalHutModules.CORE_INFO`, key `colonynations_core_info`, built after the
+  housing modules so earlier runtime ids stay; it saves nothing), the same rows read-only, as the Religion module's temple
+  tab does (`serializeToView` writes the faction id and the rows; `ui/CoreInfoModuleView`, `ui/WindowCoreInfo`,
+  `gui/core_info.xml`, stock MineColonies textures). "Open in the Faction panel" closes the hut window and opens the
+  panel on the faction's capital page (`WindowFactions.openOn`, as the capital news' [Show] does).
+- Lang (`tools/textgen/capitals_core.py`): `colonynations.core.view.*` and `colonynations.core.demolish.*`.
+- **Tests**: `CoreViewTest` (3: slots in use, cooling and free, effects, buildings elsewhere, unlock checks; who may
+  demolish; value format). GameTest 7 gains two stages: the capital row's button, the page's "Demolish" per slot, the
+  Garrison's Core Buildings tab rows; "Confirm" without "Demolish" does nothing; "Demolish" then "Confirm" on a Grand
+  Market at level 1 removes the building and the hut block, shuts slot 1 until day + 20, leaves slot 2 the next free one
+  and books 30 emeralds of dues (when the Emerald Economy is on).
+
+### 15.16 In-game check list for Scott (Phase 5, R-C62)
+
+1. Creative inventory, Huts tab: 15 new core huts (Grand Market ... Observatory; the Great Temple among them).
+2. In your capital (a Monarchy, say), place the Grand Market hut by hand or with the build tool: it is accepted while
+   your government unlocks it and a slot is free; a second Grand Market, a fourth core hut, or any core hut in another of
+   your colonies is refused with the reason in chat. Since Phase 6 part 1 the builder has blueprints for it (15.17).
+3. Open the Faction panel (comma), your faction, Settlements: the capital's crown row has a "Core" button; the page lists
+   three slots, your government's unlocks with fee, upkeep, whether each can be built now and the historical note.
+4. Open the Palace or a core hut: the "Core Buildings" tab shows the same page; its button opens the Faction panel on it.
+5. As Sovereign, press "Demolish" on a core building, read the question, press "Cancel": nothing changes. Press
+   "Demolish" then "Confirm": the hut block comes back as an item, the slot shows "shut until day N", and (Emerald Economy
+   on) the Government bookmark's Treasury page lists 30 emeralds owed.
+6. A member who is not the Sovereign sees the page without "Demolish".
+
+### 15.17 Phase 6 part 1: the core buildings' blueprints (0.86.0-capitals6, 2026-12-07)
+
+Phase 6 is split (D-C70): **part 1**, built here, gives each of the 15 core buildings one form, a neutral `default`
+plan that follows from what the building is for (a game choice, with no historical claim about any government);
+**part 2**, built in 15.19, adds government forms only where Historical Basis 21 documents a core building's physical
+form, plus the per-building codex text (which already existed since Phase 5, 15.19). The reason: R-C61 (builders had
+nothing to build) closes now, while documented forms need each quote checked again first (Rule 1).
+
+- **Needs** (`tools/capitalgen/huts.py`): `CORE_WORK` holds the 15 buildings with their jobs in the datapack's order
+  and one work block per job, and is merged into `HUTS`; the tuples `CAPITAL` (the six huts) and `CORE` and the
+  functions `work_block(hut, slot)`, `work_blocks(hut, level)` and `is_core(hut)` are new. Job slots are W(L) =
+  1, 1, 2, 2, 3 (7.3); a two-job building's work blocks come in the order first job, second job, first job (as
+  `capital/CoreHuts` shares slots: the first job takes the odd one). Racks 1, 1, 2, 2, 3; the Royal Storehouse Complex
+  2 x L (2, 4, 6, 8, 10). No beds. Plots and budgets are the "medium" ones of the capital huts (19 x 15 x 18 at level 1
+  to 45 x 33 x 30 at level 5; budget 1,600 to 6,400 blocks); the Monument Complex gets the Palace's (25 x 19 x 22 to
+  59 x 41 x 36; 2,200 to 9,000) because its fee is three times the others' (7.3).
+- **Work blocks** (D-C71): game choices, each a vanilla block that MineColonies 1.1.1420's own blueprints use
+  (`palettes/attested.json`), with no claim about how the work was done: merchant barrel; minter blast furnace;
+  harbourmaster cartography table, sailor barrel; storekeeper barrel; runner lectern, caravaneer cartography table;
+  shipwright crafting table, armourer smithing table; miner stonecutter, smelter blast furnace; farmer composter,
+  herder cauldron; master artisan smithing table; drillmaster target block; clergy (Great Temple) lectern; teacher
+  lectern; keeper lectern; mason stonecutter; astronomer cartography table. `layout.py` chooses a work block per worker
+  slot (`H.work_block`); the six capital huts keep their single block. In `generate.py`, `REQUIRED` (the blocks V6
+  holds in place across levels) gains the eight new work blocks.
+- **The 15 plans** (`archetypes.py`): 15 plan functions `core_*` and `CORE_DEFAULTS`; each building has
+  `FORMS[("default", <building>)]` with `basis` None and a note that starts "Neutral plan from the building's use, no
+  documented form (game choices): ". The parts are listed in level order, 1 to 5:
+
+  | Building | Plan |
+  |---|---|
+  | Grand Market | market hall with a covered walk (arcade), an open square, three more arcaded halls round it |
+  | Treasury and Mint | hall, strongroom behind it, two workshops, a three-storey tower |
+  | Merchant Harbor | office, walled quay, a basin, a warehouse, a second basin; the basins hold their own water, so no shore is needed |
+  | Royal Storehouse Complex | store, court, two side stores, a rear store |
+  | Caravan and Relay Hub | station house, walled yard, well house, two-storey lodging, stable |
+  | Arsenal and Shipyard | armoury, rear shed, two side sheds, a walled yard |
+  | Great Mine and Smelting Works | two-storey head house, works yard, smelting hall, shed, store; the shaft is not modelled |
+  | Agricultural Works | barn, yard, four round granaries (two at level 3) |
+  | Master Craft Quarter | hall, street, four workshops (two at level 3) |
+  | Garrison Fortress | two-storey barracks, walled drill yard, two ranges (level 3), three-storey keep, four-storey tower |
+  | Great Temple | tall hall with an inner colonnade, sanctuary, forecourt, two side halls |
+  | Monastery and School | hall, cloister, two ranges, two-storey library |
+  | Ritual Site | raised platform with broad stairs and a small house (level 1), open ground, two more houses on the platform, a keeper's house |
+  | Monument Complex | broad raised platform with stairs and a tall hall (level 1), four smaller buildings |
+  | Observatory and Academy | hall, round domed tower, study, wing, three-storey tower |
+
+- **Output**: 15 buildings x 1 form x 3 packs x 5 levels = **225 new blueprints**, all passing V1 to V7 and V6 between
+  levels on the first attempt (attempt 0). They are in the same three packs as the capital huts
+  (`src/main/resources/blueprints/colonynations/capitals_<theme>/`; D-C72: same packs, new top folder) as
+  `core/<building without underscores>/default/cn_<building><level>.blueprint`: `path_of` in `generate.py` writes core
+  buildings under `core/`, and the capital huts stay under `capitals/`. Each `pack.json` description now names the core
+  buildings (`gen_capitals.py`). Totals now: 615 blueprints (390 capital huts + 225 core), `digests.json` count 615;
+  the 390 older digests are unchanged (checked entry by entry). `gen_capitals.py . --check` checks 623 files (615
+  blueprints, 3 `pack.json`, 3 `icon.png`, `vectors.json`, `digests.json`). A pack is about 1.1 MB on disk (`capitals/`
+  652 KB + `core/` 424 KB). The largest core blueprint is the Garrison Fortress at level 5 with 2,228 blocks (29 x 21
+  footprint, 19 high); the smallest level 1 has 386 blocks (13 x 9, 8 high), for the Treasury and Mint and for the
+  Observatory. Sizes in Medieval Oak, width x depth x height / blocks:
+
+  | Building | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+  |---|---|---|---|---|---|
+  | `grand_market` | 13 x 11 x 9 / 514 | 19 x 22 x 9 / 749 | 28 x 22 x 9 / 1250 | 37 x 22 x 9 / 1749 | 37 x 22 x 9 / 2133 |
+  | `treasury_mint` | 13 x 9 x 8 / 386 | 13 x 15 x 8 / 685 | 19 x 15 x 8 / 873 | 25 x 15 x 8 / 1060 | 25 x 15 x 16 / 1434 |
+  | `merchant_harbor` | 15 x 11 x 9 / 563 | 21 x 27 x 9 / 1077 | 21 x 27 x 9 / 1079 | 22 x 27 x 9 / 1281 | 22 x 27 x 9 / 1283 |
+  | `royal_storehouse` | 17 x 11 x 9 / 631 | 17 x 25 x 9 / 959 | 17 x 25 x 9 / 1233 | 17 x 25 x 9 / 1489 | 17 x 31 x 9 / 1870 |
+  | `relay_hub` | 17 x 11 x 9 / 630 | 19 x 25 x 9 / 1040 | 19 x 25 x 9 / 1268 | 26 x 25 x 13 / 1687 | 33 x 25 x 13 / 1992 |
+  | `arsenal` | 17 x 9 x 8 / 495 | 17 x 15 x 8 / 874 | 23 x 15 x 8 / 1063 | 29 x 15 x 8 / 1250 | 29 x 25 x 8 / 1650 |
+  | `great_mine` | 11 x 11 x 13 / 613 | 21 x 23 x 13 / 1038 | 26 x 23 x 13 / 1337 | 26 x 23 x 13 / 1555 | 27 x 23 x 13 / 1803 |
+  | `agricultural_works` | 15 x 11 x 9 / 563 | 17 x 23 x 9 / 893 | 17 x 23 x 9 / 1028 | 23 x 23 x 9 / 1117 | 27 x 23 x 9 / 1208 |
+  | `craft_quarter` | 15 x 9 x 8 / 441 | 17 x 16 x 8 / 580 | 18 x 17 x 8 / 826 | 19 x 17 x 8 / 940 | 25 x 17 x 8 / 1082 |
+  | `garrison` | 19 x 9 x 12 / 806 | 19 x 21 x 12 / 1122 | 19 x 21 x 12 / 1565 | 25 x 21 x 16 / 1942 | 29 x 21 x 19 / 2228 |
+  | `great_temple` | 13 x 15 x 12 / 822 | 13 x 21 x 12 / 1146 | 19 x 31 x 12 / 1476 | 22 x 31 x 12 / 1799 | 25 x 31 x 12 / 2125 |
+  | `monastery_school` | 19 x 9 x 9 / 593 | 19 x 21 x 9 / 910 | 19 x 21 x 9 / 1141 | 19 x 21 x 9 / 1369 | 25 x 21 x 12 / 1642 |
+  | `ritual_site` | 19 x 15 x 10 / 887 | 19 x 19 x 10 / 1023 | 20 x 19 x 10 / 1171 | 21 x 19 x 10 / 1317 | 29 x 20 x 10 / 1735 |
+  | `monument` | 23 x 19 x 14 / 1516 | 24 x 19 x 14 / 1653 | 25 x 19 x 14 / 1793 | 25 x 19 x 14 / 1920 | 25 x 19 x 14 / 2050 |
+  | `observatory` | 13 x 9 x 8 / 386 | 22 x 10 x 11 / 726 | 22 x 16 x 11 / 1027 | 28 x 16 x 11 / 1213 | 28 x 16 x 16 / 1586 |
+
+- **Java**: `capital/CoreHuts` gains `FORMS` (each of the 15 types: `default`) and `path(core, form, level)` =
+  `core/<type without underscores>/<form>/cn_<type><level>.blueprint`. In `command/CapitalCommands`,
+  `/colonynations capital preview <name> <form> <level> <pos> [theme]` now takes the 15 core building ids too (for
+  example `preview garrison default 3 ~ ~ ~10`); the refusal text says "building".
+- **Tests**: `selftest.py` has 14 self-tests (was 13); the new `test_the_core_buildings_match_the_datapack` checks that
+  ids, jobs and slots equal `core_buildings/<id>.json`, and that each building has a default plan with no basis, a work
+  block per slot and its paths. `CapitalHutsTest.formsAndPacksMatchTheGeneratorsDigests` now holds the Java paths to
+  all 615 digests (390 + 225). New GameTest `CoreHutGameTests#theCoreBlueprintsLoadFromTheJar` (batch
+  `colonynations_coreblueprints`): all 225 load through Structurize from the three packs, with the building's own hut
+  block and block-entity data at the primary offset. It has not run in CI yet (CI pending).
+- No new block, item, job, payload, Mixin, config key or save field. No number of any module changes.
+
+### 15.18 In-game check list for Scott (Phase 6 part 1, R-C64 to R-C66)
+
+1. `/colonynations capital preview garrison default 5 ~ ~ ~12` outside any colony (also other buildings, levels 1 to 5
+   and the themes `medievaloak`, `nordic`, `original`): look at each plan; say which look wrong (R-C64, R-C65).
+2. Build tool in survival, in your capital: the three packs "Colony Nations Capitals: ..." list the core buildings
+   under `core/<building>/default`; place one your government unlocks; the builder builds level 1 (R-C66).
+3. After level 1 is built and a worker is hired, the Core Buildings page (Faction panel, the capital's crown row,
+   "Core") shows the building in its slot with its effects after the next dawn, and the fee as a due on the Treasury
+   page (Emerald Economy on).
+4. Upgrade it: each level adds rooms or wings and nothing already built moves.
+
+### 15.19 Phase 6 part 2: the documented forms of the core buildings (0.86.0-capitals6, 2026-12-07)
+
+Part 2 adds government forms of the core buildings under one rule (D-C73): a government gets its own form of a core
+building only where Historical Basis 21 quotes a physical description (plan, size, storeys, roof, material or parts)
+with a source id, and that government unlocks the building (`core_unlocks/<gov>.json`; a self-test checks both).
+Everything else (sizes in blocks, the order of the parts, extra halls) is a game choice, said in each form's note. Every
+quote was read again in historical-basis.md on 2026-12-07 before use. The 21 forms are in
+`tools/capitalgen/archetypes.py` (`CORE_FORMS`, functions named `<gov>_<building>`):
+
+| Government | Building | Source and what it gives | Modelled as | Not modelled |
+|---|---|---|---|---|
+| Jarldom | Arsenal and Shipyard | "Boathouses up to 26 m long" (C69) | long narrow halls, the longest 25 cells | |
+| Shogunate | Observatory and Academy | Asakusa observatory, an armillary sphere on a raised platform (C186, a print's caption; the file's wording, not a quote) | a raised platform with a small house | the sphere |
+| Pharaonic Throne | Royal Storehouse Complex | "ten massive Old Kingdom grain silos at the Royal Administrative Building"; "timbers and mudbricks" (C146) | administrative building, four round domed silos, mud bricks | ten silos (four here) |
+| Pharaonic Throne | Master Craft Quarter | "The town's streets and alleyways were lined with craft workshops" (C146) | a hall and a street with workshops, mud bricks | |
+| Sapa Empire | Royal Storehouse Complex | qollqa "one-room structures ... erected in rows on hillsides" (C200); stone walls, straw roofs, round and rectangular plans (C197) | rows of small round and rectangular stores, cobblestone, hay blocks for thatch | the hillside |
+| Sapa Empire | Caravan and Relay Hub | tambo "a rectangular enclosure with a door" (Outposts basis O5) | walled enclosure with its gate and buildings inside | |
+| Sapa Empire | Great Temple | Coricancha "finely worked stone buildings around a courtyard" (C210) | ranges round a court, framed doors (as the palace form, C204) | |
+| Polis | Arsenal and Shipyard | shipsheds "7-8 metres tall and 50 metres long" (C121) | tall long sheds side by side (walls 7 high, longest 31 cells) | the skeuotheke (C123) |
+| Polis | Great Temple | Parthenon "8 columns on the east and west and 17 on the north and south" (C126) | a hall in the 8:17 proportion (13 x 27 cells over two parts) with columns inside | the outer colonnade, the marble |
+| Merchant Republic | Arsenal and Shipyard | "a row of 18 covered water slipways in two rows" (C98, translated) | two rows of sheds along a walled basin with water | water under the roofs |
+| Merchant Republic | Great Temple | San Marco "The plan is a Greek cross" (C110) | a square crossing with four equal arms | the domes (not in the quote) |
+| Holy Lordship | Ritual Site | ball court "a narrow central playing aisle with an endzone at both extremes" (C237) | two long platforms with the aisle between, an endzone, a keeper's house | |
+| Holy Lordship | Observatory and Academy | E-Group "a pyramid on the west side facing a flat range structure to the east" (C239) | a long flat-roofed range on the east, a plaza, a raised platform with a small building on the west | the pyramid's steps |
+| Holy Lordship | Grand Market | markets "single-room arcade-like buildings" round open plazas (C230) | the same plan as that government's Exchange form | |
+| Mining Free Town | Treasury and Mint | Italian Court (the royal mint) "a two-storey, four-winged building with an elongated inner courtyard", east wing with a tower (C35) | two-storey wings round a court, a tower | (a smaller version of that government's Palace form) |
+| Mining Free Town | Grand Market | merchants' houses "two-storeyed in their original form" with arcades (C34) | two-storey arcaded houses round a square | |
+| Mining Free Town | Monument Complex | St Barbara "a three-aisled basilica plan" (C34) | a tall nave with a lower aisle on each side, a choir, a forecourt | radial chapels, flying buttresses |
+| Military Order State | Garrison Fortress | Marienburg "a fully evolved, quadrilateral Teutonic stronghold", brick, "the Dansker – a latrine tower" (C41) | ranges round a court, a keep, the Dansker tower, bricks | |
+| Sultanate | Great Temple | Suleymaniye "a grand prayer hall in the form of a domed cube and a large open court that precedes the prayer hall" (C158) | a domed hall with an open court before it, two domed side halls | |
+| Sultanate | Grand Market | bedesten "has a brick dome sitting on 8 pedestals." (C154) | the same plan as that government's Exchange form, brick roof | |
+| Sultanate | Garrison Fortress | Janissary barracks rooms "two, three or four storeys" around "a courtyard" (C157, translated) | two- to four-storey ranges round a court | wood on a stone foundation |
+
+- **Found but not built** (no grammar for them, the building is not unlocked, or the quote is weak): Jarldom Ritual
+  Site (the horg, a round cairn c. 15 m, C59: no round platform in the grammar), Jarldom Monument (Gokstad mound, C71:
+  no mound), Pharaonic Monument (pyramid complex, C139: no pyramid), Clan Chiefdom Ritual Site (Tullaghoge round
+  enclosure 90 m, C74: no round enclosure), Clan Monastery and School (church on a lake island, C88: no island), Holy
+  Lordship Great Temple (C236 crestings, not tied to the temple row), Holy Lordship Monument (stelae, no source id
+  beside it), Merchant Republic Grand Market (wooden loggia C101 is marked W, re-check first), Mining Free Town Great
+  Mine (wheel and furnace, C39: machinery, no plan), Sultanate Arsenal (stone stores with lead roofs, C155: lead roof
+  not a plain attested block), Sapa Ritual Site (ushnu platform, no source id beside it), Ecclesiastical Grand Market
+  (stepped market street, C21: terrain). The Merchant Harbor has no documented form in any government. The Shogunate
+  and Monarchy Garrison links (Edo keep, White Tower) were left out: the file gives those forms for the Palace, not the
+  garrison.
+- **Java**: `capital/CoreHuts.FORMS` lists the forms per building (`default` first, then the governments, in the
+  generator's order). The new `CoreHuts.form(core, government)` gives the government's form if it has one, else
+  `default` (for Phase 7's AI builder). The preview command lists the forms by itself. `CapitalHutsTest` holds all 930
+  digests to the Java paths; GameTest `theCoreBlueprintsLoadFromTheJar` now loads 540 core blueprints (CI pending).
+- **Self-test**: `test_the_core_buildings_match_the_datapack` also checks that every government form is for a building
+  that government unlocks; the existing test checks that every source id appears in historical-basis.md (O5 appears
+  as "basis-outposts O5").
+- **Codex text** (roadmap Phase 6): the codex note per government already exists since Phase 5 (each unlock's note,
+  the row's culture name and form, D-C59, shown on the Core Buildings page). Part 2 adds no new codex text; each
+  form's note lives in `archetypes.py` and in the table above.
+- **Output**: 21 forms x 3 packs x 5 levels = **315 more blueprints**, all passing V1 to V7 and V6 on the first
+  attempt. Totals now: 930 blueprints (390 capital huts + 225 core `default` + 315 core documented). The 615 earlier
+  digests are unchanged. Several forms keep a source's shape but not its size (R-C67); R-C64 is reduced, not removed.
+
+**In-game check (add to 15.18)**
+
+1. `/colonynations capital preview great_temple sultanate 5 ~ ~ ~12` (and `arsenal polis`, `observatory
+   holy_lordship`, `royal_storehouse sapa_empire`, `garrison military_order_state`, levels 1 to 5, three themes): say
+   which forms look wrong (R-C64, R-C67).
+2. Build tool: under `core/<building>/` the government forms appear next to `default`; a player may build any of them.
+
+### 15.20 Phase 7 part 1: the balance soak (tests and docs only, no version change, 2026-12-07)
+
+Roadmap Phase 7 asks for `FactionSoakTest` with capitals on, reporting shock frequency, the core-building mix per
+government and the upkeep share of income. Part 1 adds that run; it ships no game code, so the jar and its version do
+not change. Part 2 is the Java port of the generator and runtime generation.
+
+- **What the soak runs** (`FactionSoakTest.run(..., capitals, forcedGoal)`, test `twoHundredDaysWithCapitalsOn`): the
+  existing 10 AI factions (five cultures, nine governments), 200 days, government events on, three seeds, once without
+  spec 08's day and once with it. With it, spec 08's pure day runs as the server orders it: after the wars, the
+  cessions' faction changes and `Factions.checkCapitals` go through `Capitals.transferred` (loss record, shock, and for a
+  captured AI capital a new ruler, as `CapitalService.transferred`); at dawn before the government day,
+  `Capitals.refresh`, every faction's `GovState.capital` cleared, then `CoreDay.run` with the economy on (as
+  `CapitalService.beforeFactionDay` and `CapitalHutDay.run`). AI factions have no capital huts (those are real
+  MineColonies buildings of players), so the soak measures the core buildings and the capital loss path.
+- **Wars** (D-C74): the five forced wars of day 31 have the goal `capture_capital` (no casus belli needed). Because no
+  AI war reached the score that goal needs (R-C69), each of the five attackers also takes its target's capital on day
+  120 through `Cession.atUltimatum` (the same cession a won war applies; skipped where nothing can be ceded, such as a
+  faction's last settlement), in both runs, so the loss, the shock, the new ruler and the captured core buildings are
+  measured.
+- **Invariants asserted**: every day, a faction uses at most 3 core slots and only buildings in its own capital; at the
+  end, every faction's capital record names its capital; the money supply check of the economy holds every day (as
+  before); every forced capture is a capital loss and the losses lower Legitimacy; spec 08's day costs under 20 ms for
+  10 factions.
+
+**Results** (3 seeds x 200 days x 10 factions = 6,000 faction-days; the test prints all counters):
+
+| Measure | Without spec 08's day | With it |
+|---|---|---|
+| Capital losses by war | 0 | 0 (highest war score at a peace 34.5; `capture_capital` needs 60, R-C69) |
+| Capital losses by the day-120 captures | (capital moves, no shock) | 13 of 15 (2 skipped: nothing cedable); 9 in the "severe" band, 4 "normal" |
+| Shock per loss (mean) | | Legitimacy -25.4, Stability -16.9 (15 and 10 x the band factor 1.0 or 2.0) |
+| Losers' Legitimacy before / 30 days later | | 62.9 / 57.0 (the government drift closes about 5% of the gap a day, so half the shock is gone in about 14 days) |
+| Losers' Stability before / 30 days later | | 69.1 / 63.7 |
+| Captured AI rulers replaced | | 13 of 13 |
+| Lowest Stability (mean of the seeds) | 49.1 | 44.5; no faction-day below 35 (unrest) in either run |
+| Mean Legitimacy at day 200 | 61.2 | 61.1 |
+| Core buildings: built, raised a level, replaced | | 141, 332, 15; 25 disabled and 14 held by a captor after the captures (design 7.7) |
+| Core upkeep paid / income | | 7,986.9 of 27,558.1 = 29.0%; unpaid on 13 of 6,000 faction-days |
+| Construction fees (build, raise, replace) / income | | 16,377.5 = 59.4% (R-C68) |
+| Funds at day 200 (sum of 30 faction-runs) | 4,639.8 | 2,798.7; arrears 0 in both |
+| Day cost of spec 08's step | | 94 ms over 600 days, worst day 3.0 ms (worst seen in an earlier run 18.2 ms, a single day, likely a pause of the test JVM) |
+
+Core buildings standing at day 200, summed over the three seeds (levels; buildings of every builder of that
+government, including those left in a lost capital):
+
+| Government | Core buildings (summed levels) |
+|---|---|
+| Shogunate (two factions) | Agricultural Works 32, Observatory 20, Craft Quarter 19, Garrison 8 |
+| Sapa Empire | Relay Hub 21, Agricultural Works 19, Royal Storehouse 16 |
+| Pharaonic Throne | Ritual Site 17, Great Temple 12, Royal Storehouse 12, Agricultural Works 10, Monument 3, Craft Quarter 2 |
+| Mining Free Town | Treasury and Mint 18, Great Mine 17, Monument 9, Grand Market 2, Great Temple 1 |
+| Merchant Republic | Craft Quarter 15, Merchant Harbor 15, Grand Market 14, Arsenal 3, Great Temple 3 |
+| Military Order State | Arsenal 12, Craft Quarter 9, Garrison 8, Great Temple 4 |
+| Jarldom | Merchant Harbor 12, Grand Market 11, Arsenal 8 |
+| Clan Chiefdom | Agricultural Works 12, Garrison 11, Craft Quarter 10 |
+| Sultanate | Garrison 10, Arsenal 9, Grand Market 5 |
+
+Each government builds from its own unlocks (design 7.2) toward its goals; no government ends with the same set as
+another. Readings: the AI spends most of its income on core buildings while it builds them up (R-C68), but never runs
+into arrears; capital loss between AI factions is rare by the war rules (R-C43, R-C69), and its shock is felt for
+about two weeks of game days. No balance number was changed in part 1.
+
+### 15.21 Phase 7 part 2a: the generator in Java (0.91.0-capitals7, 2026-12-07)
+
+The seven steps of section 8 now also run in Java, in the pure package `capital/gen/` (no Minecraft class), so a
+server can generate buildings for a style pack that has no shipped theme (15.22).
+
+- **Classes:** `GenRandom` (FNV-1a 64 seed and SplitMix64 since Phase 3; now also `pick`, `weighted` and `pythonSum`),
+  `GenBlock`, `GenModel` (blocks, block light, paths), `GenPart`, `GenShell`, `GenGrammar` (box, round, yard,
+  platform, pond, roofs, doors, aprons), `GenBlocks` (materials from a palette, attested blocks only, D-C34), `GenLayout`
+  (hut block, work blocks, beds, racks, lights), `GenValidate` (V1 to V7 of 8.4), `GenNbt` (Structurize blueprint
+  writer and a reader with depth and length limits), `CapitalGenerator` (seeds per level and attempt, attempts, crop,
+  export), `GenPalette` (the palette of a style pack from its hut blueprints, as `palette.py`) and `GenPack` (15.22).
+- **Data, not a second copy** (D-C75): the archetypes (62 building-and-form pairs with their parts, materials and HB 21
+  basis), the hut tables (workers, work blocks, beds, racks, plot caps, budgets), the attested block list and the three
+  shipped palettes are written by `gen_capitals.py` into `src/main/resources/capitalgen/` (`forms.json`,
+  `attested.json`, `medievaloak.json`, `nordic.json`, `original.json`); `--check` fails when they drift. Python stays
+  the one place the archetypes are written; Java reads them.
+- **Same bytes** (D-C76): the Java steps follow Python's arithmetic where it matters: floor `%` and `//`, Python 3.12's
+  compensated float `sum`, `round` half to even, `int(round(x))`, insertion-ordered maps, sorted sets in (x, z) order,
+  the NBT writer's key order and modified UTF-8. The acceptance test is `CapitalGeneratorTest`: all 930 shipped
+  blueprints (390 capital huts, 540 core buildings) are generated in Java and match `digests.json` byte for byte
+  (7.8 s for 930 in the sandbox, slowest building 248 ms: the Mining Free Town's Monument Complex at the original
+  theme). `GenPackTest` reads a three-blueprint test vector that `gen_capitals.py` writes
+  (`tools/capitalgen/palette_vector.json`) and checks the Java palette reader against Python's.
+
+### 15.22 Phase 7 part 2b: capital packs at runtime (0.91.0-capitals7, 2026-12-07)
+
+Section 8.6 as built. A player whose capital colony uses a style pack without a shipped theme (anything but Medieval
+Oak, Nordic Spruce and Minecolonies Original) gets the six capital huts and the 15 core buildings in that pack's
+materials.
+
+- **Which packs** (D-C77): `core/CapitalGenService` looks 200 ticks after start and then every minute at each player
+  faction's capital; a REAL capital's colony names its style pack (`IColony#getStructurePack()`,
+  api/colony/IColony.java:209 at tag v1.21.1-1.1.1420). A pack is never generated for the three shipped sources
+  (`GenPack.SHIPPED`; `GenPackTest` checks them against the shipped palettes), for a pack whose name starts with "Colony
+  Nations", or for a pack without hut blueprints (one log line, the capital uses the shipped packs). AI capitals keep
+  the shipped themes. An admin can ask for any installed pack: `/colonynations capital gen "<pack>"`.
+- **Where it runs:** one daemon thread at the lowest priority ("Colony Nations capital packs") for the whole game. It
+  waits for Structurize to finish loading packs (`StructurePacks.waitUntilFinishedLoading`), reads every `.blueprint`
+  under the source pack's folder (`StructurePackMeta#getPath`, a folder or a folder in a jar), reads its palette
+  (`GenPalette.extract`, the same as `tools/capitalgen/palette.py`), generates the 62 buildings and forms x 5 levels
+  (310 blueprints) and writes them as Structurize pack "Colony Nations Capitals: <pack>" (pack format 1, mods
+  structurize, minecolonies, colonynations; the icon of the shipped Minecolonies Original theme).
+- **Cache** (D-C78): the pack folder is `<game folder>/blueprints/colonynations_capitals_<name>_<6 hex>/` (game folder
+  = `FMLPaths.GAMEDIR`, R-C71), Structurize's own local-pack folder, so Structurize itself registers it at the next
+  start. The pack is built in `<game folder>/colonynations/capitalgen/` and moved in whole; the index file
+  `colonynations_index.json` is written last and holds the key: source name, source pack version, palette digest,
+  generator version, pack version, attempts. While the key holds, the pack is reused (the palette is read again at each
+  start on the background thread, so a changed style pack is noticed; the GameTest logs how long a read takes); the
+  pack's `version` comes from the key. A folder is only ever deleted or replaced when its name starts with
+  `colonynations_capitals_`.
+  It is a cache, not world data (single-player audit SP-6, Realm Ledger PR #129): it holds nothing world-specific (the
+  seed is FNV-1a of pack name, pack version, government, building, level and generator version, `GenRandom`; no world
+  seed), every world in the instance shares it, and deleting a `colonynations_capitals_*` folder with Minecraft closed
+  only costs regeneration at the next start, which writes the same buildings under the same name. It stays in the game
+  folder rather than the world folder because Structurize registers packs for the whole game session, not per world
+  (`UNVERIFIED` whether a pack can be unregistered when a world closes).
+- **Registration** (D-C79): the background thread calls `StructurePacks.discoverPackAtPath(dir, false, mods, false,
+  "Local")`, as Structurize's `ServerStructurePackLoader.onServerStarting` does from its IO pool
+  (storage/ServerStructurePackLoader.java:76-101 at Structurize 1.0.840; `Constants.LOCAL` = "Local",
+  api/constants/Constants.java:39). The server thread only hands pack names to the thread, logs what came back and posts
+  events, so there is no tick budget key; the GameTest holds the service's longest server tick within 1 ms x runner
+  speed (Rule 5).
+- **Fallback** (D-C80): a building and form with no passing attempt in `capitals.gen.maxAttempts` (5) gets the
+  shipped Minecolonies Original blueprints of the same building and form, with the pack fields of their block entities
+  renamed to the new pack; one warning line names the pack, building, form and the failed check. One
+  `BlueprintGeneratedEvent` per building and form (pack, source, building, form, attempts, level-1 seed, fallback,
+  failure) is posted on the server thread when a pack is written, not when it is reused. The background thread writes
+  the log lines and builds the events and the final status; the server thread only posts at most 8 events a tick
+  (`CapitalGenService.EVENTS_PER_TICK`, so a 62-building pack's events take 8 ticks) and sets the status GENERATED after
+  the last one. Measured in CI: the service's longest tick was 0.996 ms (run 47951429226) and 1.018 ms (run 47957673199,
+  over the 1 ms limit) while the server thread still logged and built the events; the GameTest now also logs how many
+  events were posted in the longest tick. After that, main's run 47987710452 still measured one tick at 1.237 ms with
+  8 events posted, while other runs of the same code measured 0.126 and 0.151 ms with 8 events: a single tick that is
+  sometimes slow (cause not isolated: a garbage collection pause or a first-use cost are the candidates, UNVERIFIED).
+  So the GameTest holds every tick of the service but one within 1 ms x runner speed and that one within 5 ms (D-C83),
+  and it logs every tick over 0.25 ms with its event count.
+- **Log lines:** `generated pack "<pack>" from style pack <source> (310 blueprints, N fallbacks, S s)`, `is up to
+  date`, `no pack generated for style pack <source> (it has no hut blueprints | it is not installed)`, `no pack for
+  style pack <source> (<error>)`.
+- **Command:** `/colonynations capital gen` (op 2) lists what this session generated, the background thread's time,
+  the longest server tick and the capitals' style packs that get one; `gen "<pack>"` generates or checks one now.
+  `preview <building> <form> <level> <pos> [theme]` also takes a style pack whose runtime pack is registered (in
+  quotes when it has spaces).
+- **Config:** `capitals.gen.runtime` (true; off: nothing is generated, packs already written stay) and
+  `capitals.gen.maxAttempts` (5, 1 to 20).
+- **Tests:** pure `GenPackTest` (pack written, reused, fallen back with renamed pack fields; scratch folder empty
+  after; deletes refused outside `colonynations_capitals_*`; shipped sources). GameTests `CapitalGenGameTests`: (1)
+  `thePaletteOfAnInstalledPackMatchesTheShippedOne` (batch `colonynations_capitalpalette`): the palettes the Java reader
+  takes from MineColonies' installed Medieval Oak, Nordic Spruce and Minecolonies Original packs equal the shipped
+  ones (pack, huts, digest, every role's candidates); (2) `anInstalledStylePackGetsAGeneratedCapitalPack` (batch
+  `colonynations_capitalgen`): "Caledonia" gets its pack on the background thread, 310 blueprints, registered, every
+  one loads through Structurize with its hut block at the primary offset, 62 events, a second request reuses it, and
+  the longest server tick stays within the limit. The GameTest server runs with
+  `-Dcolonynations.capitalgen.autoScan=false` (build.gradle), so other tests' capitals start no generation. It runs
+  ticks back to back (CI run 47949806220: 9,600 ticks in 4.4 s), so both tests sleep 25 ms a tick while they wait for
+  a background thread. CI run 47951429226: "Caledonia" generated in 5.3 s (310 blueprints, 0 fallbacks), reused in
+  0.9 s; the three palettes read in game in 1.0 to 1.5 s each.
+
+### 15.23 In-game check list for Scott (Phase 7 part 2)
+
+1. In TEST, with the capital colony on a style pack other than the three shipped themes, wait a minute after loading;
+   `logs/latest.log` shows `[colonynations] capitals: generated pack "Colony Nations Capitals: <pack>"`, and the
+   folder `blueprints/colonynations_capitals_<name>_<hash>/` exists in the instance.
+2. The build tool lists the pack; place a Palace and a core building from it in the capital and let the builder raise
+   them a level (R-C73: how the materials look).
+3. `/colonynations capital gen` shows the pack as generated; after a restart it shows "up to date".
+4. Uninstall note (R-C72): the generated folders stay in `blueprints/` until deleted by hand.
+
+### 15.24 Scott's answers to Q-C4 to Q-C8, and the freed capital (0.94.0-capitals8, 2026-12-08)
+
+Scott answered the five open questions in the thread on 2026-12-08: "Q-C4: All style packs should have a unique
+capital building eventually, for now keep Medieval Oak, Nordic Spruce, and Minecolonies Orginal as is. Q-C5: Yes
+Q-C6: Yes Q-C7: yes Q-C8: I will manually review in game".
+
+- **Q-C4** (D-C82): the three shipped packs stay as they are. Every other style pack already gets its own generated
+  capital pack at runtime (15.22); hand-made or reviewed sets for more style packs are a later goal, not scheduled.
+- **Q-C5**: capitals already in the TEST world stay as they are; nothing changes (the built default).
+- **Q-C6** (D-C81): built in this version. When an enemy's occupation takes a faction's capital (4.2, `CAPTURED` with
+  the town still the faction's), `Factions.checkCapitals` calls `Capitals.noteOccupied`, which keeps the town and the
+  war in the faction's record (`CapitalRecord.takenCapital`, `takenWar`, additive fields; the save schema stays 2). The
+  first capital taken in a war is kept while that war runs: a later capital taken in the same war does not replace it.
+  At dawn and after each war news item, `Capitals.liberatedCapital` checks it: once the town is free again, still the
+  faction's, not a ruin, and the war still runs, `checkCapitals` moves the capital back (one `CAPITAL_CHANGED`
+  change). `Capitals.transferred` records the cause `liberated`, gives no Legitimacy or Stability shock, no succession
+  and no new rebuild discount, and the news line reads "<faction> freed <town> in the war, and it is the capital again
+  (instead of <town>)". The record forgets the town once it can no longer come back: the war ended (peace frees
+  occupied towns but is not a liberation in the war), the town was ceded, given up or destroyed, or it is the capital
+  already. Config `capitals.liberationReturns` (true) turns the rule off. Pure test
+  `CapitalsTest.aCapitalFreedInTheSameWarIsTheCapitalAgain`.
+- **Q-C7**: "Envoy Hall" stays (the built default).
+- **Q-C8**: Scott reviews the 930 capital blueprints in game himself; the check lists in 15.8, 15.16, 15.18 and 15.23
+  are his guide.
+
+### 15.25 AI capitals founded with their capital huts (0.101.0-capitals9, 2026-12-08)
+
+Scott asked on 2026-12-08: "I want first settlement of a faction to be its capital settlement, with all capital buildings
+spawning at level one upon generation and 3 level 3 residences. The capital should be where the faction leader lives and
+the faction leader should serve the highest government position in the townhall". This part builds the first sentence;
+the leader (a citizen of the capital who lives in the Palace and holds the council leader seat) is the next part.
+
+- **First settlement = capital**: already so. `Founding.found` makes a new AI faction around the settlement it founds
+  (`newNation`, `n.capital = s.id`); nothing changes there.
+- **The kit** (pure `capital/CapitalKit`, D-C84): when an AI faction's capital is built in the world
+  (`Materializer.start`, after the style pack is chosen), `CapitalKit.apply` adds to its building records what is
+  missing: residences below level 3 are raised (highest first) and new level-3 residences added until three stand at 3
+  or more, then each of the six capital huts (`CapitalHuts.HUTS`) it has no record of at level 1. The records go right
+  after the Town Hall and the residences, ahead of the template's other buildings, so the founding grid places them
+  first; what does not fit the initial claim is placed by `Construction` while a player is near, as any unplaced
+  record. Applies only to the capital of a standing AI faction, not to an outpost or a ruin, and only once (idempotent;
+  a capital that moves later gets no second kit). The abstract simulation never sees the kit before the town is built,
+  so the soaks are unchanged. Readings: "capital buildings" = the six capital huts (spec 08 section 6), not the 15 core
+  buildings (section 3, which AI factions already choose and build, design 7); AI factions only (a player builds their
+  own huts).
+- **Blueprints** (`CapitalKit.candidates`, game side `settlement/CapitalKitBlueprints`, also used by
+  `Construction.start`): the capital pack of the town's style pack: the shipped theme for Medieval Oak, Nordic Spruce
+  and Minecolonies Original, else the style pack's generated runtime pack (15.22) when it is registered, else the
+  Minecolonies Original theme (`GenPack.FALLBACK_THEME`); in each, the government's form of the hut when the packs have
+  one (`CapitalHuts.FORMS`), else the default form. Loaded as the temple is
+  (`StructurePacks.getBlueprintFuture(pack, path, true, provider)`).
+- **Runtime packs for AI capitals** (D-C85, replaces D-C77's "AI capitals keep the shipped themes"):
+  `CapitalGenService.wanted(state, content)` also lists AI capitals while the kit is on: a real one by its colony's
+  pack, one not built yet by the first pack `Materializer.packs` would build it in. A pack still being generated when
+  the capital is founded gives the fallback theme's huts (R-C74).
+- **Take-down net**: `CapitalHutKeeper.check` uses `CapitalHuts.standing(..., aiCapitals = true)`, so an AI capital
+  keeps its huts; placing and upgrading by players are unchanged (`check`, `standing` without the flag).
+- **Effects**: none for AI factions (R-C51 stands: `CapitalHutDay` skips AI factions). The huts stand, hire workers
+  through MineColonies' own hiring, and the Palace and Envoy Hall give beds.
+- Config `capitals.aiCapitalKit` (true). The GameTest server starts with the kit off (system property
+  `colonynations.aiCapitalKit=false` in `build.gradle`, read by `CapitalKit.DEFAULT_ON`) so other tests' founded towns
+  keep their template layouts (D-C86); `CapitalKit.testOn` is the GameTest hook.
+- Tests: pure `CapitalKitTest` (5); GameTest `CapitalKitGameTests#anAiCapitalIsFoundedWithItsCapitalHuts` (batch
+  `colonynations_capitalkit`, X 560000 Z 40000): a new AI faction's first settlement is its capital, its records hold the
+  six huts at level 1 and three level-3 residences, the huts that fit stand at level 1 from a Colony Nations capital pack
+  (the Palace among them), and 60 ticks later none was taken down. Merged as PR #123 (391f89d, CI 55 of 55): all six huts
+  stood in a Jarldom capital of style Caledonia, from the generated Caledonia pack, the Palace in its Jarldom form.
+- In game for Scott: walk to a new AI faction's capital (a new world, or a town not yet built); the six capital huts and
+  three level-3 residences stand by the Town Hall, in the town's style where a capital pack exists for it.
+
+### 15.26 The AI faction leader as a citizen of the capital (0.102.0-capitals10, 2026-12-08)
+
+The second half of Scott's request of 2026-12-08 (15.25): "The capital should be where the faction leader lives and the
+faction leader should serve the highest government position in the townhall".
+
+- **Who** (pure `capital/LeaderCitizen`): while a standing AI faction's capital is a real colony, one of its citizens is
+  the leader. Kept while it is an adult and not a captive; else the citizen already in the leader seat, else the
+  lowest-id jobless adult, else the lowest-id adult worker who is not a guard. Children and captives never are.
+- **Name** (D-C87): the citizen takes `Nation.leaderName` (`ICivilianData#setName`); its own name is kept in
+  `CapitalRecord.leaderBornName`. A succession renames the same citizen to the new ruler (reading: the seat's holder
+  stands for whoever rules). A replaced leader citizen gets its name back.
+- **Highest position**: the council's leader seat (`Council.LEADER`, the first seat, open from Town Hall level 1) in
+  the capital's Town Hall, filled as `GovernmentService.appoint` does: the citizen leaves its old job, another holder is
+  dismissed, `assignCitizen` on the `CouncilSeatModule`. This is the only real councillor in an AI town; D-G4 (named
+  ministers, no citizens taken from AI work) stays for the other five seats.
+- **Home**: the capital's Palace (the kit's, 15.25): the citizen leaves its old home's `LivingBuildingModule` and is
+  assigned to the Palace's; a full Palace lets one other resident go, who finds a home through MineColonies'
+  auto-housing.
+- **Capital moves** (D-C88): the leader moves to the new capital's colony; the old leader citizen gets its name back and
+  leaves the seat if its colony is loaded then, else it keeps the name (the new capital does not wait for the old one to
+  load).
+- Server `core/CapitalLeaderKeeper` every 200 ticks (and `runNow`, the GameTest hook), MineColonies' public API only;
+  `CapitalRecord.leaderSettlement`, `leaderCitizen`, `leaderBornName` (additive; save schema 2). Config
+  `capitals.aiLeaderCitizen` (true; needs the AI capital kit on, so it is off on the GameTest server like the kit, D-C86).
+- Tests: pure `LeaderCitizenTest` (3); GameTest `CapitalKitGameTests` continues after the huts: people move in (town life
+  every 200 ticks), and within 12,000 ticks a citizen carries the leader's name, holds the leader seat and lives in the
+  Palace.
+- In game for Scott: in an AI capital, the citizen named as the faction's leader (Faction panel) sits in the Town Hall's
+  leader seat and has the Palace as home.
+
+
+### 15.27 The AI faction leader's own skin (0.103.0-capitals11, PR #125, merged 2e65b95, 2026-12-08)
+
+Scott's request of 2026-12-08: "I want the faction leader of an AI faction to have a unique skin that matches their
+factions settlement type and government type". Reading (D-C89): the settlement type is the faction's culture (Valeborn,
+Northfolk, Stonehold, Sunreach, Jadecourt), which also picks its style packs; the government is `Nation.government`.
+
+- **Looks** (pure `capital/LeaderLook`): one per culture and government, all 65 combinations, because a faction can
+  change its government (`Governments.reform`). Model id `colonynations:leader_<culture>_<government>`. Each look has a
+  male and a female skin in each of MineColonies' four citizen skin tones (suffixes `_a`, `_b`, `_d`, `_w`,
+  `CitizenData.SUFFIXES`, `core/colony/CitizenData.java:101` at tag v1.21.1-1.1.1420), so the leader keeps the tone it
+  was born with: 520 PNGs under `assets/colonynations/textures/entity/citizen/default/leader/`.
+- **How MineColonies picks it** (verified at the tag): the server sets a citizen's model from its job
+  (`CitizenJobHandler#setModelDependingOnJob` -> `IJob#getModel`, lines 48-90) and syncs it as `DATA_MODEL`; the client
+  looks the id up in `IModelTypeRegistry` (`RenderBipedCitizen.java:82-99`) and asks that model type for the texture
+  (`AbstractEntityCitizen#setTexture`, lines 245-262). `JobCouncillor#getModel` returns the look published for the
+  colony's leader seat (`LeaderLook.forColony`), else the aristocrat as before. The client registers all 65 looks at
+  client setup (`ui/LeaderModelTypes`), whatever the server config says, because `ModModelTypeInitializer#init` only
+  adds MineColonies' own ids and an unknown id would leave the renderer without a model. A look draws MineColonies'
+  plain player-shaped model for custom skins (`ModModelTypes.CUSTOM`, `CitizenModel` on `ModelLayers.PLAYER`) for both
+  sexes, so the skins use the vanilla 64 x 64 layout (base and hat layers only: `CitizenModel` extends
+  `HumanoidModel`). The texture path sits under `citizen/default/` and ends with the tone suffix, because
+  `AbstractEntityCitizen#getTexture` (lines 277-287) recomputes a texture whose path lacks the colony's texture style or
+  the tone (a colony with another texture style recomputes the leader's texture each frame, a cheap string join).
+- **Keeper**: `core/CapitalLeaderKeeper` publishes colony -> look each run (every 200 ticks), then gives a loaded
+  leader whose entity wears another model its job's model again (`setModelDependingOnJob`), so a new government or the
+  switch shows within 10 s. Config `capitals.aiLeaderLook` (true; needs `aiLeaderCitizen`).
+- **The leader's sex** (D-C90): the leader name lists now say which first names are women's (`NameList.leaderFemale`,
+  `tools/textgen/content.py`; the others are men's, a game choice for these invented names). The keeper chooses the
+  leader among citizens of the name's sex while the town has one who may be, and replaces a leader of the other sex
+  then (the 0.102 GameTest named a man "Ingrid Skarsson").
+- **The skins** (`tools/art/gen_leader_skins.py`, original pixel art; CI step `--check`): the culture sets the colours
+  (a game choice: the cultures are invented): Valeborn green and cream with gold, Northfolk blue and red, Stonehold
+  slate and iron with copper, Sunreach sand with terracotta and turquoise, Jadecourt jade and black with red. The
+  government sets the dress, after the society it is modelled on (Historical Basis sections 1 to 13). Sources were
+  opened and read on 2026-12-08; everything not in a source is a game choice and labelled so in the script:
+
+| Government (model) | Dress | Source (quoted) | Game choice / `UNVERIFIED` |
+|---|---|---|---|
+| Monarchy (Angevin England) | gold crown with jewels, mantle | "A crown is a traditional form of head adornment, or hat, worn by monarchs as a symbol of their power and dignity"; "Gold and precious jewels are common in western and oriental crowns" (Wikipedia, "Crown (headgear)") | red mantle, tunic colours |
+| Jarldom (Viking-Age Norway) | tunic, trousers, cloak with a brooch, blue and red | "The Viking male often wore a tunic, trousers and a cloak"; "Over his shoulders the man wore a cloak, which was fastened with a brooch"; "His red and blue clothes were those of a magnate" (National Museum of Denmark, "Clothes and jewellery") | brooch on the right shoulder |
+| Shogunate (Tokugawa Japan) | naga-hitatare in purplish red-grey, long trousers, black eboshi | "Shogun, the lords of "Gosanke" ... wore it in ceremonial occasions"; the shogun's hitatare was "purplish red containing gray in color"; "the formal "eboshi" headgear" (The Costume Museum, Kyoto, "naga-hitatare") | white inner collar, culture colour at the collar |
+| Pharaonic Throne (Old Kingdom Egypt) | striped nemes with lappets in front of the shoulders | "striped head cloth worn by pharaohs"; "lappets, two large flaps which hung down behind the ears and in front of both shoulders" (Wikipedia, "Nemes"); "dates back to the Old Kingdom" (FIT Fashion History, "nemes headdress", Hill 2011) | blue and gold stripes (Tutankhamun's mask, a later king), bare chest and linen kilt `UNVERIFIED`, broad collar |
+| Sapa Empire (Inca) | red woollen fringe over the forehead with gold | "a fringe of the finest red wool, with red tassels fixed to gold tubes", "worn only by the Sapa Inca" (Wikipedia, "Mascapaicha") | headband colour, tunic with a band of squares `UNVERIFIED` |
+| Polis (Classical Athens; ruler "Leading Strategos") | white himation over the left shoulder, helmet | himation "usually worn over a chiton", "draped over the left shoulder", "usually in the color white" (Wikipedia, "Himation"); "the helmet was actually the symbol of his official rank as strategos (general)" (Wikipedia, "Pericles") | bronze colour, crest colour |
+| Merchant Republic (Venice; Doge) | corno ducale in crimson with a gold circlet over a linen cap | "a stiff horn-like bonnet ... worn over a camauro"; "made of crimson velvet, with a gold circlet around its brim" (Wikipedia, "Corno ducale") | long robe with gold buttons |
+| Clan Chiefdom (Gaelic Ireland) | saffron léine to the ground, wool mantle | "Léinte were saffron-yellow"; "long linen tunics that extended to the ground"; mantles "composed of wool" (Wikipedia, "Irish clothing") | mantle colour, pins |
+| Holy Lordship (Classic Maya) | quetzal feather headdress, jade pectoral, jade bracelets and anklets | "a headdress ... topped with a panache of quetzal feathers", "a mosaic pectoral likely made of jade", "bracelets and anklets also made of jade" (The Met, Stela 5, Piedras Negras) | hip cloth and cape `UNVERIFIED` |
+| Ecclesiastical Principality (prince-bishops) | mitre with two peaks and lappets | "a tall folding cap, consisting of two similar parts (the front and back) rising to a peak"; "Two short lappets always hang down from the back"; "headdress of bishops" (Wikipedia, "Mitre") | vestment colours, gold cross bands |
+| Military Order State (Teutonic Order) | white surcoat with a black cross | "The Knights wore white surcoats with a black cross" (Wikipedia, "Teutonic Order") | mail under it |
+| Sultanate (Ottoman Empire; Sultan) | kavuk turban, robe of gold cloth over a robe in another colour | Suleiman I "wearing the Ottoman imperial turban, known as kavuk" (Wikipedia, "Turban"); robes of honour "made from gold cloth (seraser)"; "\"Layering\" was a main feature of Ottoman dress" (Smithsonian, "Style and Status") | the turban's white, the inner robe's colour |
+| Mining Free Town (Kutná Hora; Mintmaster) | burgher's gown, chain of office, hammer-and-pick badge, felt cap | none read for the mintmaster's dress | all `UNVERIFIED` (game choice) |
+
+  Female leaders wear the same office dress as a gown to the feet with long hair; what women of each society wore was
+  not researched (`UNVERIFIED`, a game choice). Only the dress of the ruler's office is drawn; no religious figure is
+  shown as a character (Rule 1 presentation limits).
+- Tests: pure `LeaderLookTest` (4: every culture and government of the datapack has a look and all 8 skins exist; path
+  keeps the style and tone; unknown ids have no look and the switch hides them; every name list names women's names and
+  the leader is chosen to match); GameTest `CapitalKitGameTests` LEADER stage also checks the seat's job model is the
+  look, the leader's sex matches its name when the town has an adult of that sex, and a loaded leader wears the look.
+- In game for Scott: an AI capital's leader (Faction panel name) wears its culture's colours and its government's dress;
+  a Jarldom leader in blue with a red cloak, a Pharaonic one in a striped headcloth, and so on.

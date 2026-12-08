@@ -64,6 +64,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Phase 4 in-game test (docs/13-phase-4.md, "Tests"): trade between a player colony with a real MineColonies
@@ -354,6 +355,27 @@ public final class TradeGameTests
             final Reputation rep = Reputations.get(state, town, uuid, "CNTrader", state.day);
             check(rep.modifiers.stream().anyMatch(m -> Market.TRADE_REASON.equals(m.reason) && m.amount > 0), "trading in person changed no opinion");
             note("in person: " + said);
+            // 5b. Emerald Economy Phase 4a part 3 (docs/economy/design.md 7.3, 20.10; D-E3): selling in person needs Friendly or
+            //     better; a town whose government lets no citizen trade with foreigners trades only state to state.
+            final Market.Terms pt = trade.personTerms(player, town, state.day);
+            final String sellWhy = trade.personRefusal(player, town, false, pt);
+            check((sellWhy == null) == pt.standing().atLeast(com.aexm.colonynations.diplomacy.Standing.FRIENDLY),
+                "selling in person at " + pt.standing() + " gives " + sellWhy);
+            check(trade.personRefusal(player, town, true, pt) == null, "buying in person is refused at " + pt.standing());
+            final String townGov = ai.government;
+            try
+            {
+                ai.government = "sapa_empire";
+                check("colonynations.trade.refusal.state_only".equals(trade.personRefusal(player, town, true, pt)),
+                    "a Sapa Empire town trades with a foreigner in person");
+                check(trade.personMarket(player, town).isEmpty(), "a Sapa Empire town's market lists goods in person");
+            }
+            finally
+            {
+                ai.government = townGov;
+            }
+            note("in person at " + pt.standing() + ": selling " + (sellWhy == null ? "allowed" : "refused (" + sellWhy + ")")
+                + "; a Sapa Empire town refuses in-person trade");
 
             // 6. Contracts.
             view = dip.view(player, home.getID(), dim, "contract:" + town.id + ":buy:bread:1");
@@ -437,9 +459,18 @@ public final class TradeGameTests
             // 6b. Emerald Economy Phase 2a part 2 (docs/economy/design.md 3.4, 8.2): barter between two barter modes.
             barter(svc, state, content, player, self, ai, home, town, dim);
 
+            // 6c. Emerald Economy Phase 2b part 2 (docs/economy/design.md 13): a Market hut from each of the three packs
+            // registers, takes a Merchant, shows on the Markets page; a Sapa Empire's Markets stay closed.
+            markets(svc, state, content, player, self, home);
+
             // 7. Embargo.
             dip.adminSet(player, self, ai, -100.0, 0.0);
             svc.advanceDays(1);
+            // Phase 2b part 1 (docs/economy/design.md 9.1, 9.2): the dawn priced the town and the market reads that price.
+            check(town.priceFactor.size() == Resource.values().length && state.economy.priceHistory.containsKey(town.id),
+                "the dawn did not price " + town.id + ": " + town.priceFactor);
+            check(com.aexm.colonynations.trade.Prices.marketMultiplier(town, Resource.FOOD, 0.6) == town.priceFactor.get("food"),
+                "the market does not read the dawn's food price");
             check(state.relation(self.id, ai.id).embargo, "no embargo at opinion -100");
             view = dip.view(player, home.getID(), dim, "market:" + town.id + ":1");
             check(actions(view.right()).stream().noneMatch(a -> a.startsWith("buy:")), "the market still sells under embargo");
@@ -502,6 +533,55 @@ public final class TradeGameTests
             advance(svc, 2);
             check(store.count(emerald) == racks1 + 7, "a delivery arrived twice: " + store.count(emerald));
             note("economy: 7 emeralds paid to the faction arrived once in the warehouse");
+            // e. Phase 4a part 2 (design 6, 20.9): a minting government's Coin Mint strikes raw ore from the inventory up
+            //    to the day's cap, from the Treasury page; the emeralds are owed to the faction until the dawn delivery.
+            mint(svc, state, content, player, self, home);
+        }
+
+        private void mint(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
+                          final IColony home)
+        {
+            final String gov = self.government;
+            try
+            {
+                self.government = "monarchy";
+                check(EconomyService.mintRefusal(content, self) == null, "a Monarchy cannot mint: " + EconomyService.mintRefusal(content, self));
+                check(player.getInventory().add(new ItemStack(Items.RAW_IRON, 20)), "the raw iron did not fit");
+                check(player.getInventory().add(new ItemStack(Items.RAW_COPPER, 10)), "the raw copper did not fit");
+                final double owed0 = state.economy.payouts.getOrDefault(self.id, 0.0);
+                final double cap = EconomyService.mintCap(content, self);
+                final NationsViewPayload page = svc.governments().view(player, home, self, "gov:" + com.aexm.colonynations.core.EconomyPages.MINT);
+                final int iron = player.getInventory().countItem(Items.RAW_IRON);
+                final int copper = player.getInventory().countItem(Items.RAW_COPPER);
+                final double struck = com.aexm.colonynations.economy.mint.CoinMint.struck(state.economy, self.id, state.day);
+                final double owed = state.economy.payouts.getOrDefault(self.id, 0.0) - owed0;
+                check(iron < 20 && struck > 0 && struck <= cap + 1e-9, "minted " + struck + " of cap " + cap + ", raw iron left " + iron + ": "
+                    + page.status().getString());
+                check(Math.abs(owed - struck) < 0.011, "the faction is owed " + owed + " for " + struck + " struck");
+                check(page.right().stream().anyMatch(r -> r.action() != null && r.action().equals("gov:" + com.aexm.colonynations.core.EconomyPages.MINT)),
+                    "the Treasury page has no Mint button");
+                check(struck > cap - 0.23, "the mint stopped at " + struck + " of " + cap + " with raw iron left");
+                final NationsViewPayload again = svc.governments().view(player, home, self, "gov:" + com.aexm.colonynations.core.EconomyPages.MINT);
+                check(Math.abs(com.aexm.colonynations.economy.mint.CoinMint.struck(state.economy, self.id, state.day) - struck) < 1e-9
+                    && player.getInventory().countItem(Items.RAW_IRON) == iron && player.getInventory().countItem(Items.RAW_COPPER) == copper,
+                    "a second press passed the cap: " + again.status().getString());
+                self.government = "sapa_empire";
+                check("no_mint".equals(EconomyService.mintRefusal(content, self)), "the Sapa Empire may mint");
+                note("Coin Mint: struck " + struck + " of " + cap + " (raw iron " + (20 - iron) + ", raw copper " + (10 - copper) + "): "
+                    + page.status().getString() + "; again: " + again.status().getString());
+            }
+            finally
+            {
+                self.government = gov;
+                for (int i = 0; i < player.getInventory().getContainerSize(); i++)
+                {
+                    final ItemStack st = player.getInventory().getItem(i);
+                    if (st.is(Items.RAW_IRON) || st.is(Items.RAW_COPPER))
+                    {
+                        player.getInventory().setItem(i, ItemStack.EMPTY);
+                    }
+                }
+            }
         }
 
         /**
@@ -510,6 +590,159 @@ public final class TradeGameTests
          * town's from its stock, moves no emeralds, and the town's goods arrive by caravan. The valuation gives the same
          * verdict whichever side offers. The governments are set for the swap only and put back before any day passes.
          */
+        private void markets(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player,
+                             final Nation self, final IColony home)
+        {
+            final com.aexm.colonynations.settlement.Settlement probe = new com.aexm.colonynations.settlement.Settlement();
+            probe.colonyId = home.getID();
+            probe.dimension = level.dimension().location().toString();
+            check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 0, "a Market before any was placed");
+            final var block = com.aexm.colonynations.markethut.MarketBuildings.MARKET_BLOCK.get();
+            int i = 0;
+            for (final Map.Entry<String, String> pack : com.aexm.colonynations.economy.market.MarketHut.PACK_NAMES.entrySet())
+            {
+                final int x = home.getCenter().getX() + 24 + 8 * i++;
+                final int z = home.getCenter().getZ() + 24;
+                final BlockPos pos = new BlockPos(x, com.aexm.colonynations.worldgen.TerrainProbe.baseHeight(level, x, z), z);
+                final net.minecraft.world.level.block.state.BlockState bs = block.defaultBlockState();
+                level.setBlock(pos, bs, 3);
+                block.onBlockPlacedByBuildTool(level, pos, bs, player, new ItemStack(block), com.ldtteam.structurize.api.RotationMirror.NONE,
+                    pack.getValue(), com.aexm.colonynations.economy.market.MarketHut.path(1));
+                final com.minecolonies.api.colony.buildings.IBuilding b = home.getServerBuildingManager().getBuilding(pos);
+                check(b instanceof com.aexm.colonynations.markethut.BuildingMarket, "the " + pack.getKey() + " Market registered as " + b);
+                check(pack.getValue().equals(b.getStructurePack()), "Market pack " + b.getStructurePack());
+                b.setBuildingLevel(1);
+                final com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule work =
+                    b.getModule(com.aexm.colonynations.markethut.MarketModules.MERCHANT_WORK);
+                check(work != null && work.getModuleMax() == 1, "Merchant slots at level 1: " + (work == null ? null : work.getModuleMax()));
+                final com.minecolonies.api.colony.ICitizenData c = home.getCitizenManager()
+                    .spawnOrCreateCivilian((com.minecolonies.api.colony.ICitizenData) null, level, new ArrayList<>(List.of(pos.above())), true);
+                check(c != null && work.assignCitizen(c), "the " + pack.getKey() + " Market did not hire");
+                check(c.getJob() instanceof com.aexm.colonynations.markethut.JobMerchant, "the citizen's job is " + c.getJob());
+                check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 1, "the Markets page does not see the level-1 Market");
+                if (i == 1)
+                {
+                    citizenTrade(svc, state, self, home, b, c, pos);
+                }
+                c.getEntity().ifPresent(e -> e.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+                home.getCitizenManager().removeCivilian(c);
+                b.destroy();
+                level.removeBlock(pos, false);
+                note("Market from " + pack.getValue() + " registered at level 1 and hired a Merchant");
+            }
+            check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 0, "a Market is left after the stage");
+            final java.util.List<com.aexm.colonynations.network.NationsViewPayload.Row> rows = new ArrayList<>();
+            com.aexm.colonynations.core.MarketPages.page(rows, state, content, self);
+            check(!rows.isEmpty(), "the Markets page is empty");
+            final String gov = self.government;
+            try
+            {
+                self.government = "sapa_empire";
+                check("colonynations.market.closed.institution".equals(com.aexm.colonynations.economy.market.MarketHut.closedReason(content, self)),
+                    "a Sapa Empire's Markets are open: " + com.aexm.colonynations.economy.market.MarketHut.closedReason(content, self));
+                self.government = "monarchy";
+                check(com.aexm.colonynations.economy.market.MarketHut.closedReason(content, self) == null, "a Monarchy's Markets are closed");
+            }
+            finally
+            {
+                self.government = gov;
+            }
+            note("Markets page " + rows.size() + " rows; the Sapa Empire never runs an internal market; PASSED");
+        }
+
+        /**
+         * Emerald Economy Phase 3b (design 10.2, 10.3): a citizen with wages buys clothing from the Market's rack, which
+         * loses the item; a citizen with no income is priced out and its happiness factor falls to 0.5; money is conserved.
+         */
+        private void citizenTrade(final NationsService svc, final WorldState state, final Nation self, final IColony home,
+                                  final com.minecolonies.api.colony.buildings.IBuilding market, final com.minecolonies.api.colony.ICitizenData worker,
+                                  final BlockPos pos)
+        {
+            final String dim = level.dimension().location().toString();
+            com.aexm.colonynations.settlement.Settlement s = state.settlements.values().stream()
+                .filter(x -> x.colonyId == home.getID() && dim.equals(x.dimension)).findFirst().orElse(null);
+            final boolean temp = s == null;
+            if (temp)
+            {
+                s = new com.aexm.colonynations.settlement.Settlement();
+                s.id = "cnt_market_town";
+                s.name = "Market Town";
+                s.nation = self.id;
+                s.playerOwned = true;
+                s.colonyId = home.getID();
+                s.dimension = dim;
+                state.settlements.put(s.id, s);
+            }
+            final BlockPos rackPos = pos.offset(0, 0, 4);
+            level.setBlock(rackPos, com.minecolonies.api.blocks.ModBlocks.blockRack.defaultBlockState(), 3);
+            market.addContainerPosition(rackPos);
+            final com.minecolonies.api.colony.ICitizenData idle = home.getCitizenManager()
+                .spawnOrCreateCivilian((com.minecolonies.api.colony.ICitizenData) null, level, new ArrayList<>(List.of(pos.above())), true);
+            final long d0 = state.day;
+            final com.aexm.colonynations.economy.EconomyRecord rec = com.aexm.colonynations.economy.treasury.MoneyLedger.record(state);
+            final String gov = self.government;
+            try
+            {
+                self.government = "monarchy";
+                check(level.getBlockEntity(rackPos) instanceof com.minecolonies.api.tileentities.AbstractTileEntityRack, "no rack at " + rackPos);
+                final net.neoforged.neoforge.items.IItemHandlerModifiable inv =
+                    ((com.minecolonies.api.tileentities.AbstractTileEntityRack) level.getBlockEntity(rackPos)).getInventory();
+                inv.insertItem(0, new ItemStack(Items.LEATHER_CHESTPLATE), false);
+                inv.insertItem(1, new ItemStack(Items.LEATHER_BOOTS), false);
+                check(com.aexm.colonynations.core.CitizenTradeService.need(new ItemStack(Items.LEATHER_BOOTS))
+                    == com.aexm.colonynations.economy.citizen.CitizenTrade.Need.CLOTHING, "leather boots are not clothing (tag colonynations:clothing)");
+                check(com.aexm.colonynations.core.CitizenTradeService.need(new ItemStack(Items.COOKIE))
+                    == com.aexm.colonynations.economy.citizen.CitizenTrade.Need.LUXURY, "a cookie is not luxury (tag colonynations:luxury)");
+                final double drift0 = com.aexm.colonynations.economy.treasury.MoneySupply.drift(state);
+                com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state,
+                    com.aexm.colonynations.economy.treasury.Account.payroll(s.id), 10, com.aexm.colonynations.economy.treasury.Category.WAGES, d0, "test");
+                com.aexm.colonynations.core.CitizenTradeService.runNow(svc, s);
+                state.day = d0 + 1;
+                com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state, com.aexm.colonynations.economy.treasury.Account.household(s.id,
+                    worker.getUUID().toString()), 5, com.aexm.colonynations.economy.treasury.Category.WAGES, d0 + 1, "test");
+                com.aexm.colonynations.core.CitizenTradeService.runNow(svc, s);
+                final int left = inv.getStackInSlot(0).getCount() + inv.getStackInSlot(1).getCount();
+                check(left == 1, "the worker bought " + (2 - left) + " clothing items, expected 1");
+                final var ws = rec.citizens.get(s.id + "|" + worker.getUUID());
+                final var is = rec.citizens.get(s.id + "|" + idle.getUUID());
+                check(ws != null && Math.abs(ws.pp - 1) < 0.05, "the worker's purchasing power is " + (ws == null ? null : ws.pp));
+                check(is != null && is.pp == 0, "the idle citizen's purchasing power is " + (is == null ? null : is.pp));
+                final double fw = com.aexm.colonynations.core.CitizenTradeService.factorOf(worker);
+                final double fi = com.aexm.colonynations.core.CitizenTradeService.factorOf(idle);
+                check(Math.abs(fw - 1) < 0.05 && Math.abs(fi - 0.5) < 1e-6, "happiness factors worker " + fw + ", idle " + fi);
+                check(Math.abs(com.aexm.colonynations.economy.treasury.MoneySupply.drift(state) - drift0) < 1e-6, "money drift moved from " + drift0
+                    + " to " + com.aexm.colonynations.economy.treasury.MoneySupply.drift(state));
+                note("Citizen trade: the worker (PP " + ws.pp + ", factor " + fw + ") bought clothing from the stall; the idle citizen is priced out"
+                    + " (factor " + fi + "); money conserved");
+                // design 18.3: a batch (at most 8 citizens) stays within 2 ms on the reference runner; one warm batch measured.
+                com.aexm.colonynations.core.CitizenTradeService.runNow(svc, s);
+                final long[] cost = com.aexm.colonynations.core.CitizenTradeService.cost();
+                final double speed = RunnerSpeed.micros();
+                final double limit = 2_000 * RunnerSpeed.factor(speed);
+                note(String.format(java.util.Locale.ROOT, "Citizen trade cost: %d batches, last %d us, worst %d us (limit %.0f us; %s)", cost[0], cost[1],
+                    cost[2], limit, RunnerSpeed.describe(speed)));
+                check(cost[1] < limit, "a warm citizen batch took " + cost[1] + " us, over " + limit + " us");
+            }
+            finally
+            {
+                self.government = gov;
+                state.day = d0;
+                idle.getEntity().ifPresent(e -> e.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+                home.getCitizenManager().removeCivilian(idle);
+                com.aexm.colonynations.economy.citizen.CitizenTrade.forget(state, s, java.util.Set.of(), d0);
+                final var payroll = com.aexm.colonynations.economy.treasury.Account.payroll(s.id);
+                com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(state, payroll, com.aexm.colonynations.economy.treasury.Account.WORLD,
+                    com.aexm.colonynations.economy.treasury.MoneyLedger.balance(state, payroll, d0), com.aexm.colonynations.economy.treasury.Category.OTHER,
+                    d0, "test");
+                rec.paydays.remove(s.id);
+                level.removeBlock(rackPos, false);
+                if (temp)
+                {
+                    state.settlements.remove(s.id);
+                }
+            }
+        }
+
         private void barter(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
                             final Nation ai, final IColony home, final Settlement town, final ResourceLocation dim)
         {

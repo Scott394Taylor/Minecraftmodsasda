@@ -25,6 +25,14 @@ CASUS_BELLI = {
     # each day while it holds, for the governments whose model documents religiously sanctioned war (tradition data holyWar).
     "holy_war": ("Holy war", "Their faith differs from ours, and a religious incident or our co-religionists under their "
                  "rule give religious sanction for war.", 30, 0.8, ["humiliation", "tribute", "border_settlement"], []),
+    # Spec 10 Phase 5 part 1 (docs/overhaul/design.md 8.4 and 8.5): no source; granted by overhaul/diplomacy only, and only
+    # while overhaul.diplomacy is on. formal_war: a denouncement that has run 10 days (it lasts while the denouncement
+    # does); grievances: a grievance score of 60 or more, renewed each day while it holds (a war declared with it costs the
+    # victim no Reliability). Game rules, not a historical claim.
+    "formal_war": ("Formal war", "We denounced them before the world, and the time to make amends has passed.", 20, 0.6,
+                   ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
+    "grievances": ("Grievances", "They have wronged us too often to be forgiven.", 10, 0.9,
+                   ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
 }
 
 # id: (name, description, value V, war score needed in peace, peace term, available, module that brings it)
@@ -32,8 +40,9 @@ WAR_GOALS = {
     "tribute": ("Tribute", "They pay a share of their treasury.", 40, 25, "tribute", True, None),
     "resource_concession": ("Resource concession", "They hand over goods from their stores.", 35, 20, "reparations", True, None),
     "humiliation": ("Humiliation", "They lose Legitimacy and Influence before the world.", 30, 15, "humiliation", True, None),
-    "border_settlement": ("Border settlement", "A disputed border or outpost changes hands.", 50, 40, "cede_settlement", False,
-                          "Territory borders (03) and Outposts (05)"),
+    # Outposts Phase 5a (docs/outposts/design.md 10.4): the loser's outpost nearest the winner changes faction
+    # (war/Cession); between AI factions only, outposts without a real colony only until 5a part 2.
+    "border_settlement": ("Border settlement", "A disputed border or outpost changes hands.", 50, 40, "cede_settlement", True, None),
     # Capitals Phase 2 (docs/capitals/design.md 15.3): the loser's capital, or the capital the winner captured in the
     # war, changes faction (war/Cession); between AI factions only, never the loser's last settlement.
     "capture_capital": ("Capture of the capital", "Their capital falls to us.", 80, 60, "cede_settlement", True, None),

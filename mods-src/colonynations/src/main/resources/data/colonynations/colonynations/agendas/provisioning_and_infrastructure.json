@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "provisioning_and_infrastructure",
+  "likes": [
+    "treaty:open_borders",
+    "trade_partner"
+  ],
+  "dislikes": [
+    "embargo"
+  ]
+}

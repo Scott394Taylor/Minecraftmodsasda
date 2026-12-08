@@ -1,17 +1,130 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Price and barter rules (spec 06; docs/economy/design.md 8.2, 9.1, 9.2); game balance",
+  "title": "Price, barter and purchasing-power rules (spec 06; docs/economy/design.md 8.2, 9.1, 9.2, 10.3, 10.4); game balance",
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "barterFriction": {"type": "number", "minimum": 0, "maximum": 1},
-    "weighedFriction": {"type": "number", "minimum": 0, "maximum": 1},
-    "epsilon": {"type": "number", "minimum": 0},
-    "floor": {"type": "number", "exclusiveMinimum": 0},
-    "ceiling": {"type": "number", "exclusiveMinimum": 0},
-    "foodCeiling": {"type": "number", "minimum": 0},
-    "coverDays": {"type": "integer", "minimum": 1},
-    "historyDays": {"type": "integer", "minimum": 1},
-    "spikeRatio": {"type": "number", "minimum": 1}
+    "barterFriction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "weighedFriction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "epsilon": {
+      "type": "number",
+      "minimum": 0
+    },
+    "floor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "ceiling": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "foodCeiling": {
+      "type": "number",
+      "minimum": 0
+    },
+    "coverDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "historyDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "spikeRatio": {
+      "type": "number",
+      "minimum": 1
+    },
+    "purchasingBeta": {
+      "type": "number",
+      "minimum": 0
+    },
+    "moraleWeight": {
+      "type": "number",
+      "minimum": 0
+    },
+    "shareRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "shareAbove": {
+      "type": "number",
+      "minimum": 1
+    },
+    "taxCoin": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "wagePerWorker": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unpaidWagesStability": {
+      "type": "number",
+      "minimum": 0
+    },
+    "mintPerOreUnit": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "mintCap": {
+      "type": "number",
+      "minimum": 0
+    },
+    "mintBufferDays": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "emeraldsPerMineLevel": {
+      "type": "number",
+      "minimum": 0
+    },
+    "taxKind": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Kind tax rate on the non-coin share of output (design 11.1)"
+    },
+    "labourShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.9,
+      "description": "Share of output owed as labour on the state's land (design 11.1, D-E40)"
+    },
+    "issueDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Days a ration issue covers (design 12.1)"
+    },
+    "adequacyFloor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.99,
+      "description": "Adequacy A0 that is neutral (design 12.2)"
+    },
+    "adequacyFood": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Weight in adequacy (design 12.2)"
+    },
+    "adequacyGoods": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Weight in adequacy (design 12.2)"
+    },
+    "adequacyLuxury": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Weight in adequacy (design 12.2)"
+    }
   }
 }

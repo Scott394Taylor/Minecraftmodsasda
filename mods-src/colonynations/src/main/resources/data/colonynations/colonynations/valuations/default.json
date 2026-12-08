@@ -30,7 +30,9 @@
     "minecraft:stone_bricks": 0.06,
     "minecraft:string": 0.07,
     "minecraft:wheat": 0.05,
-    "minecraft:white_wool": 0.1
+    "minecraft:white_wool": 0.1,
+    "minecraft:raw_iron": 1.0,
+    "minecraft:raw_copper": 0.25
   },
   "resources": {
     "food": "minecraft:wheat",

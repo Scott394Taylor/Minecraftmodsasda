@@ -12,6 +12,7 @@ import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Names;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
@@ -20,6 +21,7 @@ import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.SettlementTier;
 import com.aexm.colonynations.sim.EconomyRules;
 import com.aexm.colonynations.territory.CapitalPath;
+import com.aexm.colonynations.territory.ExpansionBorder;
 import com.aexm.colonynations.util.MathUtil;
 import com.aexm.colonynations.war.Wars;
 
@@ -94,9 +96,24 @@ public final class Outposts
         return s != null && KIND.equals(s.kind);
     }
 
+    /** The record of an outpost; null for any other settlement (also a chartered one, see {@link #chartered}). */
     public static OutpostRecord record(final WorldState state, final Settlement s)
     {
-        return s == null ? null : state.outposts.get(s.id);
+        return isOutpost(s) ? state.outposts.get(s.id) : null;
+    }
+
+    /**
+     * Phase 5a (design 9.4): the record a settlement keeps after it was chartered from an outpost (the charter day, its
+     * wall), or null for an outpost and for a settlement that never was one.
+     */
+    public static OutpostRecord chartered(final WorldState state, final Settlement s)
+    {
+        if (s == null || isOutpost(s))
+        {
+            return null;
+        }
+        final OutpostRecord r = state.outposts.get(s.id);
+        return r != null && r.charteredDay >= 0 ? r : null;
     }
 
     /** The faction's standing outposts (not ruins). */
@@ -261,6 +278,23 @@ public final class Outposts
         return out;
     }
 
+    /**
+     * Design 5.6 (Phase 4): the first hut a simulated AI outpost builds: the defense outpost's hut, or the hut of the
+     * resource that chose a resource outpost (data {@code sites.firstHut}); null for other outposts, once a counted hut
+     * stands, or when the government's list does not allow it.
+     */
+    public static String firstHut(final WorldState state, final Content content, final Settlement s, final String government)
+    {
+        final OutpostRecord r = state == null || s == null || !isOutpost(s) ? null : state.outposts.get(s.id);
+        if (r == null || r.purpose == null || countedHuts(s) > 0 || content.outpostRules().sites.firstHut == null)
+        {
+            return null;
+        }
+        final String key = "defense".equals(r.purpose) ? "defense" : "resource".equals(r.purpose) ? r.resource : null;
+        final String type = key == null ? null : content.outpostRules().sites.firstHut.get(key);
+        return type != null && allowed(content, government, type) ? type : null;
+    }
+
     /** Population an outpost keeps (design section 6; spec default 8); unlimited for other settlements. */
     public static int populationCap(final Settlement s)
     {
@@ -293,7 +327,11 @@ public final class Outposts
         MATERIALS,
         /** The charter: the founder carries no Town Hall hut item (design 3.4: "the Town Hall hut item"). */
         HUB_ITEM,
-        FUNDS;
+        FUNDS,
+        /** Phase 5b (design 12.1, D-O22): the government's outpost form sets {@code allowsOutposts} false. */
+        FORM,
+        /** Scott 2026-12-08 (docs/territory/expansion-border.md): outside the faction's outpost border (2 x expansion border). */
+        BORDER;
 
         public String id()
         {
@@ -443,6 +481,10 @@ public final class Outposts
         {
             f.add(Failure.ENDED);
         }
+        if (!content.outpostForm(n.government).allowsOutposts)
+        {
+            f.add(Failure.FORM);
+        }
         final Settlement capital = state.settlement(n.capital);
         if (capital == null || capital.state == SettlementState.RUIN || !n.id.equals(capital.nation))
         {
@@ -461,7 +503,16 @@ public final class Outposts
         double distance = CapitalPath.INFINITY;
         boolean straight = false;
         boolean any = false;
-        final double reach = set.maxDistanceChunks() / Math.max(1e-3, world.minCost());
+        // Expansion border (docs/territory/expansion-border.md): while it is on and replaces the cap, the outpost border
+        // (2 x the expansion border) is the limit, so the parent search is pruned by the widest outpost border instead.
+        final ExpansionBorder.Settings border = ExpansionBorder.settings;
+        // Spec 10 regions (overhaul D-V17, Scott 2026-12-08): where the site lies in a region the regions replace the
+        // expansion border, and outposts keep maxDistanceChunks.
+        final boolean regions = RegionRules.replacesBorder(site.dimension(), site.x(), site.z());
+        final boolean borderCap = !regions && border.enabled() && border.replacesOutpostDistance();
+        final double cap = borderCap ? ExpansionBorder.widestChunks(state, content, n, site.dimension(), ExpansionBorder.Kind.OUTPOST)
+            : set.maxDistanceChunks();
+        final double reach = cap / Math.max(1e-3, world.minCost());
         for (final Settlement s : full(state, n))
         {
             if (!site.dimension().equals(s.dimension))
@@ -492,9 +543,14 @@ public final class Outposts
         {
             f.add(Failure.NO_PARENT);
         }
-        else if (parent == null || distance > set.maxDistanceChunks() + 1e-9)
+        else if (borderCap ? parent == null : parent == null || distance > set.maxDistanceChunks() + 1e-9)
         {
             f.add(Failure.TOO_FAR);
+        }
+        // Expansion border: the site must lie inside the outpost border of one of the faction's holdings here.
+        if (!regions && !ExpansionBorder.allows(state, content, n, site.dimension(), site.x(), site.z(), ExpansionBorder.Kind.OUTPOST))
+        {
+            f.add(Failure.BORDER);
         }
         // Rule 3: straight distance to every other faction's settlement and outpost.
         for (final Settlement s : state.settlements.values())
@@ -768,7 +824,8 @@ public final class Outposts
     /**
      * Keeps kind, role and records in step (design 2.3), at load and each dawn: a settlement with role {@code outpost} but
      * no kind (saved by an older build, which drops the kind and the record map) becomes an outpost again with a fresh
-     * record; an outpost without a record gets one; a record whose settlement is gone or no longer an outpost is dropped;
+     * record; an outpost without a record gets one; a record whose settlement is gone or no longer an outpost is dropped
+     * (a chartered settlement keeps its record, design 9.4);
      * a parent that is no longer one of the faction's standing settlements is replaced by the nearest one (or null).
      * Returns how many records it created.
      */
@@ -806,7 +863,10 @@ public final class Outposts
                 r.parent = p == null ? null : p.id;
             }
         }
-        state.outposts.keySet().removeIf(id -> !isOutpost(state.settlement(id)));
+        state.outposts.entrySet().removeIf(e -> {
+            final Settlement s = state.settlement(e.getKey());
+            return !isOutpost(s) && (s == null || e.getValue() == null || e.getValue().charteredDay < 0);
+        });
         return created;
     }
 

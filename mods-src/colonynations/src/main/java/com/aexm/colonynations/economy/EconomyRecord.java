@@ -53,6 +53,41 @@ public final class EconomyRecord
     /** Per faction id: the government its mode was last read for, and a reform transition while one runs. */
     public Map<String, ModeState> modes = new LinkedHashMap<>();
 
+    // Phase 2b (design 9.2): prices
+    /** Per settlement id, per resource: the price each dawn, oldest first, at most {@code historyDays}. */
+    public Map<String, Map<String, List<Double>>> priceHistory = new LinkedHashMap<>();
+    /** "settlement|resource" keys whose spike was reported and has not yet fallen back below the mean. */
+    public java.util.Set<String> spiking = new java.util.LinkedHashSet<>();
+    public long lastPriceDay = -1;
+
+    // Phase 3b (design 10.2): citizen trade in real colonies
+    /** Per "settlementId|citizen": a citizen's purse (Account.Kind.HOUSEHOLD). Kept here, never in a MineColonies inventory. */
+    public Map<String, Double> households = new LinkedHashMap<>();
+    /** Per settlement id: the wage fund its citizens are paid from (Account.Kind.PAYROLL). */
+    public Map<String, Double> payroll = new LinkedHashMap<>();
+    /** Per "settlementId|citizen": what the citizen last bought and its purchasing power (design 10.2, 10.3). */
+    public Map<String, com.aexm.colonynations.economy.citizen.CitizenTrade.State> citizens = new LinkedHashMap<>();
+    /** Per settlement id: the last day its citizens were paid. */
+    public Map<String, Long> paydays = new LinkedHashMap<>();
+
+    // Phase 4a part 2 (design 6, 20.9): the player's Coin Mint
+    /** Per player faction id: emeralds its Coin Mint struck on {@link #mintDay}. */
+    public Map<String, Double> minted = new LinkedHashMap<>();
+    /** The day {@link #minted} is for; an older day means nothing was struck yet today. */
+    public long mintDay = -1;
+    /**
+     * Phase 4b part 1 (design 5.1, 20.11): the fingerprint of the emerald biome set the towns' richness was sampled
+     * against; a different set (a pack change) makes every town sample again.
+     */
+    public String emeraldSet = "";
+    /**
+     * Phase 4b part 3 (design 5.3, 20.13): R_near per AI faction, the share of emerald country among the sampled chunks
+     * within reach of its towns that it does not hold (Mineral Wealth). Absent until sampled.
+     */
+    public Map<String, Double> near = new LinkedHashMap<>();
+    /** Phase 4b part 3: emerald-poor AI factions (income below upkeep over the last 30 days), with the first such dawn. */
+    public Map<String, Long> poor = new LinkedHashMap<>();
+
     /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
     public static final class ModeState
     {
@@ -135,5 +170,23 @@ public final class EconomyRecord
         counts.values().removeIf(java.util.Objects::isNull);
         if (modes == null) modes = new LinkedHashMap<>();
         modes.values().removeIf(m -> m == null || m.government == null);
+        if (priceHistory == null) priceHistory = new LinkedHashMap<>();
+        priceHistory.values().removeIf(java.util.Objects::isNull);
+        priceHistory.values().forEach(h -> h.values().removeIf(java.util.Objects::isNull));
+        if (spiking == null) spiking = new java.util.LinkedHashSet<>();
+        if (households == null) households = new LinkedHashMap<>();
+        households.values().removeIf(v -> v == null || !(v > 0));
+        if (payroll == null) payroll = new LinkedHashMap<>();
+        payroll.values().removeIf(v -> v == null || !(v > 0));
+        if (citizens == null) citizens = new LinkedHashMap<>();
+        citizens.values().removeIf(java.util.Objects::isNull);
+        if (paydays == null) paydays = new LinkedHashMap<>();
+        if (minted == null) minted = new LinkedHashMap<>();
+        minted.values().removeIf(v -> v == null || !(v > 0));
+        if (emeraldSet == null) emeraldSet = "";
+        if (near == null) near = new LinkedHashMap<>();
+        near.values().removeIf(v -> v == null || !(v >= 0));
+        if (poor == null) poor = new LinkedHashMap<>();
+        poor.values().removeIf(java.util.Objects::isNull);
     }
 }

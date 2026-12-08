@@ -31,8 +31,15 @@ FOLDERS = {
     "outpost_rules": "outpost_rules", "outpost_buildings": "outpost_buildings",
     "traditions": "tradition",
     "wall_styles": "wall_style",
+    "outpost_forms": "outpost_forms",
     "customs": "custom",
+    "core_buildings": "core_building", "core_unlocks": "core_unlocks",
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
+    "region_gen": "region_gen", "settlement_tiers": "settlement_tier",
+    "governor_offices": "governor_office",
+    "decrees": "decree",
+    "grievance_rules": "grievance_rule",
+    "agendas": "agenda",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -58,6 +65,23 @@ def captive_exits(g):
 # MineColonies job ids (api/colony/jobs/ModJobs.java at v1.21.1-1.1.1420: FARMER_ID, MINER_ID, BUILDER_ID) for each kind of
 # documented captive work. A guard job is never one of them (spec 01 section 1.5: captives cannot serve as guards).
 CAPTIVE_WORK_JOBS = {"farm": {"farmer"}, "mine": {"miner"}, "build": {"builder"}}
+
+
+def codex_checks(mod_dir, data, lang, need):
+    """Realm Ledger XII. Codex (docs/ledger/design.md section 19): every article built from data has its texts and a
+    Historical Basis anchor in its module's appendix (Rule 1: no article without sources)."""
+    rel_path = os.path.join(mod_dir, "docs", "religion", "historical-basis.md")
+    rel = open(rel_path, encoding="utf-8").read() if os.path.exists(rel_path) else ""
+    for gid, g in data["governments"].items():
+        for suffix in ("", ".model", ".period", ".ruler", ".strengths", ".weaknesses"):
+            need(f"colonynations.government.{gid}{suffix}" in lang, f"Codex government {gid}: no lang key colonynations.government.{gid}{suffix}")
+        for inst in g.get("institutions", []):
+            for suffix in ("", ".desc"):
+                need(f"colonynations.institution.{gid}.{inst['id']}{suffix}" in lang, f"Codex government {gid}: no text for institution {inst['id']}{suffix}")
+    for tid, t in data["traditions"].items():
+        for key in ("name", "generic", "codex"):
+            need(t.get(key) in lang, f"Codex faith {tid}: no lang key for {key}")
+        need(t.get("basis") and t["basis"] in rel, f"Codex faith {tid}: Historical Basis anchor {t.get('basis')} not in {rel_path}")
 
 
 def government_checks(mod_dir, data, lang, need):
@@ -180,6 +204,186 @@ def territory_checks(mod_dir, data, lang, need):
             need(r.get("slopeFull", 1.5) > r.get("slopeMin", 0), f"terrain_costs {tid}: slopeFull must be above slopeMin")
 
 
+def overhaul_checks(data, lang, need):
+    """Spec 10 Phase 1 (docs/overhaul/design.md 1.1, 14.3): one weights file whose weights add up to 1; biome profiles with
+    exactly one fallback and only biome tags Colony Nations already uses (terrain_costs, climates, cultures); region and
+    province name parts."""
+    gen = data["region_gen"]
+    weights = [g for g in gen.values() if g["type"] == "weights"]
+    need(len(weights) == 1, f"region_gen: need exactly one weights file, found {len(weights)}")
+    for w in weights:
+        total = sum(w.get(k, 0) for k in ("flat", "water", "biome", "resources"))
+        need(abs(total - 1.0) < 1e-6, f"region_gen weights: flat + water + biome + resources = {total}, not 1")
+    biomes = {gid: g for gid, g in gen.items() if g["type"] == "biome"}
+    fallbacks = [gid for gid, g in biomes.items() if not g.get("tags")]
+    need(len(fallbacks) == 1, f"region_gen: need exactly one biome profile without tags (the fallback), found {fallbacks}")
+    need(len(biomes) <= 255, "region_gen: at most 255 biome profiles")
+    known = set()
+    for r in data["terrain_costs"].values():
+        known.update(r.get("tags", []))
+    for c in data["climates"].values():
+        known.update(c.get("tags", []))
+    for c in data["cultures"].values():
+        known.update(c.get("biomeTags", {}).keys())
+    for gid, g in biomes.items():
+        for t in g.get("tags", []):
+            need(t in known, f"region_gen {gid}: biome tag {t} is not one Colony Nations already uses (terrain_costs, climates, cultures)")
+    kinds = [g.get("kind") for g in gen.values() if g["type"] == "names"]
+    need(sorted(kinds) == ["province", "region"], f"region_gen: need one names file each for region and province, found {kinds}")
+    # Phase 2 part 2 (design 2.2): one culture file; its resource values name terrain rules that classify chunks.
+    culture = [g for g in gen.values() if g["type"] == "culture"]
+    need(len(culture) == 1, f"region_gen: need exactly one culture file, found {len(culture)}")
+    classifying = {rid for rid, r in data["terrain_costs"].items() if r["type"] in ("biome", "depth")}
+    for c in culture:
+        for rule in c.get("ruleResources", {}):
+            need(rule in classifying, f"region_gen culture: ruleResources names {rule}, not a biome or depth rule of terrain_costs")
+        need(set(c.get("ruleResources", {})) == classifying,
+             f"region_gen culture: ruleResources should give every biome and depth rule of terrain_costs a value; missing "
+             f"{sorted(classifying - set(c.get('ruleResources', {})))}")
+
+
+def tier_checks(data, lang, need):
+    """Spec 10 Phase 3 part 1 (docs/overhaul/design.md 3.1, 3.3): exactly the four site tiers, each named in the lang file;
+    hutCap -1 (no cap) or at least 1; outposts keep 05's own cap (-1 here)."""
+    tiers = data["settlement_tiers"]
+    want = ["faction_capital", "minor", "outpost", "province_capital"]
+    need(sorted(tiers) == want, f"settlement_tiers: need exactly {want}, found {sorted(tiers)}")
+    for tid, t in tiers.items():
+        cap = t.get("hutCap", -1)
+        need(cap == -1 or cap >= 1, f"settlement_tiers {tid}: hutCap {cap} must be -1 (no cap) or at least 1")
+        need(f"colonynations.overhaul.tier.{tid}" in lang, f"settlement_tiers {tid}: no lang name colonynations.overhaul.tier.{tid}")
+        # Phase 3 part 5 (design 3.4): a tier raising walls is walled and builds at least one piece a day.
+        lvl = t.get("wallMaxLevel", 0)
+        need(lvl == 0 or t.get("walls", False), f"settlement_tiers {tid}: wallMaxLevel {lvl} but walls is false")
+        need(lvl == 0 or t.get("wallPiecesPerDay", 0) >= 1, f"settlement_tiers {tid}: wallMaxLevel {lvl} needs wallPiecesPerDay of at least 1")
+    if "outpost" in tiers:
+        need(tiers["outpost"].get("hutCap", -1) == -1, "settlement_tiers outpost: hutCap must be -1 (05's outpost rules cap outposts)")
+        need(tiers["outpost"].get("wallMaxLevel", 0) == 0, "settlement_tiers outpost: wallMaxLevel must be 0 (05's outposts raise their own walls)")
+
+
+def governor_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 3 part 4 (docs/overhaul/design.md 6 and 6.1; spec 00 Rule 1): every government has a governor office,
+    each office and specialisation is named in the lang file, and each government's note names every source it cites;
+    every source is listed in Historical Basis 22.8 (docs/overhaul/historical-basis.md)."""
+    basis_path = os.path.join(mod_dir, "docs", "overhaul", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    offices = data.get("governor_offices", {})
+    for gov in data["governments"]:
+        need(gov in offices, f"government {gov}: no governor_offices file (design 6.1: 13 rows)")
+    for spec in ["economy", "order", "military", "faith", "growth", "culture"]:
+        need(f"colonynations.overhaul.governor.spec.{spec}" in lang, f"governor specialisation {spec}: no lang name")
+    for gid, o in offices.items():
+        need(gid in data["governments"], f"governor_offices {gid}: not a government id")
+        need(f"colonynations.overhaul.governor.office.{o['office']}" in lang, f"governor_offices {gid}: office {o['office']} has no lang name")
+        note = lang.get(f"colonynations.overhaul.governor.note.{gid}", "")
+        need(note != "", f"governor_offices {gid}: no note (what the sources document)")
+        for v in o["sources"]:
+            need(f"\n- {v} " in basis, f"governor_offices {gid}: Historical Basis 22.8 lists no source {v}")
+            need(re.search(rf"\b{v}\b", note) is not None, f"governor_offices {gid}: the note does not name its source {v}")
+        need(not o["departure"] or note.startswith("A departure"), f"governor_offices {gid}: a departure's note must say so first")
+
+
+def grievance_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 5 part 1 (docs/overhaul/design.md 8.4 and 8.5): one grievance rule per transgression the code knows
+    (overhaul/diplomacy/Grievances.java), each with a lang name; only treaty_break has an early multiplier; the two casus
+    belli the module grants exist with no incident source; declared friendship is a friendship-system treaty."""
+    src = open(os.path.join(mod_dir, "src", "main", "java", "com", "aexm", "colonynations", "overhaul", "diplomacy",
+                            "Grievances.java"), encoding="utf-8").read()
+    head = src.split("CASUS_BELLI =")[0]
+    known = set(re.findall(r'public static final String [A-Z_]+ = "([a-z_]+)";', head))
+    rules = data.get("grievance_rules", {})
+    need(set(rules) == known, f"grievance_rules: {sorted(rules)} must be exactly the transgressions of Grievances.java {sorted(known)}")
+    for gid, g in rules.items():
+        need(f"colonynations.overhaul.grievance.{gid}" in lang, f"grievance_rules {gid}: no lang name")
+        need(g.get("early", 1) == 1 or gid == "treaty_break", f"grievance_rules {gid}: only treaty_break has an early multiplier")
+    need(rules.get("capital_occupied", {}).get("continues") and rules.get("forced_conversion", {}).get("continues"),
+         "grievance_rules: capital_occupied and forced_conversion continue (design 8.4)")
+    for cid in ("formal_war", "grievances"):
+        cb = data["casus_belli"].get(cid)
+        need(cb is not None, f"casus_belli {cid}: missing (granted by overhaul/diplomacy)")
+        need(cb is None or cb["sources"] == [], f"casus_belli {cid}: granted by overhaul/diplomacy only, needs no source")
+    friendship = data["treaties"].get("declared_friendship", {})
+    need(friendship.get("system") == "friendship", "treaty declared_friendship: needs system friendship (DiplomacyRules.FRIENDSHIP)")
+    for tid, t in data["treaties"].items():
+        need(t.get("system") in (None, "friendship"), f"treaty {tid}: unknown system {t.get('system')}")
+
+
+def agenda_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 5 part 2 (docs/overhaul/design.md 8.2 and 8.9): exactly one public agenda per goal (02), hidden
+    agendas weighted only by known leader traits, every condition one the code knows (overhaul/diplomacy/Agendas.java,
+    or treaty:<a treaty>), and every agenda and condition with a lang name and an opinion-modifier name."""
+    src = open(os.path.join(mod_dir, "src", "main", "java", "com", "aexm", "colonynations", "overhaul", "diplomacy",
+                            "Agendas.java"), encoding="utf-8").read()
+    names = dict(re.findall(r'public static final String ([A-Z_]+) = "([a-z_:]+)";', src))
+    listed = re.search(r"CONDITIONS = List\.of\(([^)]*)\)", src)
+    need(listed is not None, "Agendas.java: CONDITIONS list not found")
+    known = {names[c.strip()] for c in listed.group(1).replace("\n", " ").split(",") if c.strip() in names} if listed else set()
+    agendas = data.get("agendas", {})
+    goals = set(data.get("goals", {}))
+    public = [a for a in agendas.values() if a.get("kind") == "public"]
+    need(sorted(a.get("goal") for a in public) == sorted(goals),
+         f"agendas: one public agenda per goal; goals {sorted(goals)}, public agendas for {sorted(a.get('goal') for a in public)}")
+    for aid, a in agendas.items():
+        need(f"colonynations.overhaul.agenda.{aid}" in lang, f"agenda {aid}: no lang name")
+        need(f"colonynations.overhaul.agenda.modifier.{aid}" in lang, f"agenda {aid}: no opinion-modifier name")
+        need(a.get("likes") or a.get("dislikes"), f"agenda {aid}: no condition")
+        if a.get("kind") == "hidden":
+            need(not a.get("goal"), f"agenda {aid}: a hidden agenda belongs to no goal")
+            for t in a.get("traits", {}):
+                need(t in data["leader_traits"], f"agenda {aid}: unknown leader trait {t}")
+        else:
+            need(not a.get("traits"), f"agenda {aid}: a public agenda has no trait weights")
+        for c in a.get("likes", []) + a.get("dislikes", []):
+            if c.startswith("treaty:"):
+                need(c[len("treaty:"):] in data["treaties"], f"agenda {aid}: unknown treaty in {c}")
+            else:
+                need(c in known, f"agenda {aid}: unknown condition {c} (known: {sorted(known)})")
+                need(f"colonynations.overhaul.agenda.cond.{c}" in lang, f"agenda condition {c}: no lang text")
+    need("colonynations.overhaul.agenda.cond.treaty" in lang, "agenda condition treaty: no lang text")
+
+
+def decree_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 4 (docs/overhaul/design.md 7 and 7.1; spec 00 Rules 1 and 9): every decree has an upkeep and a
+    drawback (Rule 9) and a lang name; a target scope needs a target; a government decree belongs to a known government,
+    cites sources its note names, V sources listed in Historical Basis 22.8 and others cited in 22.2, and a game cost is
+    labeled in its note; the six shared decrees of design 7 exist and claim no history."""
+    basis_path = os.path.join(mod_dir, "docs", "overhaul", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    decrees = data.get("decrees", {})
+    for did in ["tax_collection", "grain_distribution", "keep_the_peace", "muster", "encourage_faith", "public_works"]:
+        need(did in decrees and "government" not in decrees[did], f"decrees: shared decree {did} missing or tied to a government (design 7)")
+    for did, d in decrees.items():
+        u = d["upkeep"]
+        need(u["emeralds"] > 0 or u["perPeople"] > 0 or (u["influence"] > 0 and u["influenceEvery"] > 0),
+             f"decrees {did}: no upkeep (Rule 9)")
+        need(u["influence"] == 0 or u["influenceEvery"] > 0, f"decrees {did}: influence upkeep without influenceEvery")
+        need(len(d["drawbacks"]) > 0, f"decrees {did}: no drawback (Rule 9)")
+        need(f"colonynations.overhaul.decree.name.{did}" in lang, f"decrees {did}: no lang name")
+        keys = list(d["effects"]) + list(d["drawbacks"])
+        need(not any(k.endswith("_target") for k in keys) or "target" in d, f"decrees {did}: a _target key needs a target")
+        need(not set(d["effects"]) & set(d["drawbacks"]), f"decrees {did}: a key is both an effect and a drawback")
+        gov = d.get("government")
+        if gov is None:
+            need("sources" not in d and "status" not in d, f"decrees {did}: a shared decree makes no historical claim")
+            continue
+        need(gov in data["governments"], f"decrees {did}: unknown government {gov}")
+        need("sources" in d and "status" in d, f"decrees {did}: a government decree needs sources and a status (Rule 1)")
+        note = lang.get(f"colonynations.overhaul.decree.note.{did}", "")
+        need(note != "", f"decrees {did}: no note (what the sources document)")
+        for v in d.get("sources", []):
+            need(v in note, f"decrees {did}: the note does not name its source {v}")
+            if re.fullmatch(r"V[0-9]+", v):
+                need(f"\n- {v} " in basis, f"decrees {did}: Historical Basis 22.8 lists no source {v}")
+            elif " " in v:
+                # "Pharaonic S4": a row of 22.2 cites "Pharaonic S3, S4"
+                head, sid = v.rsplit(" ", 1)
+                need(any(head in line and re.search(rf"\b{sid}\b", line) for line in basis.splitlines()),
+                     f"decrees {did}: Historical Basis 22.2 cites no source {v}")
+            else:
+                need(re.search(rf"\b{v}\b", basis) is not None, f"decrees {did}: Historical Basis 22.2 cites no source {v}")
+        need(not d["gameCost"] or "UNVERIFIED" in note, f"decrees {did}: a game cost must be labeled UNVERIFIED in its note")
+
+
 def power_checks(data, lang, need):
     """Balance of Power (spec 04): one weight set named default, treaty weights for known treaties in the spec's order."""
     need("default" in data["bop_weights"], "bop_weights: no default.json (spec 04 'Datapack: bop_weights/')")
@@ -224,16 +428,22 @@ def power_checks(data, lang, need):
 # docs/outposts/ground-truth.md section 8.4). tavern and gatehouse are known but never allowed (design 5.4).
 OUTPOST_HUTS = {"guardtower", "barracks", "warehouse", "cook", "miner", "simplequarry", "mediumquarry", "largequarry",
                 "lumberjack", "fisherman", "builder"}
+# Colony Nations' own huts a government's form may add (Phase 5b, design 12.1): the temple (religion/Temples.TYPE) and the
+# market (economy/market/MarketHut.TYPE).
+OUTPOST_FORM_HUTS = {"cn_temple", "cn_market"}
+OUTPOST_FITS = ["supported", "partial", "corrected", "departure", "none"]
+OUTPOST_BONUS_KEYS = ["garrison", "sendCap", "link", "coastal", "staging"]
 OUTPOST_NEVER = {"tavern", "gatehouse", "townhall", "barrackstower", "postbox", "stash"}
 OUTPOST_FAILURES = ["disabled", "ended", "no_capital", "player_faction", "no_parent", "too_far", "too_close", "foreign_territory",
-                    "limit", "claimed", "parent_real", "settlers", "materials", "funds"]
+                    "limit", "claimed", "parent_real", "settlers", "materials", "funds", "form"]
 
 
 def wall_style_checks(mod_dir, data, lang, need):
     """Outposts Phase 2b (design 7.6, 12.2, 14): a generic style exists; every segment path is a file of the jar's pack
     "Colony Nations Walls"; level ids palisade, stone, towers in that order and only the towers level has a tower piece;
     a style that is not generic cites Historical Basis section 18 (spec 00 Rule 1) and names a known culture or
-    government; every style and level has a name."""
+    government; every style and level has a name, and a named level (Phase 5b part 2) its own; a government has at most one
+    style."""
     pack_dir = os.path.join(mod_dir, "src", "main", "resources", "blueprints", "colonynations", "walls")
     pack_json = os.path.join(pack_dir, "pack.json")
     pack_name = json.load(open(pack_json, encoding="utf-8"))["name"] if os.path.exists(pack_json) else None
@@ -250,6 +460,8 @@ def wall_style_checks(mod_dir, data, lang, need):
             for piece, path in lv["segments"].items():
                 need(os.path.isfile(os.path.join(pack_dir, path)), f"wall_styles {sid}: {lv['id']} {piece} {path} is not in the pack")
             need(f"colonynations.wall.level.{lv['id']}" in lang, f"wall level {lv['id']}: no lang text")
+            if lv.get("named"):
+                need(f"colonynations.wall_style.{sid}.level.{lv['id']}" in lang, f"wall_styles {sid}: level {lv['id']} is named and has no lang text")
         need(f"colonynations.wall_style.{sid}" in lang, f"wall_styles {sid}: no lang text")
         if st.get("generic"):
             need(not st["basis"] and "culture" not in st and "government" not in st, f"wall_styles {sid}: a generic style claims nothing")
@@ -257,10 +469,59 @@ def wall_style_checks(mod_dir, data, lang, need):
         need(st["basis"], f"wall_styles {sid}: not generic and cites nothing (Historical Basis section 18)")
         need(("culture" in st) != ("government" in st), f"wall_styles {sid}: name exactly one culture or government")
         need(st.get("culture") in data["cultures"] or st.get("government") in data["governments"], f"wall_styles {sid}: unknown culture or government")
+        # Phase 5b part 2 (design 12.2): one style per government, and the style name says what the blocks stand for
+        if "government" in st:
+            same = [o for o, other in data["wall_styles"].items() if other.get("government") == st["government"]]
+            need(same == [sid], f"wall_styles {sid}: government {st['government']} has more than one style ({', '.join(same)})")
         for one in st["basis"]:
             anchor, label = one.split(" ")
             need(anchor == "basis-outposts", f"wall_styles {sid}: cites {anchor}, not section 18")
             need(f"\n- {label} " in section, f"wall_styles {sid}: basis-outposts lists no source {label}")
+
+
+def outpost_form_checks(mod_dir, data, lang, need):
+    """Outposts Phase 5b (design 12.1, 14): every government has an outpost form; a form that is available cites
+    Historical Basis section 18 (basis-outposts O<n> listed there; spec 00 Rule 1) and one that is not cites nothing, has
+    the generic form and no bonus or building; every form has a name, a fit name and a note; a form's buildings are on its
+    government's outpost_buildings list; a named wall style exists."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    mark = '<a id="basis-outposts"></a>'
+    section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+    forms = data.get("outpost_forms", {})
+    for gov in data["governments"]:
+        need(gov in forms, f"government {gov}: no outpost_forms file (design 12.1: 13 rows)")
+    for gid, f in forms.items():
+        need(gid in data["governments"], f"outpost_forms {gid}: not a government id")
+        need(f["fit"] in OUTPOST_FITS, f"outpost_forms {gid}: unknown fit {f['fit']}")
+        need(f"colonynations.outpost.form.{f['form']}" in lang, f"outpost_forms {gid}: form {f['form']} has no lang name")
+        need(f"colonynations.outpost.fit.{f['fit']}" in lang, f"outpost_forms {gid}: fit {f['fit']} has no lang name")
+        need(f"colonynations.outpost.form.{gid}.note" in lang, f"outpost_forms {gid}: no note (what the sources document)")
+        if f["available"]:
+            need(f["basis"], f"outpost_forms {gid}: available and cites nothing (Historical Basis section 18)")
+            need(f["fit"] != "none", f"outpost_forms {gid}: available with fit none")
+            for one in f["basis"]:
+                label = one.split(" ")[1]
+                need(f"\n- {label} " in section, f"outpost_forms {gid}: basis-outposts lists no source {label}")
+                need(re.search(rf"\b{label}\b", lang.get(f"colonynations.outpost.form.{gid}.note", "")) is not None,
+                     f"outpost_forms {gid}: the note does not name its source {label}")
+        else:
+            need(not f["basis"] and f["form"] == "generic" and not f.get("bonus") and not f.get("buildings"),
+                 f"outpost_forms {gid}: a form that is not available is the generic game form with no basis, bonus or building")
+        for k in f.get("bonus", {}):
+            need(k in OUTPOST_BONUS_KEYS, f"outpost_forms {gid}: unknown bonus {k}")
+            need(f"colonynations.outpost.form.effect.{k}" in lang, f"outpost_forms {gid}: bonus {k} has no effect text")
+        listed = {e["building"] for e in data["outpost_buildings"].get(gid, {"allowed": []})["allowed"]}
+        for b in f.get("buildings", []):
+            need(b in OUTPOST_FORM_HUTS, f"outpost_forms {gid}: {b} is not a form hut")
+            need(b in listed, f"outpost_forms {gid}: {b} is not on outpost_buildings/{gid}.json")
+            need(f"colonynations.outpost.form.effect.building.{b}" in lang, f"outpost_forms {gid}: {b} has no effect text")
+        if f.get("wallStyle"):
+            need(f["wallStyle"] in data["wall_styles"], f"outpost_forms {gid}: unknown wall style {f['wallStyle']}")
+    for gid, g in data["outpost_buildings"].items():
+        extra = {e["building"] for e in g["allowed"]} & OUTPOST_FORM_HUTS
+        need(not extra or extra <= set(forms.get(gid, {}).get("buildings", [])),
+             f"outpost_buildings {gid}: {sorted(extra)} only through the government's outpost form")
 
 
 def outpost_checks(data, lang, need):
@@ -277,7 +538,8 @@ def outpost_checks(data, lang, need):
         for e in g["allowed"]:
             b = e["building"]
             need(b not in OUTPOST_NEVER, f"outpost_buildings {gid}: {b} may not be on an outpost's list (design 5.1, 5.4)")
-            need(b in OUTPOST_HUTS, f"outpost_buildings {gid}: {b} is not a MineColonies id from ground-truth section 8.4")
+            need(b in OUTPOST_HUTS or (gid != "default" and b in OUTPOST_FORM_HUTS),
+                 f"outpost_buildings {gid}: {b} is not a MineColonies id from ground-truth section 8.4 or a form's own hut")
             need(b not in seen, f"outpost_buildings {gid}: {b} listed twice")
             seen.add(b)
     for f in OUTPOST_FAILURES:
@@ -837,6 +1099,46 @@ def capital_checks(mod_dir, data, lang, need):
         need(f"colonynations.capital.cause.{cause}" in lang, f"capitals: no lang for history cause {cause}")
 
 
+def core_checks(mod_dir, data, lang, need):
+    """Capitals Phase 5 (docs/capitals/design.md 7.2, 7.3, 10.1): every government has 5-7 unlocks of known core buildings,
+    one of each; each unlock cites sources that exist (section 21's source list or the government's own section); no
+    UNVERIFIED unlock (the schema admits only supported, partial, corrected); every building has an effect and a cost
+    (Rule 9); lang for names, notes and effects; goal fits name known goals."""
+    path = os.path.join(mod_dir, "docs", "capitals", "historical-basis.md")
+    basis = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    sources = set(re.findall(r"^- (C\d+) ", basis, re.M))
+    gov_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    gov_basis = open(gov_path, encoding="utf-8").read() if os.path.exists(gov_path) else ""
+    for bid, b in data["core_buildings"].items():
+        need(b["effects"] and b["upkeep"] > 0 and b["fee"] > 0, f"core_buildings {bid}: an effect without a cost or a cost without an effect (Rule 9)")
+        need(f"colonynations.core.{bid}" in lang, f"core_buildings {bid}: no lang name")
+        for g in b["fits"]:
+            need(g in data["goals"], f"core_buildings {bid}: fit for unknown goal {g}")
+        for e in b["effects"]:
+            need(f"colonynations.core.effect.{e['key']}" in lang, f"core_buildings {bid}: no lang for effect {e['key']}")
+    for gid in data["governments"]:
+        need(gid in data["core_unlocks"], f"government {gid}: no core_unlocks file")
+    for gid, u in data["core_unlocks"].items():
+        need(gid in data["governments"], f"core_unlocks {gid}: unknown government")
+        seen = [e["building"] for e in u["unlocks"]]
+        need(len(seen) == len(set(seen)), f"core_unlocks {gid}: a building twice")
+        for e in u["unlocks"]:
+            need(e["building"] in data["core_buildings"], f"core_unlocks {gid}: unknown building {e['building']}")
+            need(e["name"] in lang and e["note"] in lang, f"core_unlocks {gid}/{e['building']}: no lang for name or note")
+            for one in e["basis"]:
+                anchor, label = one.split(" ")
+                if anchor == "basis-capitals":
+                    need(label in sources, f"core_unlocks {gid}/{e['building']}: cites {label}, not in section 21's source list")
+                else:
+                    need(anchor == f"basis-{gid}", f"core_unlocks {gid}/{e['building']}: cites {anchor}, another government's section")
+                    mark = f'<a id="{anchor}"></a>'
+                    section = gov_basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in gov_basis else ""
+                    need(f"\n- {label} " in section, f"core_unlocks {gid}/{e['building']}: {anchor} lists no source {label}")
+            for k in e.get("drop", []):
+                need(any(x["key"] == k for x in data["core_buildings"].get(e["building"], {}).get("effects", [])),
+                     f"core_unlocks {gid}/{e['building']}: drops unknown effect {k}")
+
+
 def scripture_selftest():
     assert scripture_like("see John 3:16") is not None
     assert scripture_like('he said "one two three four five six seven eight nine ten eleven twelve thirteen"') is not None
@@ -880,6 +1182,7 @@ def main(mod_dir):
         for other in p.get("likes", []) + p.get("dislikes", []):
             need(other in data["personalities"], f"personality {pid}: unknown personality {other}")
     government_checks(mod_dir, data, lang, need)
+    codex_checks(mod_dir, data, lang, need)
     role_checks(data, lang, need)
     goal_checks(mod_dir, data, lang, need)
     policy_checks(mod_dir, data, lang, need)
@@ -888,12 +1191,20 @@ def main(mod_dir):
     gov_event_checks(mod_dir, data, lang, need)
     territory_checks(mod_dir, data, lang, need)
     power_checks(data, lang, need)
+    overhaul_checks(data, lang, need)
+    tier_checks(data, lang, need)
+    governor_checks(mod_dir, data, lang, need)
+    decree_checks(mod_dir, data, lang, need)
+    grievance_checks(mod_dir, data, lang, need)
+    agenda_checks(mod_dir, data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
+    outpost_form_checks(mod_dir, data, lang, need)
     economy_checks(mod_dir, data, lang, need)
     religion_checks(mod_dir, data, lang, need)
     capital_checks(mod_dir, data, lang, need)
+    core_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):

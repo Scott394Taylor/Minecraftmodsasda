@@ -137,7 +137,7 @@ def place_items(m, shell, hut, level, parts_present, main, earlier, r):
                 if not _free(m, shell, cell, taken) or not _free(m, shell, front, set()):
                     continue
                 if kind == "work":
-                    st = H.work_state(spec["work"], side)
+                    st = H.work_state(H.work_block(hut, sum(1 for q in placed if q.kind == "work")), side)
                 else:
                     st = state(H.RACK, facing=side, variant="blockrackemptysingle")
                 cells = {cell: st}

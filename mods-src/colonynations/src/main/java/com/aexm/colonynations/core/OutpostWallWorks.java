@@ -230,10 +230,11 @@ public final class OutpostWallWorks
         return true;
     }
 
+    /** The style to build, check and paste the outpost's wall in: pinned once a piece stands (Phase 5b part 2, D-O105). */
     private static WallStyleDef style(final NationsService svc, final Settlement s)
     {
         final Nation n = svc.state().nation(s.nation);
-        return WallDay.style(svc.content(), n);
+        return WallDay.pin(svc.content(), n, Outposts.record(svc.state(), s));
     }
 
     private static BlockPos anchor(final WallPlan p, final int i)
@@ -370,7 +371,7 @@ public final class OutpostWallWorks
                     s.name, l.cell, l.level, counts[0], counts[1], WallBuild.builtAt(p, r.wallTarget), p.pieces(), r.wallTarget);
                 if (WallBuild.level(p) >= r.wallTarget)
                 {
-                    WallDay.rate(svc.content(), s, r);
+                    WallDay.rate(svc.content(), s, r, government(svc, s));
                     ColonyNations.LOGGER.info("[colonynations] outpost {}: wall raised to level {}", s.name, WallBuild.level(p));
                 }
             }
@@ -760,7 +761,7 @@ public final class OutpostWallWorks
             r.guards = guards(colony);
             if (s.playerOwned && r.wall != null)
             {
-                WallDay.rate(svc.content(), s, r);
+                WallDay.rate(svc.content(), s, r, government(svc, s));
             }
             else if (r.wall != null && r.wall.real)
             {
@@ -784,5 +785,12 @@ public final class OutpostWallWorks
             }
         }
         return g;
+    }
+
+    /** The owner's government id, for its outpost form (Phase 5b); null when the faction is gone. */
+    private static String government(final NationsService svc, final Settlement s)
+    {
+        final com.aexm.colonynations.nation.Nation n = svc.state().nation(s.nation);
+        return n == null ? null : n.government;
     }
 }

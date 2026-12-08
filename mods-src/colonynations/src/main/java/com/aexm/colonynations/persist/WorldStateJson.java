@@ -203,6 +203,8 @@ public final class WorldStateJson
             if (st.buildQueue == null) st.buildQueue = new java.util.ArrayList<>();
             if (st.lastNeed == null) st.lastNeed = new java.util.LinkedHashMap<>();
             if (st.lastSurplus == null) st.lastSurplus = new java.util.LinkedHashMap<>();
+            if (st.lastOutput == null) st.lastOutput = new java.util.LinkedHashMap<>();
+            if (st.priceFactor == null) st.priceFactor = new java.util.LinkedHashMap<>();
             if (st.bordersOpenTo == null) st.bordersOpenTo = new java.util.LinkedHashSet<>();
             if (st.hostileTo == null) st.hostileTo = new java.util.LinkedHashSet<>();
             if (st.grantedRanks == null) st.grantedRanks = new java.util.LinkedHashMap<>();
@@ -220,6 +222,8 @@ public final class WorldStateJson
         if (s.capitals == null) s.capitals = d.capitals;
         s.capitals.values().removeIf(java.util.Objects::isNull);
         s.capitals.values().forEach(com.aexm.colonynations.capital.CapitalRecord::repair);
+        if (s.overhaul == null) s.overhaul = d.overhaul;
+        s.overhaul.repair();
         return s;
     }
 }

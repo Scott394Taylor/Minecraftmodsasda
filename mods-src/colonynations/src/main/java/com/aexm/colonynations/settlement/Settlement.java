@@ -85,6 +85,14 @@ public final class Settlement
     /** Founding attempts in a row that found no site; from {@code Materializer.FAR_AFTER} on the search goes further. */
     public int blockedCount;
     /**
+     * Overworld game time {@link #blockedReason} was set (docs/17-founding-sites.md): a site refused for its ground
+     * (terrain, water, structure) is tried again {@code Materializer.RETRY_TICKS} later instead of a day later. -1 = not
+     * recorded (older saves use {@link #blockedDay}).
+     */
+    public long blockedTick = -1;
+    /** Times this planned settlement was moved by the generator screen after founding refused its ground (at most 2). */
+    public int rescreens;
+    /**
      * True once the real colony's beds, racks and workstations are registered with their buildings (set at founding;
      * towns founded by 0.1.0-phase1 get it on their first wake, see BlockRegistration).
      */
@@ -120,6 +128,19 @@ public final class Settlement
     /** Last values of the economy tick, for the UI and for trade prices. */
     public Map<String, Double> lastNeed = new LinkedHashMap<>();
     public Map<String, Double> lastSurplus = new LinkedHashMap<>();
+    /** Emerald Economy (design 9.1): the last simulated day's output per resource, and today's price factor. */
+    public Map<String, Double> lastOutput = new LinkedHashMap<>();
+    public Map<String, Double> priceFactor = new LinkedHashMap<>();
+    /** The {@code price_rules/} id the town was priced by at dawn. */
+    public String priceRules;
+    /** Emerald Economy (design 10.3): the household's purchasing power at dawn (0 = unknown) and its morale term. */
+    public double purchasing;
+    public double economyMorale;
+    /**
+     * Emerald Economy (design 5.2; Phase 4b): the share of sampled chunks around the town whose biome is emerald country,
+     * 0 to 1; negative until it has been sampled.
+     */
+    public double emeraldRichness = -1;
 
     public double stock(final Resource r)
     {
@@ -139,6 +160,11 @@ public final class Settlement
     public double surplus(final Resource r)
     {
         return lastSurplus.getOrDefault(r.id(), 0.0);
+    }
+
+    public double output(final Resource r)
+    {
+        return lastOutput == null ? 0 : lastOutput.getOrDefault(r.id(), 0.0);
     }
 
     public int levelOf(final String type)

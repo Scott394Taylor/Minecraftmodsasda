@@ -36,6 +36,11 @@ class FoundingTest
         final Content c = TestContent.get();
         final WorldState state = new WorldState();
         final SitePlanner planner = new SitePlanner(99, SitePlanner.Settings.defaults());
+        // With the expansion border (15 chunks) planned sites, a region apart, never join; this test is about joining by
+        // joinDistance, so the border is off here (ExpansionBorderTest covers it).
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.settings.withEnabled(false);
+        try
+        {
         int made = 0;
         for (int rx = -4; rx <= 4; rx++)
         {
@@ -61,6 +66,11 @@ class FoundingTest
             final Settlement cap = state.settlement(n.capital);
             assertEquals(n.id, cap.nation);
         }
+        }
+        finally
+        {
+            com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
+        }
     }
     /** Spec 02 Phase 4 (design section 13.4): a faction bent on expansion takes in settlements from farther away. */
     @Test
@@ -68,6 +78,10 @@ class FoundingTest
     {
         final Content c = TestContent.get();
         final Founding.Settings settings = new Founding.Settings(1.0, 3000, 4, 0.30, 0.10, 3500);
+        // joinDistance is the rule only while the expansion border (ExpansionBorderTest) is off.
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.settings.withEnabled(false);
+        try
+        {
         for (final boolean expanding : new boolean[] {false, true})
         {
             final WorldState state = new WorldState();
@@ -100,6 +114,11 @@ class FoundingTest
             {
                 assertFalse(joined.id.startsWith("n_"), "4000 blocks > 3000 without goals: a new nation");
             }
+        }
+        }
+        finally
+        {
+            com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
         }
     }
 }

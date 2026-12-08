@@ -1086,6 +1086,8 @@ written, with this pass's translation labeled.
 | ecclesiastical_principality | (none named) | None documented | S1, O31 | none documented | The prince-bishop's seat was a castle: "from around 1250 to 1720, the Marienberg was the ruling seat of the Würzburg prince-bishops"; "From 1200 an unusually large castle was built" (O31). A capital, not an outpost; S1 describes territories held from grants, with no conquest (section 15) |
 | mining_free_town | (none named) | None documented | O32 | none documented | Only the town's own walls: "Provisional wooden town walls of 1304 were gradually replaced by proper ramparts that had to be extended after some time" (O32, the town's tourism site, labeled). No outlying post at the mines was found |
 
+Since Outposts Phase 5b part 1 the forms in this table are game data in `outpost_forms/<government>.json`, each citing its `basis-outposts O<n>` labels, and a codex in game shows each government's form, fit, sources and note (Outposts design 12.1).
+
 **Wall materials by culture**
 
 | Culture | Governments (culture weight) | Models read | Documented material | Sources | Fit |
@@ -1095,6 +1097,8 @@ written, with this pass's translation labeled.
 | stonehold | military_order_state 3, mining_free_town 3, clan_chiefdom 1, monarchy 1 | Teutonic Prussia; Kutná Hora | Timber and earth first (O1, O3). Then brick: Malbork is "the most complete and elaborate example of a Gothic brick-built castle complex" (O2); outer walls: "A wall was usually made only of stones, reaching the level of the later prepared parcham terrace" and "The walls above were made of brick" (O1); "An exception was the convent house in Papowo Biskupie, which was built of stone up to the height of the sentry porch" (O1). O4 calls the Order's castles "stout stone fortresses" without naming a material (a popular summary; O1 and O2 are preferred). Kutná Hora: wooden walls of 1304, later ramparts (O32) | O1, O2, O3, O4, O32 | corrected: the spec's "stone curtain walls" for the Military Order becomes brick on a stone footing; timber and earth for the first level |
 | sunreach | pharaonic_throne 3, sultanate 2, polis 2, merchant_republic 1 | Old Kingdom Egypt; Classical Athens; Ottoman frontier | Old Kingdom Buhen: a perimeter wall (O20), material not stated there; "massive though crude stone" (O21, labeled). Middle Kingdom Nubian forts were "massive mudbrick constructions" in which "wooden logs were embedded transversely into all outer walls and the main gate" (O22, 12th Dynasty: another period). Attica: "The stone for construction was quarried on the spot from the local gray limestone bedrock"; "Behind this facing, the fill of the wall is rubble mixed with earth and stone chips" (O25, the Dema wall). Ottoman palanka: earth filled between two lines of logs (O26, paraphrased) | O20, O21, O22, O25, O26 | `UNVERIFIED` for the Old Kingdom (no source read names the material reliably); mudbrick is Middle Kingdom, a labeled departure if used |
 | jadecourt | shogunate 3, holy_lordship 3, sapa_empire 2 | Tokugawa Japan; Classic Maya; Inca | Sekisho: "a pair of wooden gates on the highway" (O15). Castle masonry: Azuchi's walls of "huge granite stones fitted carefully together without the use of mortar" (O17; Azuchi was built before 1603, labeled). Maya: "defensive walls of masonry, usually surmounted by wooden palisades" (O29). Inca: Quitoloma's walls of "cut-blocks mined from the nearby mountain slope" (O6) | O6, O15, O17, O29 | partial (labeled): three models with no shared practice; masonry with a timber top fits Maya and Inca, wood fits the sekisho |
+
+Since Outposts Phase 5b part 2 the sunreach and jadecourt rows are read per government in game data `wall_styles/<government>.json` for polis (O25), sultanate (O26), shogunate (O15, O17), holy_lordship (O29) and sapa_empire (O6), each citing its `basis-outposts O<n>` labels, while the Pharaonic Throne keeps the generic style because its Old Kingdom wall material is `UNVERIFIED` (O21) (Outposts design 12.2).
 
 Game, not history (no historical claim; spec 00 Rule 1):
 - **The cap of 3 huts**, the hub, the wall, gates and towers that do not count, and the build tool's "n of 3": game rules.
@@ -1467,3 +1471,12 @@ documented loss of it, the six capital huts, the unlock table as corrected in Ph
 shock bands (21.14). The capitals datapack will cite `basis-capitals C<n>` or `basis-<gov> S<n>`. Working notes there
 also flag a correction to this file for a later edit: the article linked as Holy Lordship S3 is C. D. Cheek's (2003),
 not Fash et al.'s (`notes/capitals/history-japan-americas.md`, "Corrections to the Historical Basis sources").
+
+<a id="basis-overhaul"></a>
+## 22. Settlement and Diplomacy Overhaul: governors, decrees, capture, casus belli, minor factions (spec 10)
+
+Spec 10 asks Rule 1 questions for governors, Provincial Decrees, casus belli, minor factions and what follows a capture,
+for all 13 governments. Section 22 is kept in its own file because of its length (sources V1-V89, opened and read on
+2026-12-08): [`../overhaul/historical-basis.md`](../overhaul/historical-basis.md). The overhaul datapack will cite
+`basis-overhaul V<n>` or the sections here. Its section 22.6 flags a correction to this file for a later edit: Sapa
+S2 names the inspector "tokoyrikoq", but V29 gives toqrikoq as the provincial governor, separate from the inspector.
