@@ -997,8 +997,10 @@ snapshots, in the chapters the Ledger reserved for spec 10 (Ledger design sectio
 
 - Map layers stay on Xaero through 03's highlighters (1.3); names and icons appear on the schematic map (F6) and in
   these pages (Q-V6).
-- The Ledger's Phase 1 shell is PR #131 (open). Until a chapter's pages exist in the Ledger, spec 10 shows its numbers
-  through the commands in 14.5 and builds no page of its own (spec 09 owns every faction-wide screen).
+- The Ledger's Phase 1 book shell merged as PR #131 (0.105.0-ledger1: chapters, covers and link ids
+  `<chapter>/<page>[/<entity>]`); its registry (`ledger/api/LedgerApi`, page providers, snapshots) comes in Ledger
+  Phase 2. Until then spec 10 shows its numbers through the commands in 14.5 and builds no page of its own (spec 09 owns
+  every faction-wide screen).
 - Every row and action names its source and number, so the math is shown (Rule 10).
 
 ---

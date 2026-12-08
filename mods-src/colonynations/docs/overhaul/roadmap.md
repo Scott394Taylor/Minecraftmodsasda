@@ -22,7 +22,7 @@ with the switch off.
 ## UI
 
 Spec 10 builds no screen of its own. Each phase registers its pages with the Realm Ledger (design 16) once the Ledger's
-registry exists (Ledger PR #131 is its Phase 1 shell); until then the phase's numbers are readable through
+registry exists (Ledger Phase 2; the Phase 1 book shell merged as PR #131); until then the phase's numbers are readable through
 `/colonynations overhaul ...` commands. The siege tracker and the after-capture decision card use the Ledger's
 tracker and decision-card blocks (Ledger roadmap Phase 4).
 
