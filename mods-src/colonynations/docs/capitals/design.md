@@ -1901,7 +1901,7 @@ faction leader should serve the highest government position in the townhall".
   leader seat and has the Palace as home.
 
 
-### 15.27 The AI faction leader's own skin (0.103.0-capitals11 provisional, 2026-12-08)
+### 15.27 The AI faction leader's own skin (0.103.0-capitals11, PR #125, merged 2e65b95, 2026-12-08)
 
 Scott's request of 2026-12-08: "I want the faction leader of an AI faction to have a unique skin that matches their
 factions settlement type and government type". Reading (D-C89): the settlement type is the faction's culture (Valeborn,

@@ -220,7 +220,7 @@ Split into parts (D-C37, D-C44).
   residences (D-C84), its huts from its style's capital pack (D-C85).
 - Part 2 (0.102.0-capitals10, design 15.26): the faction leader is a citizen of the capital who lives in the Palace and
   holds the council leader seat in the Town Hall (D-C87, D-C88). PR #124, merged 28c7d00.
-- Leader skins (0.103.0-capitals11 provisional, design 15.27): the leader wears its own skin for its culture and government,
+- Leader skins (0.103.0-capitals11, PR #125, merged 2e65b95, design 15.27): the leader wears its own skin for its culture and government,
   65 looks of original art, and is a citizen of its name's sex (D-C89, D-C90, D-C91).
 
 ## Dependencies
