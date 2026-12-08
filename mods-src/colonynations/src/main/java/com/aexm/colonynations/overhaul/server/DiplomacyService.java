@@ -12,6 +12,7 @@ import com.aexm.colonynations.overhaul.diplomacy.DiplomacyDay;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncements;
+import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.persist.WorldState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -30,6 +31,8 @@ public final class DiplomacyService
 {
     /** GameTest hook (null in play): these settings instead of the config's. */
     public static volatile DiplomacyRules.Settings testSettings;
+    /** GameTest hook (null in play): these visibility and agenda settings instead of the config's (part 2). */
+    public static volatile Visibility.Settings testVisibility;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -42,8 +45,10 @@ public final class DiplomacyService
     {
         final DiplomacyRules.Settings s = testSettings != null ? testSettings : OverhaulConfig.diplomacySettings();
         DiplomacyRules.settings = s;
+        final Visibility.Settings v = testVisibility != null ? testVisibility : OverhaulConfig.visibilitySettings();
+        Visibility.settings = v;
         final WorldState state = svc.state();
-        if (!s.any())
+        if (!s.any() && !v.any())
         {
             if (wasOn)
             {
@@ -78,6 +83,10 @@ public final class DiplomacyService
     public static DiplomacyDay.Result run(final NationsService svc, final long day)
     {
         final WorldState state = svc.state();
+        if (Visibility.settings.visibility())
+        {
+            countHalls(svc);
+        }
         final DiplomacyDay.Result r = DiplomacyDay.run(state, svc.content(), day, state.day, ledgerCap());
         last = r;
         svc.markDirty();
@@ -85,8 +94,46 @@ public final class DiplomacyService
         {
             ColonyNations.LOGGER.info("[colonynations] overhaul: AI denouncements {}", r.aiDenounced());
         }
+        if (!r.visibility().exchanged().isEmpty() || r.visibility().expelled() > 0 || r.visibility().closed() > 0)
+        {
+            ColonyNations.LOGGER.info("[colonynations] overhaul: AI exchanges {}, expelled {}, embassies closed {}, gossip {}",
+                r.visibility().exchanged(), r.visibility().expelled(), r.visibility().closed(), r.visibility().gossip());
+        }
         post(svc, state.overhaul.diplomacy);
         return r;
+    }
+
+    /**
+     * Counts the factions whose capital is a real colony with an Envoy Hall (08's capital hut, level 1 or more) into
+     * {@code DiplomacyRecord.envoyHalls} (design 8.9; an embassy needs one on each side). Reads the colonies MineColonies
+     * keeps in memory; loads nothing. A faction whose capital is simulated has none.
+     */
+    public static void countHalls(final NationsService svc)
+    {
+        final WorldState state = svc.state();
+        final java.util.List<String> halls = new java.util.ArrayList<>();
+        for (final Nation n : state.nations.values())
+        {
+            if (n.ended() || n.capital == null)
+            {
+                continue;
+            }
+            final com.aexm.colonynations.settlement.Settlement cap = state.settlement(n.capital);
+            final com.minecolonies.api.colony.IColony colony = cap == null ? null : com.aexm.colonynations.core.RealColonies.colony(cap);
+            if (colony == null)
+            {
+                continue;
+            }
+            for (final com.aexm.colonynations.capital.HutEffects.Hut h : com.aexm.colonynations.core.CapitalHutDay.huts(colony))
+            {
+                if (com.aexm.colonynations.capital.CapitalHuts.ENVOY_HALL.equals(h.hut()) && h.level() >= 1)
+                {
+                    halls.add(n.id);
+                    break;
+                }
+            }
+        }
+        state.overhaul.diplomacy.envoyHalls = halls;
     }
 
     /** The last daily run's result, or null (memory only). */
@@ -148,6 +195,8 @@ public final class DiplomacyService
     static void clear()
     {
         testSettings = null;
+        testVisibility = null;
+        Visibility.settings = Visibility.Settings.off();
         wasOn = false;
         last = null;
         errors = 0;

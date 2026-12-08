@@ -1,0 +1,14 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "charismatic": 3,
+    "generous": 2
+  },
+  "likes": [
+    "many_treaties",
+    "delegation"
+  ],
+  "dislikes": [
+    "embargo"
+  ]
+}

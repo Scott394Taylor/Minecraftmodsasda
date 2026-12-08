@@ -48,7 +48,16 @@ public final class Perception
     /** The same from the pair's facts: {@code met} = they have a relation; {@code treaties} = those in force between them. */
     public static Intel level(final ThreatDef def, final boolean met, final List<Treaty> treaties, final boolean spy)
     {
-        Intel best = met ? Intel.ENVOYS : Intel.NONE;
+        return level(def, met ? Intel.ENVOYS : Intel.NONE, treaties, spy);
+    }
+
+    /**
+     * The same from a base level (spec 10's visibility, {@code overhaul/diplomacy/Visibility}, replaces "met = envoys"
+     * with its own level while it runs): the treaties in force and a spy can only raise it.
+     */
+    public static Intel level(final ThreatDef def, final Intel base, final List<Treaty> treaties, final boolean spy)
+    {
+        Intel best = base == null ? Intel.NONE : base;
         for (final Treaty t : treaties)
         {
             final String lv = def.treatyIntelligence.get(t.type);

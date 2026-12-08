@@ -1416,6 +1416,73 @@ part 3 the new treaties, alliance types, willingness and counter-offers (8.7).
   `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000): "Reliability falls after breaking a pact"
   and the grievance timer across one game day, the same day twice and a save and reload (R-V12, game-time part).
 
+### 8.9 As built (Phase 5 part 2a, provisional version): visibility levels and leader agendas
+
+Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is promises (8.6).
+
+- **Switches**: `[overhaul.diplomacy]` gains `visibility` and `agendas` (both true), `delegationCost` (5.0, 0..1000),
+  `embassyCost` (15.0, 0..1000), `gossipChance` (0.05, 0..1) and `aiExchanges` (true). They run with the master switch,
+  with or without regions, and with or without part 1's rules. Off, 04's "met = envoys" intelligence and part 1's leader
+  page come back unchanged; the saved exchanges stay; every agenda opinion modifier is taken away once. The GameTest
+  server has them off with part 1's rules (`-Dcolonynations.overhaul.diplomacyRules=false`; hook
+  `DiplomacyService.testVisibility`).
+- **Levels** (`overhaul/diplomacy/Visibility`, pure; 8.1): one level per pair, the same both ways (D-V90): 4 Shared while
+  04's `Perception.allied` holds (alliance, defensive pact, vassal treaty), 3 Embassy, 2 Delegation, 1 Contact (the
+  factions have a relation, 01's "met"), 0 None. Each level stands for 04's band (`Visibility.intel`: 0/1 NONE 0.40,
+  2 ENVOYS 0.20, 3 TRADE 0.15, 4 ALLIANCE 0.05); `ThreatDay` perceives through `Visibility.intelFor`, so with visibility
+  on a faction only met is estimated at 0.40 instead of 04's 0.20, and 04's treaty intelligence and spies still raise it
+  (`Perception.level(def, Intel base, treaties, spy)`).
+- **Exchanges** (`Visibility.exchange`; D-V91, D-V92): a delegation (`delegationCost` 5) needs a relation, no war and no
+  denouncement either way; an embassy (`embassyCost` 15) needs a delegation and an Envoy Hall of level 1 or more in each
+  side's capital (08's capital hut `envoy_hall`, counted by the server each overhaul day into
+  `DiplomacyRecord.envoyHalls`; a simulated capital has none). An AI side answers by opinion (delegation at -20 or
+  more, embassy at 0 or more); a player's faction asked by another player's is taken as willing (single player). The
+  asker pays: an AI from its treasury (`Category.GIFT`; refused POOR when it cannot), a player's faction as a due on the
+  Treasury page while the Emerald Economy runs, else nothing. Logged `colonynations.overhaul.log.delegation|embassy`.
+  Verdicts OK, OFF, INVALID, UNMET, AT_WAR, DENOUNCED, ALREADY, NO_DELEGATION, NO_HALL, REFUSED, POOR
+  (`colonynations.overhaul.visibility.<verdict>`).
+- **Losing them**: a denouncement sends both home at once (`Visibility.expel`, from `Denouncements.denounce`); each
+  overhaul day exchanges with a faction gone or at war are expelled (D-V93) and an embassy whose side lost its Envoy Hall
+  falls back to a delegation.
+- **AI** (D-V94): on its review day (every 10 overhaul days, spread by faction) an AI faction makes one exchange with
+  another AI faction: an embassy with the one it thinks best of (opinion 10 or more) among those it holds a delegation
+  with, else a delegation with the one it thinks best of (opinion 0 or more) among those met; ties by id. It never asks a
+  player's faction (the player asks on the leader page). `aiExchanges` false stops it.
+- **Agendas** (`overhaul/diplomacy/Agendas`, data `agendas/<id>.json` from `tools/textgen/overhaul.py`, schema
+  `agenda.schema.json`, `data/AgendaDef`; 8.2; D-V95): AI leaders only. Public: one per 02 goal (11), the faction's
+  primary goal picks it, so its aims are the goal's (Historical Basis section 14). Hidden: 10 (hoarder, fortifier,
+  expansionist, zealot, honour_bound, warmonger, schemer, sage, courtier, recluse), drawn from the leader's seed
+  (`Nation.leaderSeed`), so a new leader draws again; weight 1 + the sum of the agenda's trait weights over the leader's
+  traits (Greedy 3 makes a hoarder 4 / 13 likely among ten). Hidden agendas are game mechanics with no historical claim.
+  Conditions (18 facts plus `treaty:<id>`): embargo, trade_partner (01 trade volume 1+), gift (01's gift modifier
+  running), at_war (the other at war with anyone), shared_enemy, stronger / weaker (04 BoP 10 apart, both known), richer
+  (1.5 x and 50+ emeralds), larger (more standing settlements), near (settlements within 512 blocks), same_faith /
+  other_faith (07's state religion), missionaries (07's missionaries of the other in the holder's towns), reliable (60+)
+  / unreliable (below 40) (part 1's Reliability, only while it runs), many_treaties (3+), delegation, embassy (levels).
+  Each overhaul day each AI leader's agenda moves one FIXED opinion modifier
+  `colonynations.overhaul.agenda.modifier.<agenda>|<leader>` on its relation with each faction it knows: +0.5 a day
+  while more likes than dislikes hold, -0.5 while more dislikes, clamped to +-15, fading 0.5 a day toward 0 when
+  neither; a modifier of an agenda the leader no longer has is taken away (D-V96). 01's relation opinion is one number
+  per pair, so the modifier moves both sides' opinion (as 01's other modifiers do).
+- **Knowing a hidden agenda** (D-V97): own; at an embassy or Shared; or remembered: an embassy tells both sides at once,
+  and the memory (`DiplomacyRecord.revealed`, "observer>target" = that leader's seed) lasts while the same leader rules.
+  Gossip: each overhaul day every faction that knows one tells each ally (04's `Perception.allied`) that does not, with
+  `gossipChance` (a fixed draw per day, ally and target).
+- **Saved** in `DiplomacyRecord` (additive): `delegations`, `embassies` (pair key -> Colony Nations day), `envoyHalls`,
+  `revealed`.
+- **Where to read it**: the leader page shows the level, what it shows and the next exchange with its cost ("Send a
+  delegation", "Open an embassy"; Sovereign or Lord; answers as the verdicts); below Delegation the other faction's
+  Reliability and grievances read "not seen" (D-V87 ends) and the overview lists such a faction by level; the other
+  leader's public agenda with each condition and whether it holds toward the reader, the hidden one once known, else
+  "unknown". Commands (op): `diplomacy visibility <a> <b>`, `diplomacy exchange <from> <to> <delegation|embassy>`,
+  `diplomacy agendas <faction>`; `diplomacy day` prints the visibility line. API: `OverhaulApi.visibility(a, b)` (0..4,
+  -1 off) and `agendas(faction, observer)`. Level 4's shared territory and settlements are not built (D-V98).
+- **Tests**: `OverhaulVisibilityTest` (10: levels and bands, answers and dues, expulsions, agenda draws, drift and cap,
+  a new leader, gossip, AI review day, save round trip, off); GameTest `OverhaulVisibilityGameTests` (batch
+  `colonynations_ovisibility`, X 920000): the player's delegation through the leader page, an AI's paid delegation, an
+  embassy with stand-in halls that the server's own count then closes (secret kept), the agenda's half point and a save
+  and reload.
+
 ---
 
 ## 9. Minor factions, envoys and suzerains

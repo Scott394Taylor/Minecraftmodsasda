@@ -289,7 +289,8 @@ public final class ThreatDay
         }
         final List<Treaty> between = w.between(observer.id, target);
         final boolean spy = spies != null && spies.spy(observer.id, target);
-        final Intel intel = Perception.level(w.def, w.state.relation(observer.id, target) != null, between, spy);
+        // spec 10 Phase 5 part 2: the visibility level sets the band while it runs (Visibility.intelFor; off = 04's rule)
+        final Intel intel = com.aexm.colonynations.overhaul.diplomacy.Visibility.intelFor(w.state, w.def, observer.id, target, w.day, between, spy);
         final double bias = Perception.bias(w.content, observer, Perception.allied(between));
         return Perception.estimate(w.def, r, observer.id, target, intel, bias, w.day);
     }

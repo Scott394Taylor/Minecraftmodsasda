@@ -1,0 +1,13 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "greedy": 3
+  },
+  "likes": [
+    "gift",
+    "trade_partner"
+  ],
+  "dislikes": [
+    "richer"
+  ]
+}

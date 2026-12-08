@@ -15,6 +15,8 @@ import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules;
 import com.aexm.colonynations.overhaul.diplomacy.GrievanceScore;
 import com.aexm.colonynations.overhaul.diplomacy.Grievances;
 import com.aexm.colonynations.overhaul.diplomacy.Reliability;
+import com.aexm.colonynations.overhaul.diplomacy.Agendas;
+import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.diplomacy.Relation;
 import net.minecraft.network.chat.Component;
@@ -29,7 +31,9 @@ import java.util.Locale;
  * Reliability (8.3), grievances both ways (8.4), declared friendship and denouncements (8.5), with the action to denounce
  * (asked twice; the reader's faction's Sovereign or a Lord). Without an entity it shows the reader's own faction and links
  * each faction it has met. A faction the reader's faction has not met gets a line that names nothing (spec 09 S09-1).
- * Agendas, visibility and promises arrive with Phase 5 part 2. Every number is shown with what it does (Rule 10).
+ * Part 2 (design 8.9) adds the visibility level with the delegation and embassy exchanges, hides the other faction's
+ * Reliability and grievance below a delegation, and shows the other leader's agendas (the hidden one only when known).
+ * Promises arrive with part 2b. Every number is shown with what it does (Rule 10).
  */
 public final class LeaderPage
 {
@@ -38,6 +42,8 @@ public final class LeaderPage
     private static final String KEY = "colonynations.overhaul.ledger.leader.";
     private static final String DENOUNCE = "denounce";
     private static final String CONFIRM = "denounce_confirm";
+    private static final String DELEGATE = "delegate";
+    private static final String EMBASSY = "embassy";
 
     private LeaderPage()
     {
@@ -61,7 +67,7 @@ public final class LeaderPage
         final Nation own = c.own();
         final List<LedgerBlock> out = new ArrayList<>();
         final Component title = Component.translatable(KEY + "title");
-        if (!DiplomacyRules.settings.any())
+        if (!DiplomacyRules.settings.any() && !Visibility.settings.any())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -101,12 +107,34 @@ public final class LeaderPage
                 status = v == Denouncements.Verdict.OK ? Component.translatable(KEY + "denounced", other.name)
                     : Component.translatable(v.key());
             }
+            else if (DELEGATE.equals(c.action()) || EMBASSY.equals(c.action()))
+            {
+                final Visibility.Kind kind = DELEGATE.equals(c.action()) ? Visibility.Kind.DELEGATION : Visibility.Kind.EMBASSY;
+                final Visibility.Verdict v = Visibility.exchange(state, c.service().content(), kind, own.id, other.id, day,
+                    com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+                c.service().markDirty();
+                status = v == Visibility.Verdict.OK ? Component.translatable(KEY + "exchanged_" + kind.id(), other.name)
+                    : Component.translatable(v.key());
+            }
         }
         out.add(LedgerBlock.styled(DiplomacyService.name(other), LedgerBlock.HEADER));
-        reliability(out, state, other, "reliability_them");
+        visibility(c, out, state, own, other, day, may);
+        final boolean seen = Visibility.shows(state, own.id, other.id, day, Visibility.DELEGATION);
+        if (seen)
+        {
+            reliability(out, state, other, "reliability_them");
+        }
         reliability(out, state, own, "reliability_you");
-        grievance(out, state, other.id, own.id, "grievance_them");
+        if (seen)
+        {
+            grievance(out, state, other.id, own.id, "grievance_them");
+        }
+        else if (DiplomacyRules.settings.reliability() || DiplomacyRules.settings.grievances())
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "unseen"), LedgerBlock.MUTED));
+        }
         grievance(out, state, own.id, other.id, "grievance_you");
+        agendas(c, out, state, own, other, day);
         friendship(c, out, state, own, other, day);
         denouncements(out, state, own, other, day);
         if (may)
@@ -161,8 +189,17 @@ public final class LeaderPage
         {
             final double r = Reliability.of(state, n.id);
             final Component tags = tags(state, c, own, n, day);
-            out.add(LedgerBlock.link(Component.translatable(KEY + "row", n.name, n1(r), level(r), n1(Grievances.value(state, n.id, own.id)),
-                n1(Grievances.value(state, own.id, n.id)), tags), link(n.id)));
+            if (Visibility.shows(state, own.id, n.id, day, Visibility.DELEGATION))
+            {
+                out.add(LedgerBlock.link(Component.translatable(KEY + "row", n.name, n1(r), level(r), n1(Grievances.value(state, n.id, own.id)),
+                    n1(Grievances.value(state, own.id, n.id)), tags), link(n.id)));
+            }
+            else
+            {
+                out.add(LedgerBlock.link(Component.translatable(KEY + "row_unseen", n.name,
+                    Component.translatable(Visibility.levelKey(Visibility.level(state, own.id, n.id, day))),
+                    n1(Grievances.value(state, own.id, n.id)), tags), link(n.id)));
+            }
         }
     }
 
@@ -181,6 +218,91 @@ public final class LeaderPage
             return Component.translatable(KEY + "tag_denounced");
         }
         return Component.empty();
+    }
+
+    /** Part 2 (design 8.1, 8.9): the level, what it shows, and the exchange the reader's faction may ask for next. */
+    private static void visibility(final LedgerContext c, final List<LedgerBlock> out, final WorldState state, final Nation own,
+                                   final Nation other, final long day, final boolean may)
+    {
+        if (!Visibility.settings.visibility())
+        {
+            return;
+        }
+        final int level = Visibility.level(state, own.id, other.id, day);
+        out.add(LedgerBlock.text(Component.translatable(KEY + "visibility", Component.translatable(Visibility.levelKey(level)),
+            String.valueOf(level), Component.translatable("colonynations.overhaul.visibility.shows." + level))));
+        if (!may)
+        {
+            return;
+        }
+        for (final Visibility.Kind kind : List.of(Visibility.Kind.DELEGATION, Visibility.Kind.EMBASSY))
+        {
+            final Visibility.Verdict v = Visibility.check(state, kind, own.id, other.id, day);
+            if (v == Visibility.Verdict.OK)
+            {
+                final String cost = n1(Visibility.cost(kind));
+                out.add(LedgerBlock.action(Component.translatable(KEY + kind.id() + "_offer", other.name, cost),
+                    kind == Visibility.Kind.DELEGATION ? DELEGATE : EMBASSY, Component.translatable(KEY + kind.id() + "_button")));
+                return;
+            }
+            if (kind == Visibility.Kind.EMBASSY && v != Visibility.Verdict.ALREADY && v != Visibility.Verdict.NO_DELEGATION
+                || kind == Visibility.Kind.DELEGATION && (v == Visibility.Verdict.AT_WAR || v == Visibility.Verdict.DENOUNCED))
+            {
+                out.add(LedgerBlock.styled(Component.translatable(v.key()), LedgerBlock.MUTED));
+                return;
+            }
+        }
+    }
+
+    /** Part 2 (design 8.2): the other leader's agendas, each condition and whether it holds toward the reader's faction. */
+    private static void agendas(final LedgerContext c, final List<LedgerBlock> out, final WorldState state, final Nation own,
+                                final Nation other, final long day)
+    {
+        if (!Visibility.settings.agendas() || !other.isAi())
+        {
+            return;
+        }
+        final com.aexm.colonynations.data.Content content = c.service().content();
+        final Relation r = state.relation(own.id, other.id);
+        final com.aexm.colonynations.data.AgendaDef pub = Agendas.publicOf(content, other);
+        if (pub != null)
+        {
+            agenda(out, state, content, r, pub, own, other, day, "agenda_public");
+        }
+        final com.aexm.colonynations.data.AgendaDef hidden = Agendas.hiddenOf(content, other);
+        if (hidden != null && Agendas.knows(state, own.id, other.id, day))
+        {
+            agenda(out, state, content, r, hidden, own, other, day, "agenda_hidden");
+        }
+        else if (hidden != null)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "agenda_hidden_unknown"), LedgerBlock.MUTED));
+        }
+    }
+
+    private static void agenda(final List<LedgerBlock> out, final WorldState state, final com.aexm.colonynations.data.Content content,
+                               final Relation r, final com.aexm.colonynations.data.AgendaDef a, final Nation own, final Nation other,
+                               final long day, final String key)
+    {
+        final double v = Agendas.value(r, a.id, other.id);
+        out.add(LedgerBlock.styled(Component.translatable(KEY + key, Component.translatable("colonynations.overhaul.agenda." + a.id), signed(v)),
+            v > 0 ? LedgerBlock.GOOD : v < 0 ? LedgerBlock.WARN : LedgerBlock.PLAIN));
+        for (final Agendas.Check ch : Agendas.checks(state, content, a, other, own, day))
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + (ch.like() ? "likes" : "dislikes") + (ch.holds() ? "_now" : ""),
+                condition(ch.condition())), ch.holds() ? (ch.like() ? LedgerBlock.GOOD : LedgerBlock.WARN) : LedgerBlock.MUTED));
+        }
+    }
+
+    /** A condition's text ("a trade agreement with them", "settlements near ours"). */
+    public static Component condition(final String condition)
+    {
+        if (condition.startsWith(Agendas.TREATY))
+        {
+            return Component.translatable("colonynations.overhaul.agenda.cond.treaty",
+                Component.translatable("colonynations.treaty." + condition.substring(Agendas.TREATY.length())));
+        }
+        return Component.translatable("colonynations.overhaul.agenda.cond." + condition);
     }
 
     private static void reliability(final List<LedgerBlock> out, final WorldState state, final Nation n, final String key)

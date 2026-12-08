@@ -165,6 +165,8 @@ public final class Denouncements
                 Treaties.withdraw(state, content, t, from, day, ledgerCap);
             }
         }
+        // Part 2 (design 8.5, 8.9): delegations and embassies are sent home both ways
+        Visibility.expel(state, from, to);
         final var r = state.relationOrCreate(from, to);
         r.modifiers.removeIf(m -> MODIFIER.equals(m.reason));
         Relations.addModifier(r, new OpinionModifier(MODIFIER, OPINION, day, until, OpinionModifier.Mode.FIXED));

@@ -95,6 +95,16 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V86 | Claimed region, loot, raze, broken and refused promises have grievance rules but no trigger until their mechanics exist (provisional claims 3.2, Phase 7, part 2). | this thread (Phase 5 part 1) | 8.8 |
 | D-V87 | Until visibility (part 2), any faction met shows its Reliability and grievances on the leader page and to the commands. | this thread (Phase 5 part 1) | 8.8 |
 | D-V88 | Phase 5 in three parts: 1 Reliability, grievances, friendship, denouncement; 2 visibility, agendas, promises; 3 new treaties, alliance types, willingness and counter-offers. | this thread (Phase 5 part 1) | 8.8 |
+| D-V89 | Phase 5 part 2 in two parts: 2a visibility and agendas, 2b promises. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V90 | One visibility level per pair, the same both ways (exchanges are mutual); Contact = 01's relation exists (02's insight is per player, not per faction); Shared = 04's `Perception.allied`. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V91 | A delegation or embassy is an instant exchange, not a travelling envoy; its cost leaves the world as `Category.GIFT` (an AI pays from its treasury, a player's faction gets a due while the economy runs). The spec gives the delegation's cost (5); the embassy's 15 and the AI's answer thresholds beyond -20 are this project's game numbers. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V92 | An embassy needs an Envoy Hall in each side's capital colony, counted from MineColonies' buildings each overhaul day; a simulated capital has none, so AI-to-AI embassies need real AI capitals with the hut (08's AI capital kit). | this thread (Phase 5 part 2a) | 8.9 |
+| D-V93 | War expels delegations and embassies (the spec names only denouncement); they come back only by a new exchange. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V94 | AI factions exchange with each other on their review day and never ask a player's faction; a player's faction asked by another player's is taken as willing. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V95 | Public agendas are keyed by 02's goal (one per goal), not by government, so they cite the goals' basis (section 14) instead of new claims; data is `agendas/<id>.json` with `kind` public or hidden, not the two folders 8.2 planned. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V96 | An agenda moves the pair's one opinion (01 keeps one relation per pair), at most +-15 per agenda; with a public and a hidden agenda on each side a pair can move up to +-60. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V97 | A hidden agenda once seen (embassy) or told (gossip) stays known while the same leader rules, even after the embassy closes; the gossip roll is a fixed daily draw so a save and reload gives the same result. | this thread (Phase 5 part 2a) | 8.9 |
+| D-V98 | Level 4 (Shared) sets 04's alliance band only; sharing territory and settlements on the map waits (03's map layer sends only what a player's faction has met). | this thread (Phase 5 part 2a) | 8.9 |
 
 ## Risks
 
@@ -162,6 +172,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V60 | With 01's default truce (60 days) a declaration within 30 days after a peace is refused by 01 anyway, so the -20 applies only where `truceDays` is set below 30. | Documented; kept as designed. |
 | R-V61 | The rules are off on the GameTest server for the other GameTests and in the faction soaks; only `OverhaulDiplomacyTest` and `OverhaulDiplomacyGameTests` run them. | Phase 8 soak runs them on. |
 | R-V62 | The leader page, the chat news and the player's Denounce action are unseen in game. | In-game check for Scott. |
+| R-V63 | With visibility on, factions only met are estimated at 04's 0.40 band instead of 0.20, so AI threat and strategy readings get noisier until the AI's own delegations (opinion 0+, every 10 days) raise them. | Phase 8 soak; `visibility` false restores 04's rule. |
+| R-V64 | Agenda modifiers add up to +-60 to a pair's opinion over weeks; AI standings (and so treaties and wars) may drift further than before. Unmeasured. | Phase 8 soak; `agendas` false takes every agenda modifier away. |
+| R-V65 | Embassies between AI factions need real capitals with an Envoy Hall; with simulated capitals AI factions stop at delegations, so hidden agendas mostly spread by gossip from players' embassies. | Documented (D-V92). |
+| R-V66 | The leader page's visibility rows, the exchange buttons and the dues are unseen in game. | In-game check for Scott. |
 
 ## Questions for Scott
 

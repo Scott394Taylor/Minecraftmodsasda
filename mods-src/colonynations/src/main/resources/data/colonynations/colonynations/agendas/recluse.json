@@ -1,0 +1,12 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "paranoid": 3
+  },
+  "likes": [],
+  "dislikes": [
+    "delegation",
+    "embassy",
+    "near"
+  ]
+}

@@ -1903,3 +1903,16 @@ paths:
   `OverhaulApi` queries, config `[overhaul.diplomacy]`; GameTest server property
   `colonynations.overhaul.diplomacyRules=false`. `OverhaulDiplomacyTest` (8; design 8.4's 42.15 corrected to 42.11);
   GameTest `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000). D-V76..D-V88, R-V56..R-V62.
+- Spec 10 Phase 5 part 2a (provisional version; overhaul design 8.9): visibility levels and leader agendas. Pure
+  `overhaul/diplomacy/Visibility` (static volatile `settings`, levels 0..4 per pair both ways, `intel`/`intelFor` feed
+  04's band through `ThreatDay` and the new `Perception.level(def, Intel base, treaties, spy)`; `exchange` delegation 5 /
+  embassy 15 (Envoy Hall both sides, `DiplomacyRecord.envoyHalls` counted by the server), AI answers by opinion, AI pays
+  `Category.GIFT`, a player a due; `expel` from denouncements and war; `day`, `aiExchange` on review days, AI with AI
+  only) and `Agendas` (public by 02 goal, hidden drawn from `leaderSeed` weighted by traits; 18 conditions +
+  `treaty:<id>`; FIXED modifier `colonynations.overhaul.agenda.modifier.<agenda>|<leader>` +-0.5 a day to +-15;
+  `knows` = own, embassy, or `DiplomacyRecord.revealed` while the same leader rules; gossip to 04 allies). Data
+  `agendas/` (21, `overhaul.py`, schema `agenda.schema.json`, `data/AgendaDef`, validator `agenda_checks`). Config
+  `[overhaul.diplomacy]` visibility, agendas, delegationCost, embassyCost, gossipChance, aiExchanges; GameTest hook
+  `DiplomacyService.testVisibility`. Leader page: level line, exchange buttons, "not seen" below Delegation, agenda
+  rows. Commands `diplomacy visibility|exchange|agendas`; API `OverhaulApi.visibility`, `agendas`. `OverhaulVisibilityTest`
+  (10); GameTest `OverhaulVisibilityGameTests` (batch `colonynations_ovisibility`, X 920000). D-V89..D-V98, R-V63..R-V66.

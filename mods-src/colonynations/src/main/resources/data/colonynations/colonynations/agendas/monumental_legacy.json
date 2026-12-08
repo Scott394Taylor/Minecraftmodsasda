@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "monumental_legacy",
+  "likes": [
+    "gift",
+    "treaty:marriage_alliance"
+  ],
+  "dislikes": [
+    "at_war"
+  ]
+}
