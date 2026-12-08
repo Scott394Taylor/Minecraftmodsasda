@@ -586,6 +586,13 @@ check every addon still needs.
   food, goods and luxury shortfall from it and set its economy morale from adequacy (A0 0.8); `ration_economy` is a
   mechanic. Config `economy.storehouse`. D-E40, D-E41, R-E40..R-E42. Next: the Phase 5 soak and completion report;
   later the Storehouse page and real colonies' storehouse (R-E40).
+- Emerald Economy (spec 06) Phase 5 (0.99.0-economy5, design 20.16): the price level (`economy/market/PriceLevel`,
+  design 4.4) and the 200-day economy soak (`FactionSoakTest#twoHundredDaysEconomySoak`: 10 AI factions, 3 seeds,
+  territory and power on). Passes: conservation, P within 0.5 to 2.0, supply growth at most sink growth (D-E42 reading),
+  worst economy dawn under 2 ms. Findings, no tuning: P sinks to about 0.52 (most goods at the price floor, R-E43); the
+  supply still grows about 2 a day because treasuries have no attrition (R-E44). SPEC 06 COMPLETE in code and docs:
+  `mods-src/colonynations/docs/economy/completion-report.md`. Left: Scott's in-game checks and open R-E questions;
+  later the Storehouse page and real colonies' storehouse (R-E40), Trade Post coins at a fixed rate (not built, D-E2).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
