@@ -547,6 +547,8 @@ GRIEVANCE_RULES = {
     "capital_occupied": dict(value=40, continues=True),
     "loot": dict(value=25),
     "raze": dict(value=50),
+    # Phase 7 part 2 (design 12.1): sacked a town and left it.
+    "sack": dict(value=30),
     "forced_conversion": dict(value=20, continues=True),
     # Phase 6 part 4 (design 10.3): a target that lost a Coalition Crisis, held by each winner.
     "crisis_lost": dict(value=20),
@@ -556,7 +558,7 @@ GRIEVANCE_NAMES = {
     "denounce": "denounced us", "war": "declared war on us", "surprise_war": "a surprise war on us",
     "broken_promise": "broke a promise to us", "refused_promise": "refused us a promise", "treaty_break": "broke a treaty with us",
     "claimed_region": "settled in a region we claim", "capital_occupied": "occupies our capital", "loot": "looted a settlement of ours",
-    "raze": "razed a settlement of ours", "forced_conversion": "converted a settlement of ours by force",
+    "raze": "razed a settlement of ours", "sack": "sacked a settlement of ours", "forced_conversion": "converted a settlement of ours by force",
     "crisis_lost": "lost a crisis to our coalition",
 }
 
@@ -1131,6 +1133,43 @@ CRISIS_LANG = {
 }
 DIPLOMACY_LANG.update(CRISIS_LANG)
 
+# Spec 10 Phase 7 part 2 (design 12 and 12.1): what a faction does with a town it took in a siege (data
+# capture_options/). Game design (corrected spec: Rule 1 does not apply to spec 10), the corrected spec's table with the
+# design's starting values. when: all, sack (02's Raiding and Tribute goal or a government flagged canSack), liberate
+# (part 2b), subjugate (part 2b). holds: occupy (01's occupation: the town changes hands at the peace), leave (back to its
+# owner), ruin (burned), liberate, client. ai*: the AI's weights (base + its goals + per grievance point against the owner
+# + when the town is the owner's capital); the highest wins, ties by order.
+CAPTURE_OPTIONS = {
+    "occupy": dict(order=1, when="all", holds="occupy", captives="release", aiBase=1.0, aiCapital=0.5),
+    "loot": dict(order=2, when="all", holds="occupy", lootShare=0.3, levelLoss=1, orderHarm=-20, orderDays=30, grievance="loot",
+                 opinion=-20, captives="take", aiBase=0.6, aiGoals={"raiding_and_tribute": 0.8, "mineral_wealth": 0.3}),
+    "sack": dict(order=3, when="sack", holds="leave", simulatedOnly=True, lootShare=0.3, levelLoss=1, killShare=0.3, orderHarm=-40,
+                 orderDays=30, grievance="sack", opinion=-30, captives="take", sackGoals=["raiding_and_tribute"],
+                 sackGovernments=["jarldom"], aiBase=0.3, aiGoals={"raiding_and_tribute": 0.9}),
+    "raze": dict(order=4, when="all", holds="ruin", simulatedOnly=True, killShare=1.0, grievance="raze", opinion=-50,
+                 captives="kill", aiBase=0.05, aiGrievance=0.012),
+}
+_CAPTURE = "colonynations.overhaul.capture."
+CAPTURE_LANG = {
+    _CAPTURE + "option.occupy": "Occupy",
+    _CAPTURE + "option.loot": "Loot and Occupy",
+    _CAPTURE + "option.sack": "Sack",
+    _CAPTURE + "option.raze": "Raze",
+    _CAPTURE + "effect.occupy": "Hold the town intact; it changes hands at the peace. Captives held there go free.",
+    _CAPTURE + "effect.loot": "Hold the town and take 30% of its goods and purse; its buildings lose a level, its order falls; grievance and anger.",
+    _CAPTURE + "effect.sack": "Take 30% of its goods and purse, kill 3 in 10 of its people and leave it; its buildings lose a level, its order falls hard.",
+    _CAPTURE + "effect.raze": "Burn it to ruins: its people die (or flee, by the world setting), captives held there die; a severe grievance and a Coalition Crisis.",
+    _CAPTURE + "modifier.loot": "Looted our town",
+    _CAPTURE + "modifier.sack": "Sacked our town",
+    _CAPTURE + "modifier.raze": "Razed our town",
+    "colonynations.command.overhaul.capture_head": "Capture choices for %1$s taking %2$s from %3$s (AI picks %4$s):",
+    "colonynations.command.overhaul.capture_line": "  %1$s: %2$s, AI weight %3$s",
+    "colonynations.command.overhaul.capture_refused": "  %1$s: not offered (%2$s)",
+    "colonynations.command.overhaul.capture_off": "Capture choices are off (overhaul.capture.enabled); a taken town is occupied.",
+    "colonynations.command.overhaul.capture_unknown": "Unknown faction or settlement.",
+}
+DIPLOMACY_LANG.update(CAPTURE_LANG)
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
@@ -1157,6 +1196,8 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "minor_factions", mid + ".json"), m)
     for cid, c in CRISES.items():
         write_json(os.path.join(data, "crises", cid + ".json"), c)
+    for oid, o in CAPTURE_OPTIONS.items():
+        write_json(os.path.join(data, "capture_options", oid + ".json"), o)
     lang.update(LANG)
     lang.update(DECREE_LANG)
     lang.update(DIPLOMACY_LANG)

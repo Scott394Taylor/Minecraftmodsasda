@@ -152,6 +152,12 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V142 | No MineColonies port building exists (R-T7); a coastal town's fisherman's hut stands in for the "port building" of design 11.1. | this thread (Phase 7 part 1), game choice | 11.3 |
 | D-V143 | A town whose timer runs out is taken exactly as a won assault (same score, losses and captives, news SIEGE_WON, log `siege_surrendered`), so part 7b's capture choices treat both alike. | this thread (Phase 7 part 1) | 11.3 |
 | D-V144 | The Jarldom's ship levy decree does not yet give naval capacity for a blockade (design 11.1 names it for the defender only, which a blockade by the besieger does not need); 03's naval drive, Seafaring and `bridge_harbor` do. | this thread (Phase 7 part 1) | 11.3 |
+| D-V145 | Occupy is 01's occupation unchanged: the town changes hands at the peace (01's terms), not at once; Allegiance starts at 40 then (Phase 2's rule). | this thread (Phase 7 part 2a) | 12.1 |
+| D-V146 | Sack and Raze are offered against simulated AI towns only until part 2b decides how a REAL colony's citizens and buildings are handled (MineColonies' API, recorded in the ground truth first); Loot of a REAL AI colony takes Colony Nations' record of its stock and purse, never its blocks. | this thread (Phase 7 part 2a), R-V13 | 12.1 |
+| D-V147 | "Captives held there" reads as captives that the town's owner holds, which 01 keeps in the owner's capital: Occupy releases them (and takes none), Raze kills them; Loot and Sack take 01's captives of the losses as before. | this thread (Phase 7 part 2a), reading of design 12 | 12.1 |
+| D-V148 | Loot's "extra Conq -20" is a timed public order term on the town (-20 for 30 days), the same term Sack (-40) and refugees (-10 for 20 days) use. | this thread (Phase 7 part 2a), reading of design 12 | 12.1 |
+| D-V149 | Refugees sent to a REAL AI colony are added to its recorded population; no citizens are spawned until the REAL raze rules (part 2b). | this thread (Phase 7 part 2a) | 12.1 |
+| D-V150 | The Jarldom is the government flagged `canSack` (field `sackGovernments` of the Sack option); any datapack can add more. | this thread (Phase 7 part 2a), game design (0.1) | 12.1 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -247,6 +253,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V89 | The holy-city trigger reads 08's Great Temple core records only; a temple built by 07 alone (no capital core) never starts a crisis. | if Scott wants it, add 07's temples as holy sites. |
 | R-V90 | Sieges slow AI conquest: a walled capital needs 4 days of works (one engagement later than before) and towns with food stores hold out up to 20 days, so fewer towns change hands before 01's 120-day war limit. | Phase 8 soak; `[overhaul.sieges] enabled`, timer constants in `SiegeCamps`. |
 | R-V91 | Food days read the simulated stock; a REAL AI colony's stock is Colony Nations' record of it, not its warehouses, so its timer may not match what is in the town. | in-game check; Phase 7c. |
+| R-V92 | Raze wins an AI's choice only above about 80 grievance points against the owner, and Sack only for Raiding and Tribute factions or the Jarldom, so most AI captures stay Occupy or Loot; razes and their crises will be rare. | Phase 8 soak; AI weights in `capture_options/`. |
+| R-V93 | Loot moves 30% of a town's purse and stock each capture; a war with many captures drains the loser's towns fast (06's ruin rule may follow). | Phase 8 soak; `lootShare`. |
 
 ## Questions for Scott
 

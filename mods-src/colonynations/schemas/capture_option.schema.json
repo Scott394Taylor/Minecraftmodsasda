@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A capture choice (spec 10 section 7.2; docs/overhaul/design.md 12 and 12.1): availability, what happens to the town, its people and captives, the costs, and the AI's weights",
+  "type": "object",
+  "properties": {
+    "order": {"type": "integer"},
+    "when": {"enum": ["all", "sack", "liberate", "subjugate"]},
+    "holds": {"enum": ["occupy", "leave", "ruin", "liberate", "client"]},
+    "simulatedOnly": {"type": "boolean"},
+    "lootShare": {"type": "number", "minimum": 0, "maximum": 1},
+    "levelLoss": {"type": "integer", "minimum": 0},
+    "killShare": {"type": "number", "minimum": 0, "maximum": 1},
+    "orderHarm": {"type": "number", "maximum": 0},
+    "orderDays": {"type": "integer", "minimum": 1},
+    "grievance": {"type": "string"},
+    "opinion": {"type": "number"},
+    "opinionDays": {"type": "integer", "minimum": 1},
+    "captives": {"enum": ["take", "release", "kill", "free"]},
+    "sackGovernments": {"type": "array", "items": {"type": "string"}},
+    "sackGoals": {"type": "array", "items": {"type": "string"}},
+    "aiBase": {"type": "number"},
+    "aiGoals": {"type": "object", "additionalProperties": {"type": "number"}},
+    "aiGrievance": {"type": "number"},
+    "aiCapital": {"type": "number"}
+  },
+  "required": ["order", "when", "holds", "captives"],
+  "additionalProperties": false
+}

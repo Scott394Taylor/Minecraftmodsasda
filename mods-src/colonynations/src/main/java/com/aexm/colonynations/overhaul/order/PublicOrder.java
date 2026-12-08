@@ -156,15 +156,56 @@ public final class PublicOrder
         return Math.min(GUARD_MAX, GUARD_WEIGHT * Math.max(0, guards) / Math.max(1, population));
     }
 
-    /** Conq = -30 x (1 - days since capture / 30), 0 after 30 days or never captured (loot and raze: Phase 7). */
+    /**
+     * Conq = -30 x (1 - days since capture / 30), 0 after 30 days or never captured; plus Phase 7 part 2's harm (design
+     * 12.1: loot, sack, refugees), {@code harm} x (1 - days since / its days).
+     */
     public static double conq(final OrderRecord rec, final long overhaulDay)
     {
-        if (rec == null || rec.captured < 0 || overhaulDay < rec.captured)
+        if (rec == null)
+        {
+            return 0;
+        }
+        return conquest(rec, overhaulDay) + harm(rec, overhaulDay);
+    }
+
+    private static double conquest(final OrderRecord rec, final long overhaulDay)
+    {
+        if (rec.captured < 0 || overhaulDay < rec.captured)
         {
             return 0;
         }
         final long since = overhaulDay - rec.captured;
         return since >= CONQUEST_DAYS ? 0 : -CONQUEST_TERM * (1 - since / (double) CONQUEST_DAYS);
+    }
+
+    /** Phase 7 part 2 (design 12.1): the fading harm term of a capture choice or of refugees. */
+    public static double harm(final OrderRecord rec, final long overhaulDay)
+    {
+        if (rec == null || rec.harm >= 0 || rec.harmDay < 0 || rec.harmDays <= 0 || overhaulDay < rec.harmDay)
+        {
+            return 0;
+        }
+        final long since = overhaulDay - rec.harmDay;
+        return since >= rec.harmDays ? 0 : rec.harm * (1 - since / (double) rec.harmDays);
+    }
+
+    /** Adds a harm term at {@code s} (the stronger of the current one and the new one is kept). */
+    public static void harm(final com.aexm.colonynations.persist.WorldState state, final String settlementId, final double amount, final int days,
+                            final long overhaulDay)
+    {
+        if (!(amount < 0) || days <= 0)
+        {
+            return;
+        }
+        final OrderRecord rec = state.overhaul.orders.computeIfAbsent(settlementId, k -> new OrderRecord());
+        if (harm(rec, overhaulDay) <= amount)
+        {
+            return;
+        }
+        rec.harm = amount;
+        rec.harmDay = overhaulDay;
+        rec.harmDays = days;
     }
 
     /** Capt = -80 x min(captive ratio, 0.375). */
