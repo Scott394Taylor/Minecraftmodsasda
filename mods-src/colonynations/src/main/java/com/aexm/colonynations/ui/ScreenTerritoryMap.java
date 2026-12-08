@@ -2,6 +2,8 @@ package com.aexm.colonynations.ui;
 
 import com.aexm.colonynations.config.TerritoryClientConfig;
 import com.aexm.colonynations.network.TerritoryPalettePayload;
+import com.aexm.colonynations.overhaul.client.RegionMapClient;
+import com.aexm.colonynations.overhaul.client.RegionMapScreen;
 import com.aexm.colonynations.territory.ClientTerritoryStore;
 import com.aexm.colonynations.territory.RegionCodec;
 import com.aexm.colonynations.territory.TerritoryColors;
@@ -136,11 +138,14 @@ public final class ScreenTerritoryMap extends Screen
         if (TerritoryClient.layerOn())
         {
             drawChunks(g, dim, x0, y0, x1, y1);
+            // spec 10 (overhaul design 1.3): region and province lines, then the names of explored, unclaimed regions
+            RegionMapScreen.drawLines(g, dim, chunkLeft(), chunkTop(), ppc(), x0, y0, x1, y1);
+            RegionMapScreen.drawNames(g, font, dim, chunkLeft(), chunkTop(), ppc(), x0, y0, x1, y1);
         }
         drawMarkers(g, dim, x0, y0, x1, y1);
         drawPlayer(g, x0, y0);
         g.disableScissor();
-        if (TerritoryClient.STORE.regionCount(dim) == 0)
+        if (TerritoryClient.STORE.regionCount(dim) == 0 && RegionMapClient.STORE.blockCount(dim) == 0)
         {
             final Component empty = Component.translatable("colonynations.territory.map.empty");
             final List<net.minecraft.util.FormattedCharSequence> lines = font.split(empty, Math.max(60, x1 - x0 - 20));
@@ -164,6 +169,10 @@ public final class ScreenTerritoryMap extends Screen
             if (tip != null)
             {
                 lines.addAll(tip);
+            }
+            if (TerritoryClient.layerOn())
+            {
+                lines.addAll(RegionMapClient.tooltip(dim, cx, cz));
             }
             lines.add(Component.literal((cx << 4) + ", " + (cz << 4)).withStyle(s -> s.withColor(0x888888)));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);

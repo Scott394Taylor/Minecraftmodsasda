@@ -32,6 +32,11 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue COAST_REACH;
     public static final ModConfigSpec.IntValue ISLAND_MIN_PARCELS;
     public static final ModConfigSpec.DoubleValue LEVELLED_ROUGHNESS;
+    public static final ModConfigSpec.BooleanValue MAP_SYNC;
+    public static final ModConfigSpec.IntValue MAP_SYNC_RADIUS;
+    public static final ModConfigSpec.IntValue MAP_SYNC_BYTES;
+    public static final ModConfigSpec.IntValue MAP_SYNC_BURST;
+    public static final ModConfigSpec.IntValue MAP_SYNC_CHECKS;
 
     static
     {
@@ -74,6 +79,23 @@ public final class OverhaulConfig
                 "founding limit of the AI site screen (docs/17-founding-sites.md).")
             .defineInRange("levelledRoughness", 7.0, 1.0, 64.0);
         b.pop();
+        b.push("mapSync");
+        MAP_SYNC = b.comment("Send region and province lines to players' clients for Xaero's World Map and Minimap and the schematic map",
+                "(F6) (design 1.3). Region names are sent only for unclaimed regions the player has been near (Territory 03's explored",
+                "chunks, territory.sync.exploreRadius), or for all with territory.sync.visibility = \"everything\"; owners only for",
+                "factions the player may see on the territory layer.")
+            .define("enabled", true);
+        MAP_SYNC_RADIUS = b.comment("Map blocks of 32 x 32 chunks around the player that are sent, in each direction (6 = 3,072 blocks).",
+                "Only generated regions are sent (see regionGen.planRadiusCells).")
+            .defineInRange("radiusBlocks", 6, 1, 32);
+        MAP_SYNC_BYTES = b.comment("Bandwidth budget per player for the region layer, in bytes per second, beside Territory 03's own",
+                "(territory.sync.bytesPerSecond) (D-V22).")
+            .defineInRange("bytesPerSecond", 2048, 256, 1_048_576);
+        MAP_SYNC_BURST = b.comment("Bytes of the region layer a player may receive at once when joining, above the steady rate.")
+            .defineInRange("burstBytes", 32768, 1024, 4_194_304);
+        MAP_SYNC_CHECKS = b.comment("Most map blocks checked for changes per player per tick.")
+            .defineInRange("checksPerTick", 4, 1, 64);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -106,6 +128,32 @@ public final class OverhaulConfig
     public static int planRadiusCells()
     {
         return loaded() ? PLAN_RADIUS_CELLS.get() : 2;
+    }
+
+    /** Region and province lines are sent to clients (design 1.3). */
+    public static boolean mapSync()
+    {
+        return regions() && (!loaded() || MAP_SYNC.get());
+    }
+
+    public static int mapSyncRadius()
+    {
+        return loaded() ? MAP_SYNC_RADIUS.get() : 6;
+    }
+
+    public static int mapSyncBytesPerSecond()
+    {
+        return loaded() ? MAP_SYNC_BYTES.get() : 2048;
+    }
+
+    public static int mapSyncBurst()
+    {
+        return loaded() ? MAP_SYNC_BURST.get() : 32768;
+    }
+
+    public static int mapSyncChecks()
+    {
+        return loaded() ? MAP_SYNC_CHECKS.get() : 4;
     }
 
     /** Cells around players are generated on their own (false on GameTest servers, see {@link #AUTO_PLAN_PROPERTY}). */

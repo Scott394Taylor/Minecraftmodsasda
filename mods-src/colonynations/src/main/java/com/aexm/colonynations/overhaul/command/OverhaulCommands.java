@@ -139,6 +139,11 @@ public final class OverhaulCommands
             say(ctx, "perf_worker", w.cells(), n2(w.nanos() / 1e9), w.samples(), n3(w.samples() == 0 ? 0 : w.sampleNanos() / 1e6 / w.samples()),
                 w.errors(), w.broken() ? Component.translatable("colonynations.command.overhaul.perf_broken") : "");
         }
+        final long[] sync = RegionService.sync().stats();
+        if (sync[2] > 0)
+        {
+            say(ctx, "perf_sync", sync[1], n2(sync[0] / 1024.0), sync[2]);
+        }
         final OverhaulPerf perf = RegionService.perf();
         if (perf.ticks() == 0)
         {

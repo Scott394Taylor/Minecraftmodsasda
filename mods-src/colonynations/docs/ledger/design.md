@@ -229,7 +229,7 @@ Order: 40, 4.0, 1.0, 0.6.
   book given once, place kept and bad links refused, save round trip, both packets through their codecs). The CI
   server has no client, so the window itself is checked in the MineColonies Addons Test instance (roadmap Phase 1).
 
-## 11. As built: Phase 2, registry API and the first chapters (0.107.0-ledger2, provisional)
+## 11. As built: Phase 2, registry API and the first chapters (0.108.0-ledger2, provisional)
 
 - **API version 1** (`ledger/api`, D-L18): `LedgerApi.registerPage(PageDef(chapter, page, parent, module, provider))`,
   once per page at mod construction; a second page with the same chapter and page id is refused (throws, naming the

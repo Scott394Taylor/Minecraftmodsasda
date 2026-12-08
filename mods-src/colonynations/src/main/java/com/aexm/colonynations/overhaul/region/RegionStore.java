@@ -76,6 +76,23 @@ public final class RegionStore
         return id == null ? null : provinces.get(id);
     }
 
+    /** A region's index in {@link #regions()}: stable for the life of the store (regions are only ever added), or -1. */
+    public int indexOf(final String id)
+    {
+        final Integer i = regionIndex.get(id);
+        return i == null ? -1 : i;
+    }
+
+    /**
+     * A stored cell's parcels, row by row (z outer, x inner, {@link #cellParcels()} on a side): the index of each
+     * parcel's region in {@link #regions()}, or -1 for none. Null when the cell is not generated. The array is the
+     * store's own: read it, never change it.
+     */
+    public int[] cellParcels(final int cellX, final int cellZ)
+    {
+        return cells.get(RegionGenerator.cellKey(cellX, cellZ));
+    }
+
     /** The cell holding a chunk. */
     public int cellOf(final int chunk)
     {

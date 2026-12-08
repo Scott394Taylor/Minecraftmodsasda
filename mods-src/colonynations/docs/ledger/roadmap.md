@@ -47,7 +47,7 @@ first pages that need inline links; BlockUI's own list scrollbar is used meanwhi
 
 ## Phase 2: registry API and the first chapters
 
-Status: built in 0.107.0-ledger2 (provisional version), as-built notes in design section 11. Version 1 has pages only
+Status: built in 0.108.0-ledger2 (provisional version), as-built notes in design section 11. Version 1 has pages only
 (D-L18); `ledger_statbar`, `ledger_chip`, the portrait card and `ledger_linktext` move to Phase 3a (D-L19), the IMC
 route to the first mod that registers. Still to do in game: open Today, Realm and Diplomacy; a page updates while
 open; pause behaviour (R-L3).

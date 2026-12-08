@@ -230,6 +230,50 @@ GameTests `RegionGameTests` (2).
   probing (X 700,000). GameTest servers run with `-Dcolonynations.overhaul.autoPlan=false`, so other tests' settlements
   cause no generation; `RegionService.testSource` points the service at the test's sampler (R-V16).
 
+### 1.5 As built (Phase 1 part 2, 0.107.0-overhaul2 provisional)
+
+The map lines of 1.3. Code: pure `overhaul/map/` (`RegionLayer`: build, encode and decode of one block of 32 x 32
+chunks, the same blocks as Xaero's map regions and 03's `Grid`; `ClientRegionStore`, lock-free; `RegionLines`, the
+colour rules); server `overhaul/server/RegionSync`; network `overhaul/net/RegionLayerPayload` and `OverhaulNetwork`
+(the module's own optional registrar); client `overhaul/client/RegionMapClient` (store, hooks) and `RegionMapScreen`
+(F6); client config `overhaul/config/OverhaulClientConfig`. 03's files gain additive calls only: the two Xaero
+highlighters (`integration/xaero/WorldMapTerritoryHighlighter`, `MinimapTerritoryHighlighter`; no Mixin changed) and
+the schematic map `ui/ScreenTerritoryMap`. Tests `RegionLayerTest` (7) and a map-layer step in the GameTest "runs off the
+main thread".
+
+- **What a block carries** (format version 1, at most 16,384 bytes, at most 255 entries): per region with a chunk in
+  the block, its key (its index in the dimension's store), its province key, owner, name, province name, site, flags
+  (island, settled) and its two largest resource means of 0.3 or more; then a run-length list of the entry of each of
+  the 1,024 chunks (0 = no region). Names are cut at 48 characters. The largest block the unit test generates (cells of
+  16 chunks) is 554 bytes.
+- **What a viewer may see** (D-V23, 03's rules): an owner only when the faction is on the player's territory palette
+  (`TerritorySync.paletteOf`: their own faction and factions they met); a region's and its province's name only where
+  the player explored a chunk of that region in that block (03's `ExploredSavedData`), or every name in visibility
+  `everything`; a settled region's name (its town's) never, because 03's markers already show met towns. Lines are sent
+  wherever regions are generated within the radius, explored or not, as 03 sends its borders in `known` mode.
+- **Budget (D-V22).** `RegionSync` runs inside `RegionService`'s tick and budget. Per online player with the channel:
+  blocks within `overhaul.mapSync.radiusBlocks` 6 (a 13 x 13 square, 416 chunks each way) are checked nearest first,
+  `checksPerTick` 4 a tick; a block is sent when its coded form changed since it was last sent to that player (new
+  cells, ownership, a faction met, a chunk explored), within the player's own token bucket of `bytesPerSecond` 2,048
+  and `burstBytes` 32,768 (24 bytes counted per message besides its data); a full sweep rests 100 ticks, cut short when
+  the player enters another block. A block stays on the client until it changes, becomes empty (an empty message
+  forgets it) or the player logs out; it is not dropped when the player walks away (R-V18). Province keys are numbered
+  per dimension on the server and kept for the session.
+- **Colours** (`RegionLines`, client config `colonynations-overhaul-client.toml`, section `overhaul.map`: `showLines`
+  true, `regionLineOpacity` 45, `provinceLineOpacity` 85, `ownedRegionTint` 10, `showNames` true; colours grey B4B4B4
+  and sand E8D28C): a region line on one side (the chunk whose region has the lower key draws it); a province line on
+  both sides; no line toward a chunk with no region; an edge where 03 draws a faction outline keeps 03's outline; the
+  owner's tint only on chunks of an owned region that have no 03 fill. On Xaero the layer joins 03's highlight colours
+  per chunk (`TerritoryColors.xaero` packing) and the region hash, so Xaero redraws a map region when its lines change;
+  the Minimap is asked to refresh the block and its four neighbours when a block arrives.
+- **Schematic map (F6).** At 2 or more pixels per chunk: tint, then one-pixel lines (region one side, province both),
+  skipped where 03's owner changes across the edge. At 3 or more: names of explored, unclaimed regions at their sites,
+  with up to two resource icons at half scale (wheat, oak log, stone, iron ore, cod, emerald), at most 256 names. The
+  tooltip adds "Region:" (or "Island:") and "Province:" lines where the names are known; Xaero's chunk tooltip adds the
+  same.
+- **Not in part 2:** the founding guard "region already settled" moved to Phase 2, where D-V17 changes the same call
+  sites (roadmap row 2). Names on Xaero's map need a fourth Mixin (Q-V6, not asked).
+
 ---
 
 ## 2. Borders inside regions (culture)
@@ -960,9 +1004,10 @@ whole days (rounded up), at `fast`. An AI that would declare war at willingness 
 ### 14.2 Network
 
 - **Server-authoritative.** Clients get page snapshots (16) and map layers, nothing else.
-- **Map layers.** 03's sync (`core/TerritorySync`) gains a region layer: per storage block, a run-length list of region
-  ids per chunk plus a palette of region and province ids with their names and colours, inside 03's 8 KB/s budget and
-  visibility rule (`known`, `explored`, `everything`). Ownership keeps 03's payloads, filled from culture borders.
+- **Map layers.** A region layer per block of 32 x 32 chunks: a run-length list of region entries per chunk plus the
+  entries (region and province keys, names, flags, owner), under 03's visibility rule (`known`, `explored`,
+  `everything`). As built (1.5, D-V22) it is the module's own payload with its own byte budget beside 03's 8 KB/s, so
+  03's sync code is unchanged. Ownership keeps 03's payloads, filled from culture borders.
 - **Hidden information stays on the server.** A hidden agenda, an unrevealed grievance, a minor faction's envoy counts
   beyond the visibility level and an AI's deal reasons are never sent; the page providers read through the Ledger's
   filtered context (spec 09; Ledger design section 3).
