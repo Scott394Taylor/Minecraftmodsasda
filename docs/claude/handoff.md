@@ -93,6 +93,17 @@ check every addon still needs.
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
+- MineColonies Addons Test, current (2026-12-08 about 21:25 UTC, after Scott's "go", Minecraft closed): Colony Nations
+  0.142.0-capitals13 (main run 48161443810 on 047534b4; jar 6,635,878 bytes, SHA-256
+  C21656AE6485506B3236EFD206B07EB49FE5884E13949A8BA56A465CC9304D23; includes the whole Realm Ledger, spec 09, to
+  0.134.0-ledger6c), replacing 0.104.0-border (0.105 to 0.141 were never installed there); with Colony Minds 0.0.2-design
+  (run 48163330320, 271,139 bytes, SHA-256 4E8A12D2F529485F3AA49B55E19DA65BF11F698C5E24D063981C326DCCE5D11F) and Colony
+  Relations 0.7.0-singleplayer (run 48163494848, 529,123 bytes, SHA-256
+  51D0E224FF0816376A2DE4A769ECBAB1B0FE4A2145883F6B2F412C58B90CF219). Colony Freight 0.6.1-tickbudget went in just
+  before (Freight thread). Backup `backups\MineColonies Addons Test\colonynations-update-20261208-1418` (the three old
+  jars in `removed-from-mods`, the whole `config` folder, 61 files, and `saves`, 1,919 files, 1.57 GB, checked equal).
+  33 jars in `mods`; 6 backup folders there (pruning is Scott's call). Not played yet: the Realm Ledger checks are in
+  `mods-src/colonynations/docs/ledger/ux-test-plan.md`.
 - MineColonies Addons Test instance (Scott, 2026-12-08: test and install only there from now on; Arcanus Ex Machina
   keeps 0.94.0-capitals8 below): 0.103.0-capitals11 installed 2026-12-08 about 06:10 UTC (main run 47998068913 on
   2e65b95, the PR #125 merge; jar 5,771,759 bytes, SHA-256
@@ -1020,7 +1031,7 @@ check every addon still needs.
   shrink to fit, pseudo-locale pack and overflow check (design 23). Phase 6 part 3 (0.134.0-ledger6c, provisional):
   World Settings saved per world (design 24, D-L50), the Ledger clock counting a slept night (Scott answered Q-L1 yes on
   2026-12-08, D-L51), the spec 09 completion report (`docs/ledger/completion-report.md`). Spec 09's roadmap is complete;
-  next: Scott's in-game checks (ux-test-plan.md) and the install in MineColonies Addons Test.
+  next: Scott's in-game checks (ux-test-plan.md); installed in MineColonies Addons Test on 2026-12-08 with 0.142.0-capitals13.
 
 ## Colony Freight (`colonyfreight`)
 
