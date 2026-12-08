@@ -840,8 +840,16 @@ check every addon still needs.
   soak of 10 AI factions on three seeds. No AI war took a capital (highest war score at a peace 34.5, the goal needs
   60); 13 captures forced on day 120 cost -25.4 Legitimacy and -16.9 Stability on average, half gone in about 14 days;
   core upkeep is 29% and construction fees 59% of AI income while the buildings go up, with no arrears; each
-  government's core buildings at day 200 are in design 15.20. Next: part 2 (Java port of the generator, runtime
-  generation on a worker thread, cache, fallback).
+  government's core buildings at day 200 are in design 15.20. Merged as PR #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2, the generator in Java and capital packs at runtime (0.90.0-capitals7;
+  capitals design 15.21 to 15.23, D-C75 to D-C80, R-C70 to R-C73, R-C30 resolved): `capital/gen/` ports the seven steps
+  and gives all 930 shipped blueprints byte for byte (`CapitalGeneratorTest`); `core/CapitalGenService` generates "Colony
+  Nations Capitals: <pack>" for a player capital's style pack without a shipped theme on a background thread, writes it
+  to the instance's `blueprints/colonynations_capitals_<name>_<hash>/` with an index, registers it with Structurize from
+  that thread, falls back per building and form to Minecolonies Original with one log line. Config
+  `capitals.gen.runtime`, `capitals.gen.maxAttempts`; `/colonynations capital gen [<pack>]`; GameTests
+  `CapitalGenGameTests` ("Caledonia"). Spec 08's roadmap is complete; Scott's in-game check lists (15.8, 15.16, 15.18,
+  15.23) and Q-C8 stay open.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

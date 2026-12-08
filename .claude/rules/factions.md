@@ -1402,7 +1402,22 @@ paths:
   captured AI; at dawn before `GovernmentDay.run`: `Capitals.refresh`, clear `GovState.capital`, `CoreDay.run` with
   economy on). Test `twoHundredDaysWithCapitalsOn`: forced `capture_capital` wars day 31 plus `Cession.atUltimatum`
   captures day 120 (no AI war reaches score 60). Asserts slots <= 3 and only in the own capital, records follow capitals,
-  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Next: part 2
-  (Java port of `tools/capitalgen` in `capital/gen/`, runtime generation).
+  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Merged as PR
+  #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2 (0.90.0-capitals7; capitals design 15.21 to 15.23, D-C75 to D-C80,
+  R-C70 to R-C73): pure `capital/gen/` (GenRandom, GenBlock, GenModel, GenPart, GenShell, GenGrammar, GenBlocks,
+  GenLayout, GenValidate, GenNbt, CapitalGenerator, GenPalette, GenPack) reads `src/main/resources/capitalgen/*.json`
+  written by `gen_capitals.py` (`--check` covers them and `tools/capitalgen/palette_vector.json`); Python arithmetic
+  reproduced (floor mod/div, `GenRandom.pythonSum`, half-even rounding); `CapitalGeneratorTest` 930 of 930 byte for
+  byte, `GenPackTest` (vector, write/reuse/fallback, shipped sources). `core/CapitalGenService`: one daemon thread for
+  the game; wanted = player capitals' `IColony#getStructurePack()` minus `GenPack.SHIPPED`, "Colony Nations*" and
+  0-hut packs (`GenPack.refusal`), every 1200 ticks from tick 200 (off when system property
+  `colonynations.capitalgen.autoScan=false`, set for the GameTest run in build.gradle); writes
+  `FMLPaths.GAMEDIR/blueprints/colonynations_capitals_<slug>_<6hex>/` via scratch `colonynations/capitalgen/`; registers
+  with `StructurePacks.discoverPackAtPath(dir, false, mods, false, Constants.LOCAL)` on the thread; server thread only
+  drains (logs, `BlueprintGeneratedEvent` per building and form), `worstTickNanos`. `NationsService` tick and `clear()`
+  call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
+  is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
+  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

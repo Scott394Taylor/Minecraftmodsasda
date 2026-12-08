@@ -554,7 +554,9 @@ Phase 3 exit). Attempts: up to `capitals.gen.maxAttempts` (5); then the fallback
 - **Runtime (Phase 7):** for an installed pack with no shipped theme, the Java port generates on a worker thread (the
   steps are pure); the main thread only registers the result, within `capitals.gen.tickBudgetMicros` (1000 us) per
   tick (Rule 5, measured with the NeoForge profiler). Output goes to a cache folder per pack name, pack version and
-  generator version, with its own index file (not in the world save).
+  generator version, with its own index file (not in the world save). As built (15.22): the background thread also
+  registers the pack, as Structurize's own loader does, so the main thread only logs; `gen.tickBudgetMicros` was dropped
+  (D-C79) and the service's longest server tick is measured instead.
 - **Fallback:** after the last failed attempt, the default blueprint is used and one log line names the pack, building
   and failed check.
 - **Review mode:** `/colonynations capital preview <building> <level> [pack]` (op 2) pastes the generated building at the
@@ -635,14 +637,15 @@ person as an item).
 | `replaceCost`, `replaceCooldownDays` | 30, 20 | 7.5 |
 | `liberationReturns` | false | Q-C6 |
 | `mitma`, `mitmaShare` | true, 0.25 | 15.4 (built in Phase 2 part 2) |
-| `gen.runtime`, `gen.maxAttempts`, `gen.tickBudgetMicros` | true, 5, 1000 | 8.6 |
+| `gen.runtime`, `gen.maxAttempts` | true, 5 | 8.6, 15.22 (`gen.tickBudgetMicros` dropped, D-C79) |
 
 Static settings applied each server tick, like Outposts' `Settings` (GT 13).
 
 ### 10.4 Commands
 
 `/colonynations capital info <faction>`, `select <settlement>`, `confirm`, `set <faction> <settlement>` (op 2),
-`core <faction>` (slots and scores), `preview <building> <level> [pack]` (op 2).
+`core <faction>` (slots and scores), `preview <building> <level> [pack]` (op 2), `gen [<pack>]` (op 2, Phase 7: runtime
+packs' status, or generate one now; 15.22).
 
 ### 10.5 Network
 
@@ -670,7 +673,7 @@ NeoForge events (server thread, posted after the change; `CapitalChangedEvent` s
 | `CapitalLostEvent` | faction, settlement, cause, captor | 4.2 |
 | `CapitalTransferredEvent` | faction, from, to | 4.3 |
 | `CoreBuildingEvent` | faction, settlement, type, slot, action (`BUILT`, `UPGRADED`, `REPLACED`, `DISABLED`, `HELD`) | 7 |
-| `BlueprintGeneratedEvent` | pack, building, level, seed, attempts, fallback | 8 |
+| `BlueprintGeneratedEvent` | pack, source, building, form, attempts, seed, fallback, failure (one per building and form, all five levels; D-C80) | 8, 15.22 |
 
 ---
 
@@ -722,8 +725,8 @@ GameTests (spec deliverable 6), by phase:
 | No settlements left destroys the faction | 1 |
 | Capital-only huts refused elsewhere | 4 |
 | Fourth core building refused | 5 |
-| Every generated blueprint passes validation | 3 (shipped), 7 (runtime) |
-| Generation is deterministic | 3 |
+| Every generated blueprint passes validation | 3 (shipped), 7 (runtime: `CapitalGenGameTests`, 15.22) |
+| Generation is deterministic | 3; 7 (the Java port gives the 930 shipped blueprints byte for byte, `CapitalGeneratorTest`; a second request reuses the pack) |
 
 ---
 
@@ -1692,3 +1695,93 @@ Each government builds from its own unlocks (design 7.2) toward its goals; no go
 another. Readings: the AI spends most of its income on core buildings while it builds them up (R-C68), but never runs
 into arrears; capital loss between AI factions is rare by the war rules (R-C43, R-C69), and its shock is felt for
 about two weeks of game days. No balance number was changed in part 1.
+
+### 15.21 Phase 7 part 2a: the generator in Java (0.90.0-capitals7, 2026-12-07)
+
+The seven steps of section 8 now also run in Java, in the pure package `capital/gen/` (no Minecraft class), so a
+server can generate buildings for a style pack that has no shipped theme (15.22).
+
+- **Classes:** `GenRandom` (FNV-1a 64 seed and SplitMix64 since Phase 3; now also `pick`, `weighted` and `pythonSum`),
+  `GenBlock`, `GenModel` (blocks, block light, paths), `GenPart`, `GenShell`, `GenGrammar` (box, round, yard,
+  platform, pond, roofs, doors, aprons), `GenBlocks` (materials from a palette, attested blocks only, D-C34), `GenLayout`
+  (hut block, work blocks, beds, racks, lights), `GenValidate` (V1 to V7 of 8.4), `GenNbt` (Structurize blueprint
+  writer and a reader with depth and length limits), `CapitalGenerator` (seeds per level and attempt, attempts, crop,
+  export), `GenPalette` (the palette of a style pack from its hut blueprints, as `palette.py`) and `GenPack` (15.22).
+- **Data, not a second copy** (D-C75): the archetypes (62 building-and-form pairs with their parts, materials and HB 21
+  basis), the hut tables (workers, work blocks, beds, racks, plot caps, budgets), the attested block list and the three
+  shipped palettes are written by `gen_capitals.py` into `src/main/resources/capitalgen/` (`forms.json`,
+  `attested.json`, `medievaloak.json`, `nordic.json`, `original.json`); `--check` fails when they drift. Python stays
+  the one place the archetypes are written; Java reads them.
+- **Same bytes** (D-C76): the Java steps follow Python's arithmetic where it matters: floor `%` and `//`, Python 3.12's
+  compensated float `sum`, `round` half to even, `int(round(x))`, insertion-ordered maps, sorted sets in (x, z) order,
+  the NBT writer's key order and modified UTF-8. The acceptance test is `CapitalGeneratorTest`: all 930 shipped
+  blueprints (390 capital huts, 540 core buildings) are generated in Java and match `digests.json` byte for byte
+  (7.8 s for 930 in the sandbox, slowest building 248 ms: the Mining Free Town's Monument Complex at the original
+  theme). `GenPackTest` reads a three-blueprint test vector that `gen_capitals.py` writes
+  (`tools/capitalgen/palette_vector.json`) and checks the Java palette reader against Python's.
+
+### 15.22 Phase 7 part 2b: capital packs at runtime (0.90.0-capitals7, 2026-12-07)
+
+Section 8.6 as built. A player whose capital colony uses a style pack without a shipped theme (anything but Medieval
+Oak, Nordic Spruce and Minecolonies Original) gets the six capital huts and the 15 core buildings in that pack's
+materials.
+
+- **Which packs** (D-C77): `core/CapitalGenService` looks 200 ticks after start and then every minute at each player
+  faction's capital; a REAL capital's colony names its style pack (`IColony#getStructurePack()`,
+  api/colony/IColony.java:209 at tag v1.21.1-1.1.1420). A pack is never generated for the three shipped sources
+  (`GenPack.SHIPPED`; `GenPackTest` checks them against the shipped palettes), for a pack whose name starts with "Colony
+  Nations", or for a pack without hut blueprints (one log line, the capital uses the shipped packs). AI capitals keep
+  the shipped themes. An admin can ask for any installed pack: `/colonynations capital gen "<pack>"`.
+- **Where it runs:** one daemon thread at the lowest priority ("Colony Nations capital packs") for the whole game. It
+  waits for Structurize to finish loading packs (`StructurePacks.waitUntilFinishedLoading`), reads every `.blueprint`
+  under the source pack's folder (`StructurePackMeta#getPath`, a folder or a folder in a jar), reads its palette
+  (`GenPalette.extract`, the same as `tools/capitalgen/palette.py`), generates the 62 buildings and forms x 5 levels
+  (310 blueprints) and writes them as Structurize pack "Colony Nations Capitals: <pack>" (pack format 1, mods
+  structurize, minecolonies, colonynations; the icon of the shipped Minecolonies Original theme).
+- **Cache** (D-C78): the pack folder is `<game folder>/blueprints/colonynations_capitals_<name>_<6 hex>/` (game folder
+  = `FMLPaths.GAMEDIR`, R-C71), Structurize's own local-pack folder, so Structurize itself registers it at the next
+  start. The pack is built in `<game folder>/colonynations/capitalgen/` and moved in whole; the index file
+  `colonynations_index.json` is written last and holds the key: source name, source pack version, palette digest,
+  generator version, pack version, attempts. While the key holds, the pack is reused (the palette is read again at each
+  start on the background thread, so a changed style pack is noticed; the GameTest logs how long a read takes); the
+  pack's `version` comes from the key. A folder is only ever deleted or replaced when its name starts with
+  `colonynations_capitals_`.
+- **Registration** (D-C79): the background thread calls `StructurePacks.discoverPackAtPath(dir, false, mods, false,
+  "Local")`, as Structurize's `ServerStructurePackLoader.onServerStarting` does from its IO pool
+  (storage/ServerStructurePackLoader.java:76-101 at Structurize 1.0.840; `Constants.LOCAL` = "Local",
+  api/constants/Constants.java:39). The server thread only hands pack names to the thread, logs what came back and posts
+  events, so there is no tick budget key; the GameTest holds the service's longest server tick within 1 ms x runner
+  speed (Rule 5).
+- **Fallback** (D-C80): a building and form with no passing attempt in `capitals.gen.maxAttempts` (5) gets the
+  shipped Minecolonies Original blueprints of the same building and form, with the pack fields of their block entities
+  renamed to the new pack; one warning line names the pack, building, form and the failed check. One
+  `BlueprintGeneratedEvent` per building and form (pack, source, building, form, attempts, level-1 seed, fallback,
+  failure) is posted on the server thread when a pack is written, not when it is reused.
+- **Log lines:** `generated pack "<pack>" from style pack <source> (310 blueprints, N fallbacks, S s)`, `is up to
+  date`, `no pack generated for style pack <source> (it has no hut blueprints | it is not installed)`, `no pack for
+  style pack <source> (<error>)`.
+- **Command:** `/colonynations capital gen` (op 2) lists what this session generated, the background thread's time,
+  the longest server tick and the capitals' style packs that get one; `gen "<pack>"` generates or checks one now.
+  `preview <building> <form> <level> <pos> [theme]` also takes a style pack whose runtime pack is registered (in
+  quotes when it has spaces).
+- **Config:** `capitals.gen.runtime` (true; off: nothing is generated, packs already written stay) and
+  `capitals.gen.maxAttempts` (5, 1 to 20).
+- **Tests:** pure `GenPackTest` (pack written, reused, fallen back with renamed pack fields; scratch folder empty
+  after; deletes refused outside `colonynations_capitals_*`; shipped sources). GameTests `CapitalGenGameTests`: (1)
+  `thePaletteOfAnInstalledPackMatchesTheShippedOne` (batch `colonynations_capitalpalette`): the palettes the Java reader
+  takes from MineColonies' installed Medieval Oak, Nordic Spruce and Minecolonies Original packs equal the shipped
+  ones (pack, huts, digest, every role's candidates); (2) `anInstalledStylePackGetsAGeneratedCapitalPack` (batch
+  `colonynations_capitalgen`): "Caledonia" gets its pack on the background thread, 310 blueprints, registered, every
+  one loads through Structurize with its hut block at the primary offset, 62 events, a second request reuses it, and
+  the longest server tick stays within the limit. The GameTest server runs with
+  `-Dcolonynations.capitalgen.autoScan=false` (build.gradle), so other tests' capitals start no generation.
+
+### 15.23 In-game check list for Scott (Phase 7 part 2)
+
+1. In TEST, with the capital colony on a style pack other than the three shipped themes, wait a minute after loading;
+   `logs/latest.log` shows `[colonynations] capitals: generated pack "Colony Nations Capitals: <pack>"`, and the
+   folder `blueprints/colonynations_capitals_<name>_<hash>/` exists in the instance.
+2. The build tool lists the pack; place a Palace and a core building from it in the capital and let the builder raise
+   them a level (R-C73: how the materials look).
+3. `/colonynations capital gen` shows the pack as generated; after a restart it shows "up to date".
+4. Uninstall note (R-C72): the generated folders stay in `blueprints/` until deleted by hand.
