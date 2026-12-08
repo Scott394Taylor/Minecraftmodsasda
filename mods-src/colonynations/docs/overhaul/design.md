@@ -1416,7 +1416,7 @@ part 3 the new treaties, alliance types, willingness and counter-offers (8.7).
   `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000): "Reliability falls after breaking a pact"
   and the grievance timer across one game day, the same day twice and a save and reload (R-V12, game-time part).
 
-### 8.9 As built (Phase 5 part 2a, provisional version): visibility levels and leader agendas
+### 8.9 As built (Phase 5 part 2a, 0.130.0-overhaul13): visibility levels and leader agendas
 
 Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is promises (8.6).
 

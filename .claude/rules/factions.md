@@ -1909,7 +1909,7 @@ paths:
   `OverhaulApi` queries, config `[overhaul.diplomacy]`; GameTest server property
   `colonynations.overhaul.diplomacyRules=false`. `OverhaulDiplomacyTest` (8; design 8.4's 42.15 corrected to 42.11);
   GameTest `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000). D-V76..D-V88, R-V56..R-V62.
-- Spec 10 Phase 5 part 2a (provisional version; overhaul design 8.9): visibility levels and leader agendas. Pure
+- Spec 10 Phase 5 part 2a (0.130.0-overhaul13; overhaul design 8.9): visibility levels and leader agendas. Pure
   `overhaul/diplomacy/Visibility` (static volatile `settings`, levels 0..4 per pair both ways, `intel`/`intelFor` feed
   04's band through `ThreatDay` and the new `Perception.level(def, Intel base, treaties, spy)`; `exchange` delegation 5 /
   embassy 15 (Envoy Hall both sides, `DiplomacyRecord.envoyHalls` counted by the server), AI answers by opinion, AI pays
