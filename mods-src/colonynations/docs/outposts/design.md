@@ -2144,7 +2144,7 @@ window unchanged, the best site by water); a longphort stages from 45 chunks (30
 codex lines have English text for all 13 governments and each note names its labels. The related classes all pass
 (`LangKeysTest`, `OutpostsTest`, `SiteSearchTest`, `SupplyTest`, `WallDayTest`, `EffectsTest`: 53 tests). Pure suite
 817 of 817 (sandbox 2026-12-08, before merging main 13975fe, Capitals PR #107, tests and docs only); 818 of 818 after the
-merge. No new GameTest: the codex rows are unseen in game (18.1 check 13, R-O70).
+merge, and 821 of 821 after merging main 0be1207 (Economy PR #109). No new GameTest: the codex rows are unseen in game (18.1 check 13, R-O70).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 

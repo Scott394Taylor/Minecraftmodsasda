@@ -1,0 +1,156 @@
+package com.aexm.colonynations.economy;
+
+import com.aexm.colonynations.TestContent;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.PriceRulesDef;
+import com.aexm.colonynations.economy.barter.Valuation;
+import com.aexm.colonynations.economy.market.PriceFormula;
+import com.aexm.colonynations.economy.mode.ExchangeModes;
+import com.aexm.colonynations.economy.tax.Taxes;
+import com.aexm.colonynations.economy.treasury.Account;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.economy.treasury.MoneyLedger;
+import com.aexm.colonynations.economy.treasury.MoneySupply;
+import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.government.Institutions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.NationKind;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Resource;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Emerald Economy Phase 4a part 1: coin taxes, coin wages and the Mint (docs/economy/design.md 11.1, 11.2, 6). */
+class TaxesTest
+{
+    private Content content;
+
+    @BeforeEach
+    void setUp()
+    {
+        content = TestContent.get();
+        Valuation.setCurrent(Valuation.of(content));
+        PriceFormula.setCurrent(content.priceRules);
+    }
+
+    @AfterEach
+    void reset()
+    {
+        EconomySettings.reset();
+        Valuation.setCurrent(Valuation.BUILT_IN);
+        PriceFormula.setCurrent(null);
+    }
+
+    private static Nation faction(final WorldState state, final String id, final String gov)
+    {
+        final Nation n = new Nation();
+        n.id = id;
+        n.name = id;
+        n.kind = NationKind.AI;
+        n.government = gov;
+        n.gov = new GovState();
+        state.nations.put(id, n);
+        return n;
+    }
+
+    private static Settlement town(final WorldState state, final Nation n, final String id, final int pop, final double food)
+    {
+        final Settlement s = new Settlement();
+        s.id = id;
+        s.name = id;
+        s.nation = n.id;
+        s.population = pop;
+        s.state = SettlementState.ABSTRACT;
+        s.lastOutput.put(Resource.FOOD.id(), food);
+        s.purse = 100;
+        s.purseDay = 1;
+        state.settlements.put(id, s);
+        n.settlements.add(id);
+        return s;
+    }
+
+    @Test
+    void polisWorkedExampleAndConservation()
+    {
+        final WorldState state = new WorldState();
+        final Nation n = faction(state, "p", "polis");
+        final Settlement cap = town(state, n, "cap", 10, 0);
+        n.capital = cap.id;
+        final Settlement s = town(state, n, "t", 20, 50);
+        assertEquals(40, Taxes.outputValue(s, Valuation.current()), 1e-9, "50 food x 0.8");
+        assertEquals(1, ExchangeModes.coinShare(state, content, s, 1), 1e-9, "Polis is a coin market");
+        n.gov.policies.add(Taxes.HEAVY);
+        assertEquals(1.5, Taxes.policy(n), 1e-9);
+        final PriceRulesDef rules = PriceFormula.rules(content, ExchangeModes.of(content, n));
+        assertEquals(6.0, Taxes.coinTax(rules, Taxes.policy(n), 1, 40), 1e-9, "design 11.1: 0.10 x 1.5 x 1 x 40");
+        assertEquals(1.0, Taxes.wages(rules, 20, 1), 1e-9, "0.05 x 20");
+
+        MoneyLedger.credit(state, Account.faction(n.id), 5, Category.ADMIN, 1, null);
+        final double drift = MoneySupply.drift(state);
+        final List<Taxes.Day> days = Taxes.dawn(state, content, 1);
+        assertEquals(1, days.size());
+        final Taxes.Day d = days.get(0);
+        assertEquals(6.0, d.taxed(), 1e-9, "the capital is not taxed");
+        assertEquals(1.0, d.wagesDue(), 1e-9, "the capital is not paid");
+        assertEquals(1.0, d.wagesPaid(), 1e-9);
+        assertEquals(0, d.minted(), 1e-9, "no ore");
+        assertEquals(10.0, n.treasury.getOrDefault(MoneyLedger.CURRENCY, 0.0), 1e-9, "5 + 6 - 1");
+        assertEquals(95.0, s.purse, 1e-9, "100 - 6 + 1");
+        assertEquals(drift, MoneySupply.drift(state), 1e-9, "taxes and wages only move money");
+    }
+
+    @Test
+    void unpaidMineWagesCostStabilityAndArrears()
+    {
+        final WorldState state = new WorldState();
+        final Nation n = faction(state, "m", "mining_free_town");
+        final Settlement cap = town(state, n, "cap", 10, 0);
+        n.capital = cap.id;
+        final Settlement s = town(state, n, "t", 24, 0);
+        s.purse = 0;
+        assertTrue(Institutions.has(content, n, Taxes.MINE_WAGES), "mine_wages is a mechanic since 4a");
+        final double before = n.gov.stability;
+        final Taxes.Day d = Taxes.dawn(state, content, 1).get(0);
+        assertEquals(1.2, d.wagesDue(), 1e-9, "design 11.2: 0.05 x 24 x 1");
+        assertEquals(0, d.wagesPaid(), 1e-9, "an empty treasury pays nothing");
+        assertEquals(before - 2, n.gov.stability, 1e-9, "Mining Free Town S5: wages must be paid on time");
+        assertEquals(1.2, state.economy.arrears.getOrDefault(n.id, 0.0), 1e-9, "unpaid wages are arrears");
+    }
+
+    @Test
+    void mintWorkedExample()
+    {
+        final PriceRulesDef rules = PriceFormula.rules(content, ExchangeModes.of(content, "mining_free_town"));
+        assertEquals(4.0, Taxes.mint(rules, 30, 1, true), 1e-9, "design 6: O = 23, 5.75 capped at 2 x 2");
+        assertEquals(2.0, Taxes.mint(rules, 30, 1, false), 1e-9);
+        assertEquals(0.5, Taxes.mint(rules, 9, 1, false), 1e-9, "O = 2, 0.25 x 2");
+
+        final WorldState state = new WorldState();
+        final Nation n = faction(state, "m", "mining_free_town");
+        final Settlement cap = town(state, n, "cap", 10, 0);
+        n.capital = cap.id;
+        cap.setStock(Resource.ORE, 30);
+        cap.lastNeed.put(Resource.ORE.id(), 1.0);
+        final double drift = MoneySupply.drift(state);
+        final Taxes.Day d = Taxes.dawn(state, content, 1).get(0);
+        assertEquals(4.0, d.minted(), 1e-9);
+        assertEquals(14.0, cap.stock(Resource.ORE), 1e-9, "16 ore units struck");
+        assertEquals(4.0, n.treasury.getOrDefault(MoneyLedger.CURRENCY, 0.0), 1e-9);
+        assertEquals(drift, MoneySupply.drift(state), 1e-9, "minted money is booked as created");
+
+        final Nation sapa = faction(state, "s", "sapa_empire");
+        final Settlement sc = town(state, sapa, "scap", 10, 0);
+        sapa.capital = sc.id;
+        sc.setStock(Resource.ORE, 30);
+        assertEquals(0, Taxes.dawn(state, content, 2).stream().filter(x -> x.faction().equals("s")).findFirst().orElseThrow().minted(), 1e-9,
+            "the Sapa Empire has no coinage (section 19)");
+    }
+}

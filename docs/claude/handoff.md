@@ -446,8 +446,7 @@ check every addon still needs.
   presses the buttons (both passed in CI). R-O66 to R-O68. To check in game (outposts design 18.1, items 11 and 12): press
   "Charter" on an outpost held 10 days while carrying 100 emeralds, then place a 4th hut there; press "Abandon", then
   "Confirm", on an outpost and see its people arrive home and its chests stay.
-- Open: Outposts Phase 5b part 1 (0.91.0-outposts5b1, provisional: the next free minor on `main` at merge, since
-  Economy PR #109 and Capitals PR #110 both claim 0.90.0; built on branch `claude/project-thread-y3grm8`, restarted
+- Open: Outposts Phase 5b part 1 (0.91.0-outposts5b1, provisional: 0.90.0 went to Economy PR #109, merge 0be1207, and Capitals PR #110 also wants 0.91.0, so the first green merge keeps it; built on branch `claude/project-thread-y3grm8`, restarted
   from main 08b8952, PR pending): government outpost forms, their game effects, `allowsOutposts` and the codex
   (outposts design 12.1). Phase 5b is now three parts (D-O102). One form per government in `outpost_forms/` (13
   files): nine documented forms, each citing `basis-outposts` labels with a fit (supported, partial, corrected or
@@ -457,7 +456,7 @@ check every addon still needs.
   in the AI's site score; the longphort and the port of call prefer sites by water, and the port of call may hold a
   market; the longphort stages a war from 45 chunks. A datapack form with `allowsOutposts: false` stops founding and
   capture. Codex rows (form, fit, sources, note, game effects) on the Government page's Outposts page and in the
-  Outpost window (D-O104). `FormsTest` (9), pure suite 818 of 818 after merging main 13975fe; no new GameTest. R-O69, R-O70. To check in game
+  Outpost window (D-O104). `FormsTest` (9), pure suite 818 of 818 after merging main 13975fe and 821 of 821 after merging main 0be1207 (Economy PR #109); no new GameTest. R-O69, R-O70. To check in game
   (outposts design 18.1, item 13): the codex rows; a temple in a Military Order outpost; a market in a Merchant
   Republic outpost.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
@@ -517,12 +516,19 @@ check every addon still needs.
 - Emerald Economy (spec 06) Phase 3a (0.85.0-economy2b, same PR, design 20.6): purchasing power of a simulated town's
   household and its morale term (`economy/citizen/Purchasing`, set by `MarketDay`, read by `WorldSim`), D-E23, R-E24.
   Next: Phase 3b, citizen trade in real colonies.
-- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, PR #106, design 20.7): citizen trade in real colonies with an
+- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, PR #106 merged, design 20.7): citizen trade in real colonies with an
   open Market (`core/CitizenTradeService`, pure `economy/citizen/CitizenTrade`): daily wages from the settlement payroll
   (player fills it with "Pay 10" on the Markets page), batches of 8 adults (L a minute for a level L Market) buying from
   the Market's racks, family sharing, happiness modifier `colonynations_economy`, `TradeCompletedEvent`,
   `/colonynations economy citizens`. D-E24..26, R-E25..27; R-E25 (unpaid or jobless citizens priced out once a Market
-  exists) is an in-game check for Scott. Next: Phase 4a part 1 (AI taxes, wages, Mint; built locally).
+  exists) is an in-game check for Scott. Merged bf528e32.
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, PR #109, design 20.8): AI factions' coin taxes
+  (town purse to treasury, 0.10 x tax policy x coin share x output value), coin wages (treasury to town, 0.05 x
+  population x coin share, unpaid = arrears, Mining Free Town loses Stability 2) and the simulated Mint (an AI capital
+  of a minting government strikes min(0.25 x spare ore units, 2) a day), pure `economy/tax/Taxes` at each dawn after
+  the prices. The legacy purse refill stays on, so money supply grows about 1.6x faster in the soak (R-E28; 4b replaces
+  the refill). D-E27, R-E28, R-E29. Next: 4a part 2 (player colony taxes, player Coin Mint, the capital Treasury's
+  `tax` and `mintCap`), part 3 (selling to AI markets at Friendly or better).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

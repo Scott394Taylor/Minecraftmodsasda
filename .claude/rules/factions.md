@@ -1039,8 +1039,7 @@ paths:
   R-O66 (charter paid in emerald items, not Economy's player treasury), R-O67 (MineColonies' Town Hall still shows the
   FakePlayer as owner), R-O68 (pending "Abandon" kept in memory only, forgotten at a restart). In game for Scott:
   "Charter" on an outpost held 10 days with 100 emeralds, then a 4th hut; "Abandon", then "Confirm".
-- Outposts Phase 5b part 1 (0.91.0-outposts5b1, provisional: the next free minor on `main` at merge; Economy PR #109
-  and Capitals PR #110 both claim 0.90.0; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
+- Outposts Phase 5b part 1 (0.91.0-outposts5b1, provisional: 0.90.0 went to Economy PR #109, merge 0be1207, and Capitals PR #110 also wants 0.91.0, so the first green merge keeps it; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
   5faec1a, then merge f5feeba of main 13975fe (Capitals PR #107, tests and docs, no version bump); PR pending):
   government outpost forms, their game effects, `allowsOutposts` and the codex; as-built notes in outposts design 12.1
   (and 7.8, 8.4, 9.1, 10.3, 11.3, 13, 14, 18; in-game check 13 in 18.1). Phase 5b is now three parts (D-O102): part 2
@@ -1075,7 +1074,7 @@ paths:
   column; every effect line starts "Game effect:". Validator `outpost_form_checks` (after `wall_style_checks`; its first
   run caught the Military Order note missing O4, fixed); `OUTPOST_FAILURES` gains "form". 43 lang keys (4,866 ->
   4,909). Tests: `TestContent.with(folder, id, json)`; `outpost/FormsTest` (9); related classes 53 tests pass; pure
-  suite 817 of 817 (sandbox 2026-12-08, before merging main 13975fe) and 818 of 818 after it; no new GameTest. R-O69 ("by water" = any sampled
+  suite 817 of 817 (sandbox 2026-12-08, before merging main 13975fe) and 818 of 818 after it and 821 of 821 after merging main 0be1207 (Economy PR #109); no new GameTest. R-O69 ("by water" = any sampled
   water chunk within 3 chunks, a game number), R-O70 (codex rows and form huts unseen in game; AI Merchant Republic
   outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
   outpost; a market in a Merchant Republic outpost.
@@ -1146,6 +1145,11 @@ paths:
   minute, per-settlement phase), stalls = `BuildingMarket.getContainers` racks in loaded chunks, seller = payroll
   (player town) or purse (AI town); `colonynations_economy` happiness once a minute; tags `colonynations:clothing`,
   `colonynations:luxury` from `tools/textgen/economy.py`. GameTest TradeGameTests stage 6c `citizenTrade`.
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, design 20.8): pure `economy/tax/Taxes.dawn` runs in
+  `EconomyService.onNewDay` after `MarketDay` (and in `FactionSoakTest`); AI factions only, capital neither taxed nor
+  paid; categories TAX, WAGES, MINTED; `price_rules` fields taxCoin, wagePerWorker, unpaidWagesStability,
+  mintPerOreUnit, mintCap, mintBufferDays; institutions `mint` and `mine_wages` are mechanics (audit 68/2);
+  `-Dcolonynations.taxesOff=true` turns the step off. Kind and labour taxes wait for 4b (D-E27).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

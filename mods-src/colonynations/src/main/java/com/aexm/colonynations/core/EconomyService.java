@@ -192,6 +192,8 @@ public final class EconomyService
         {
             NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.PriceSpikeEvent(sp.settlement(), sp.resource(), sp.mean(), sp.price()));
         }
+        // Phase 4a part 1 (design 11.1, 11.2, 6): coin taxes, coin wages and the simulated Mint, at today's prices.
+        com.aexm.colonynations.economy.tax.Taxes.dawn(state, svc.content(), state.day);
         deliver(svc, state.day);
         for (final String f : r.writtenOff())
         {

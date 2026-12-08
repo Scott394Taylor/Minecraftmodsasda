@@ -47,8 +47,7 @@
     {
       "id": "mint",
       "source": "S1",
-      "status": "waits",
-      "module": "06"
+      "status": "mechanic"
     },
     {
       "id": "ore_depletion",
@@ -58,8 +57,7 @@
     {
       "id": "mine_wages",
       "source": "S5",
-      "status": "waits",
-      "module": "06"
+      "status": "mechanic"
     }
   ],
   "captiveExits": [
