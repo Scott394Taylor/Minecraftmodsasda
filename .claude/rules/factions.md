@@ -1580,16 +1580,18 @@ paths:
   war kept) and `Capitals.liberatedCapital` first each run: freed in the same running war, still the faction's -> capital
   again; `Capitals.transferred` cause `liberated` (no shock, succession or discount); news `colonynations.news.capital.returned`;
   config `capitals.liberationReturns` true. Q-C4/5/7/8 answered with no code change (D-C82).
-- Capitals 0.101.0-capitals9 (provisional; design 15.25, D-C84..D-C86, R-C74, R-C75): Scott 2026-12-08 asked that an AI
+- Capitals 0.101.0-capitals9 (PR #123, merged 391f89d, CI 55 of 55; design 15.25, D-C84..D-C86, R-C74, R-C75): Scott 2026-12-08 asked that an AI
   faction's first settlement be its capital with all capital buildings at level 1 and 3 level-3 residences, and the
   leader living there in the highest Town Hall seat. Part 1: pure `capital/CapitalKit.apply` in `Materializer.start`
   (residences raised/added, then the six huts, ahead of the template's other buildings), blueprints via
   `settlement/CapitalKitBlueprints` (also `Construction`), net accepts AI capitals, runtime packs for AI capitals' styles,
   config `capitals.aiCapitalKit`; GameTest server runs with the kit off (`colonynations.aiCapitalKit=false`), GameTest
-  `CapitalKitGameTests`. Part 2 (leader citizen in the Palace, council leader seat) is next.
+  `CapitalKitGameTests`. Part 2 (0.102.0-capitals10 provisional, design 15.26, D-C87, D-C88, R-C76): pure `capital/LeaderCitizen`,
+  server `core/CapitalLeaderKeeper` (every 200 ticks): one capital citizen renamed to `Nation.leaderName` (old name in
+  `CapitalRecord.leaderBornName`), in the council leader seat and living in the Palace; config `capitals.aiLeaderCitizen`.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
-- Expansion border (0.102.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
+- Expansion border (0.103.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
   `territory/ExpansionBorder` (pure). A new settlement must lie within min(5 x a holding's territory border radius
   (`TerritoryInputs.borderRadius`), 15 chunks) of one of the faction's standing settlements or outposts in that
   dimension; a new outpost within twice that (30 chunks) and still `outposts.maxDistanceChunks` 30 (Scott kept it).
