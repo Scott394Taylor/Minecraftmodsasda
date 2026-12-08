@@ -43,6 +43,8 @@ public final class DiplomacyService
     public static volatile Deals.Settings testDeals;
     /** GameTest hook: Phase 5 part 3b's settings instead of the config (null in play). */
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings testAlliances;
+    /** GameTest hook: Phase 5 part 3b2's settings instead of the config (null in play). */
+    public static volatile com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings testPacts;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -62,8 +64,10 @@ public final class DiplomacyService
         final Deals.Settings d = testDeals != null ? testDeals : OverhaulConfig.dealSettings();
         Deals.settings = d;
         com.aexm.colonynations.overhaul.diplomacy.Alliances.settings = testAlliances != null ? testAlliances : OverhaulConfig.allianceSettings();
+        com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = testPacts != null ? testPacts : OverhaulConfig.pactSettings();
         final WorldState state = svc.state();
-        if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types())
+        if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types()
+            && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any())
         {
             if (wasOn)
             {
@@ -253,6 +257,8 @@ public final class DiplomacyService
         testDeals = null;
         Deals.settings = Deals.Settings.off();
         testAlliances = null;
+        testPacts = null;
+        com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Alliances.settings = com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings.off();
         wasOn = false;
         last = null;

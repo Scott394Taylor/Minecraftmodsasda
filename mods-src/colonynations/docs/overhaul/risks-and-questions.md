@@ -125,6 +125,9 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V116 | Alliance types and levels are this project's own design (spec 10 marks Civilization's as unverified): one type per Military Alliance, levels at 30 and 90 days, per level economic -5 % trade prices, research +10 % knowledge, religious +2 devotion and missionaries welcome, military +5 % of the ally's war share. | this thread (Phase 5 part 3b) | 8.12 |
 | D-V117 | An AI faction's alliance type follows its primary goal; a player's faction picks on the leader page; a change restarts at level 1, so the type cannot be switched freely for the best bonus of the day. | this thread (Phase 5 part 3b) | 8.12 |
 
+| D-V118 | A client of a vassal treaty takes half its lord's opinion of factions both have met, as one fixed modifier, the lord's own share left out. Shared wars already come from 04's vassal treaty including the alliance. | this thread (Phase 5 part 3b2) | 8.13 |
+| D-V119 | A help request in a war: the asker's AI allies answer at once (opinion 0+ and Reliability Fair+); each yes adds the other half of that ally's strength at the next engagement, and the attacker's siege goes to the named town. One request per side in 10 days; a losing AI side asks by itself. A player's ally is not automated. | this thread (Phase 5 part 3b2) | 8.13 |
+| D-V120 | Recurring payments: 5 payments, one every 10 days, valued at 0.8 x their sum, the sum within `maxPayment`; paid through `Treasury.pay` (a player's faction owes dues); a plan ends with its treaty. Counter-offers and AI-to-AI deals stay one payment. | this thread (Phase 5 part 3b2) | 8.13 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -205,6 +208,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V74 | Day time can move backward (`/time set`) or jump many days (`/time add`). Backward: the daily rules wait until the day passes the last day they ran. Forward by k days: the order, decree and governor rules run once; diplomacy steps each missed day, at most `DiplomacyDay.MAX_CATCH_UP` (30). A world that ran spec 10 before D-V113 shifts its day number once. | Documented; the build installed in MineColonies Addons Test (0.104.0-border, project memory) predates spec 10 code, so no saved world has spec 10 days yet. |
 | R-V75 | Military Access and the alliance types are unseen in game, and their hooks run with the rules off on the GameTest server and in the faction soaks, so only the unit tests exercise them. | In-game check for Scott; Phase 8 soak runs them on. |
 | R-V76 | The bonuses (-15 % trade prices, +30 % knowledge, +6 devotion, +15 % war share at level 3) are unmeasured against the other modules' balance. | Phase 8 soak; the constants in `Alliances`. |
+| R-V77 | War coordination and client relations run only in pure tests; the engagement hook in `Wars.engage` and the leader page rows are unseen in game. | In-game check; a GameTest when Phase 7's sieges come. |
+| R-V78 | A losing AI side asks for help every 10 days while it loses, so its allies fight at full strength about once in two engagements: wars between alliance blocs may swing more than before. | Phase 8 soak; `Pacts.REQUEST_DAYS`. |
 
 ## Questions for Scott
 
