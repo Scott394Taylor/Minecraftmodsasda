@@ -56,7 +56,8 @@ public final class DiplomacyDay
         final Visibility.Settings v = Visibility.settings;
         final Promises.Settings p = Promises.settings;
         final DiplomacyRecord rec = state.overhaul.diplomacy;
-        if (!s.any() && !v.any() && !p.any() && !Deals.settings.any() && !Alliances.settings.types() && !Pacts.settings.any() || overhaulDay < 0 || rec.day >= overhaulDay)
+        if (!s.any() && !v.any() && !p.any() && !Deals.settings.any() && !Alliances.settings.types() && !Pacts.settings.any()
+            && !Confederation.settings.enabled() || overhaulDay < 0 || rec.day >= overhaulDay)
         {
             return new Result(0, rec.grievances.size(), 0, 0, rec.denouncements.size(), List.of(), new Visibility.Day(0, 0, 0, List.of()), 0,
                 Promises.Day.NONE, 0);
@@ -85,6 +86,8 @@ public final class DiplomacyDay
         Pacts.clients(state, cnDay);
         Pacts.payDue(state, cnDay, ledgerCap);
         Pacts.day(state, content, cnDay, ledgerCap);
+        // Part 3c (design 8.14): AI factions that may confederate.
+        Confederation.day(state, content, cnDay, ledgerCap);
         int third = 0;
         int claims = 0;
         if (s.grievances())

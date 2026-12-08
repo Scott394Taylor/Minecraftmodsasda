@@ -1999,3 +1999,11 @@ paths:
   `DiplomacyRecord.plans` (`Deals.installments`, `Diplomacy.propose(..., payment, installments)`, `Envoy.installments`,
   deal page "<pay>r" rows; paid by `Treasury.pay` GIFT every 10 days, ends with the treaty). Leader page plan and help
   rows; commands `diplomacy deal ... recurring`, `plans`, `request`. `OverhaulPactsTest` (12).
+- Spec 10 Phase 5 part 3c (0.141.0-overhaul19 provisional; overhaul design 8.14, D-V121..D-V124, R-V79, R-V80, Q-V8):
+  pure `overhaul/diplomacy/Confederation` (config `overhaul.diplomacy.confederation`/`confederationRule`/
+  `confederationChance`): `check` (AI only, not minor, culture group via new optional `CultureDef.group` or government,
+  alliance or larger's vassal treaty >= 90 days, Friendly both ways, peace, no third lord, smaller <= half the people),
+  `merge` (treaties end or pass, `Factions.moveSettlement` for each settlement, captives, treasury, `checkCapitals` ends
+  the smaller; changes via `drain()`, posted by overhaul server `DiplomacyService.postMerged`, which hands REAL colonies
+  over with `OrderService.handOver`), `day` every 30 days. Command `diplomacy confederate <a> <b> [now]`.
+  `OverhaulConfederationTest` (8).

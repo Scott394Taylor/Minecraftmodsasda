@@ -1969,7 +1969,7 @@ Northfolk, Stonehold, Sunreach, Jadecourt), which also picks its style packs; th
 - In game for Scott: an AI capital's leader (Faction panel name) wears its culture's colours and its government's dress;
   a Jarldom leader in blue with a red cloak, a Pharaonic one in a striped headcloth, and so on.
 
-### 15.28 A faction merged into another (0.141.0-capitals13, 2026-12-08)
+### 15.28 A faction merged into another (0.142.0-capitals13, 2026-12-08)
 
 Spec 10's confederation (Faction Settlement Overhaul, part 3c) lets a small AI faction merge for good into a larger one
 of the same culture: its settlements move with `Factions.moveSettlement` and `Factions.checkCapitals` ends it. Read

@@ -128,6 +128,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V118 | A client of a vassal treaty takes half its lord's opinion of factions both have met, as one fixed modifier, the lord's own share left out. Shared wars already come from 04's vassal treaty including the alliance. | this thread (Phase 5 part 3b2) | 8.13 |
 | D-V119 | A help request in a war: the asker's AI allies answer at once (opinion 0+ and Reliability Fair+); each yes adds the other half of that ally's strength at the next engagement, and the attacker's siege goes to the named town. One request per side in 10 days; a losing AI side asks by itself. A player's ally is not automated. | this thread (Phase 5 part 3b2) | 8.13 |
 | D-V120 | Recurring payments: 5 payments, one every 10 days, valued at 0.8 x their sum, the sum within `maxPayment`; paid through `Treasury.pay` (a player's faction owes dues); a plan ends with its treaty. Counter-offers and AI-to-AI deals stay one payment. | this thread (Phase 5 part 3b2) | 8.13 |
+| D-V121 | Confederation needs two AI factions of one culture group (a culture's optional `group`; the shipped cultures are each their own) or, by `confederationRule = government`, one government; a Military Alliance or the larger's vassal treaty for 90 days; Friendly both ways; peace; no third lord; the smaller at most half the larger's people. The larger (people, then settlements, then lower id) rules. | this thread (Phase 5 part 3c) | 8.14 |
+| D-V122 | A player's faction never confederates for now: AI settlements would become a player's colonies, which 01's cessions also never do (R-C42). Asked as Q-V8. | this thread (Phase 5 part 3c) | 8.14 |
+| D-V123 | The merger: treaties between the two end; the smaller's third-party treaties pass to the larger unless it already has that type; settlements, purses, treasury and captives move; the smaller faction ends; real colonies go to the larger's FakePlayer. | this thread (Phase 5 part 3c) | 8.14 |
+| D-V124 | AI factions check every 30 days with chance 0.25 a pair (config), rolled from the pair and the day. | this thread (Phase 5 part 3c) | 8.14 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -210,6 +214,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V76 | The bonuses (-15 % trade prices, +30 % knowledge, +6 devotion, +15 % war share at level 3) are unmeasured against the other modules' balance. | Phase 8 soak; the constants in `Alliances`. |
 | R-V77 | War coordination and client relations run only in pure tests; the engagement hook in `Wars.engage` and the leader page rows are unseen in game. | In-game check; a GameTest when Phase 7's sieges come. |
 | R-V78 | A losing AI side asks for help every 10 days while it loses, so its allies fight at full strength about once in two engagements: wars between alliance blocs may swing more than before. | Phase 8 soak; `Pacts.REQUEST_DAYS`. |
+| R-V79 | Confederation runs only in pure tests; the hand-over of real colonies and 08's capital record after a merger are unseen in game. | In-game check; Phase 8 soak counts merges. |
+| R-V80 | Long AI alliances in one culture may merge often, so fewer, larger AI factions over a long game. | Phase 8 soak; `confederationChance`. |
 
 ## Questions for Scott
 
@@ -222,6 +228,7 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | Q-V5 | Does a slept night count as a day? Same as the Ledger's Q-L1 (spec 09), asked by that thread. | Answered 2026-12-08 17:35Z (via the Ledger's Q-L1): yes, a slept night is a day. D-V113. |
 | Q-V6 | Region names and resource icons on Xaero's map need a fourth Mixin. Default: no new Mixin; names and icons on the schematic map (F6) and in the Ledger. | Default kept; only if Scott asks. |
 | Q-V7 | Confederation: same culture group (spec default) or same government type? | Default kept (same culture group). |
+| Q-V8 | Confederation with a player's faction: should your faction be able to absorb a smaller allied AI faction (its towns becoming yours)? | Default no (D-V122). |
 
 Spec 10's other open decisions use their defaults: region size 32 to 64 chunks, province size 2 to 4 regions (1 to 4
 after the sea and island rules, design 1.1), minor settlement cap 15 huts, minor factions 1 per 6 regions, Grand

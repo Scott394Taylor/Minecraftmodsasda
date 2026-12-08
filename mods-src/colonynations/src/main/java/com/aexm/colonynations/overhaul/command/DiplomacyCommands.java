@@ -5,6 +5,7 @@ import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.OverhaulClock;
+import com.aexm.colonynations.overhaul.diplomacy.Confederation;
 import com.aexm.colonynations.overhaul.diplomacy.Deals;
 import com.aexm.colonynations.overhaul.diplomacy.Pacts;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncement;
@@ -93,6 +94,8 @@ final class DiplomacyCommands
                         .then(Commands.literal("recurring")
                             .executes(c -> deal(c, IntegerArgumentType.getInteger(c, "payment"), Pacts.INSTALLMENTS))))))))
             .then(Commands.literal("plans").then(faction("faction").executes(DiplomacyCommands::plans)))
+            .then(Commands.literal("confederate").then(faction("a").then(faction("b").executes(c -> confederate(c, false))
+                .then(Commands.literal("now").executes(c -> confederate(c, true))))))
             .then(Commands.literal("request").then(faction("from").then(Commands.argument("war", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
                     .map(svc -> svc.state().wars.stream().filter(com.aexm.colonynations.war.War::running).map(w -> w.id).toList())
@@ -123,7 +126,7 @@ final class DiplomacyCommands
     {
         final NationsService svc = NationsService.current().orElse(null);
         if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any() && !Deals.settings.any()
-            && !Pacts.settings.any())
+            && !Pacts.settings.any() && !Confederation.settings.enabled())
         {
             ctx.getSource().sendFailure(Component.translatable(K + "off"));
             return null;
@@ -375,6 +378,35 @@ final class DiplomacyCommands
         say(ctx, "alliance_line", a.name, b.name, bond.type, com.aexm.colonynations.overhaul.diplomacy.Alliances.level(days), bond.since,
             com.aexm.colonynations.overhaul.diplomacy.Alliances.daysToNext(days));
         return 1;
+    }
+
+    /** {@code confederate <a> <b> [now]}: whether the two may confederate (the larger rules), or merge them now (part 3c). */
+    private static int confederate(final CommandContext<CommandSourceStack> ctx, final boolean now)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation a = nation(ctx, state, StringArgumentType.getString(ctx, "a"));
+        final Nation b = a == null ? null : nation(ctx, state, StringArgumentType.getString(ctx, "b"));
+        if (b == null)
+        {
+            return 0;
+        }
+        final Nation big = Confederation.larger(state, a, b);
+        final Nation small = big == a ? b : a;
+        final String refused = Confederation.check(state, svc.content(), big, small, state.day);
+        say(ctx, "confederate_line", big.name, Confederation.people(state, big), small.name, Confederation.people(state, small),
+            refused == null ? Component.translatable(K + "confederate_may") : Component.translatable(refused));
+        if (now && refused == null)
+        {
+            final int moved = Confederation.merge(state, big, small, state.day, com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+            com.aexm.colonynations.overhaul.server.DiplomacyService.postMerged(svc);
+            say(ctx, "confederate_done", small.name, big.name, moved);
+        }
+        return refused == null ? 1 : 0;
     }
 
     /** {@code plans <faction>}: recurring payments and war help requests of the faction (Phase 5 part 3b2). */

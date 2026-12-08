@@ -91,6 +91,10 @@
         "minimum": 0
       }
     },
+    "group": {
+      "description": "Culture group for spec 10 confederation (overhaul design 8.14); empty = the culture alone.",
+      "type": "string"
+    },
     "raidType": {
       "description": "MineColonies ground raid type a war raid by this culture uses (Government Phase 5, design 19.3).",
       "enum": [

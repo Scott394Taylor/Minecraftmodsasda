@@ -949,6 +949,28 @@ DIPLOMACY_LANG.update({
 })
 
 
+# Spec 10 Phase 5 part 3c (design 8.14): confederation. Game rules.
+_CONF = "colonynations.overhaul.confederation."
+DIPLOMACY_LANG.update({
+    _CONF + "log.merged": "%1$s joined %2$s in a confederation; %3$s settlements passed to %2$s.",
+    _CONF + "refuse.off": "Confederation is switched off on this server.",
+    _CONF + "refuse.same": "A faction cannot confederate with itself.",
+    _CONF + "refuse.ended": "One of the two factions is gone.",
+    _CONF + "refuse.player": "Only two AI factions confederate.",
+    _CONF + "refuse.minor": "Minor factions do not confederate.",
+    _CONF + "refuse.kin_culture": "Only factions of one culture group confederate.",
+    _CONF + "refuse.kin_government": "Only factions of one government type confederate.",
+    _CONF + "refuse.bond": "They need a Military Alliance, or the smaller one a vassal treaty with the larger, for 90 days.",
+    _CONF + "refuse.standing": "Each needs to be Friendly or better toward the other.",
+    _CONF + "refuse.war": "Neither may be at war.",
+    _CONF + "refuse.vassal": "One of them serves a third faction.",
+    _CONF + "refuse.size": "The smaller faction has more than half the larger one's people.",
+    _CMD + "confederate_line": "%1$s (%2$s people) and %3$s (%4$s people): %5$s",
+    _CMD + "confederate_may": "they may confederate; the larger rules",
+    _CMD + "confederate_done": "%1$s joined %2$s; %3$s settlements moved.",
+})
+
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
