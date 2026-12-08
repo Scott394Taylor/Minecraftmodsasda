@@ -80,6 +80,8 @@ public final class BorderGameTests
     /** Server-thread time given to 03's engine per test tick while it builds the towns' land from the nether. */
     private static final long TERRITORY_NANOS_PER_TICK = 30_000_000L;
     private static final int DAYS = 3;
+    /** Cells per side of the generated block (5 x 5, so a region away from both A and B lies inside it). */
+    private static final int SIDE = 5;
     private static final double CULTURE = 100.0;
 
     private BorderGameTests()
@@ -224,13 +226,14 @@ public final class BorderGameTests
             RegionService.testSource = new RegionService.TestSource(dim, params, v.sampler(over, content, params), over.getSeed());
             RegionService.forget(dim);
             RegionService.perf().reset();
-            cx0 = Math.floorDiv(land[0], params.cellChunks()) - 1;
-            cz0 = Math.floorDiv(land[1], params.cellChunks()) - 1;
-            for (int i = 0; i < 9; i++)
+            cx0 = Math.floorDiv(land[0], params.cellChunks()) - SIDE / 2;
+            cz0 = Math.floorDiv(land[1], params.cellChunks()) - SIDE / 2;
+            for (int i = 0; i < SIDE * SIDE; i++)
             {
-                RegionGameTests.check(RegionService.request(nether, cx0 + i % 3, cz0 + i / 3), "the region service refused a cell");
+                RegionGameTests.check(RegionService.request(nether, cx0 + i % SIDE, cz0 + i / SIDE), "the region service refused a cell");
             }
-            note("asked for nether cells " + cx0 + ".." + (cx0 + 2) + " x " + cz0 + ".." + (cz0 + 2) + " (chunk " + land[0] + "," + land[1] + ")");
+            note("asked for nether cells " + cx0 + ".." + (cx0 + SIDE - 1) + " x " + cz0 + ".." + (cz0 + SIDE - 1) + " (chunk " + land[0] + ","
+                + land[1] + ")");
             next(Stage.CELLS);
         }
 
@@ -245,7 +248,7 @@ public final class BorderGameTests
         {
             final int cx = s.cellOf(r.genX);
             final int cz = s.cellOf(r.genZ);
-            return cx >= cx0 && cx < cx0 + 3 && cz >= cz0 && cz < cz0 + 3;
+            return cx >= cx0 && cx < cx0 + SIDE && cz >= cz0 && cz < cz0 + SIDE;
         }
 
         private static long dist2(final RegionRecord a, final int x, final int z)
@@ -255,20 +258,20 @@ public final class BorderGameTests
             return dx * dx + dz * dz;
         }
 
-        /** Three land regions with sites in the block: A near its middle, B next to A, C away from both. */
+        /** Three land regions with sites in the block: A near its middle, B next to A, C away from both (else from A). */
         private void cells(final NationsService svc)
         {
             final RegionStore s = store();
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < SIDE * SIDE; i++)
             {
-                if (!s.hasCell(cx0 + i % 3, cz0 + i / 3))
+                if (!s.hasCell(cx0 + i % SIDE, cz0 + i / SIDE))
                 {
-                    RegionGameTests.check(stageTicks < 4000, "the nether cells were not generated after " + stageTicks + " ticks");
+                    RegionGameTests.check(stageTicks < 6000, "the nether cells were not generated after " + stageTicks + " ticks");
                     return;
                 }
             }
-            final int mid = (cx0 * params.cellChunks()) + params.cellChunks() * 3 / 2;
-            final int midZ = (cz0 * params.cellChunks()) + params.cellChunks() * 3 / 2;
+            final int mid = (cx0 * params.cellChunks()) + params.cellChunks() * SIDE / 2;
+            final int midZ = (cz0 * params.cellChunks()) + params.cellChunks() * SIDE / 2;
             final List<RegionRecord> land = new ArrayList<>();
             for (final RegionRecord r : s.regions())
             {
@@ -279,22 +282,29 @@ public final class BorderGameTests
                 }
             }
             land.sort(Comparator.<RegionRecord>comparingLong(r -> dist2(r, mid, midZ)).thenComparing(r -> r.id));
-            RegionGameTests.check(land.size() >= 3, "only " + land.size() + " land regions have their site in the nine cells");
+            note(land.size() + " land regions of " + s.regions().size() + " in the store have their site in the block");
+            RegionGameTests.check(land.size() >= 3, "only " + land.size() + " land regions have their site in the block");
             ra = land.get(0);
             final Set<String> nextToA = s.neighbours(ra.id);
             rb = land.stream().filter(r -> !r.id.equals(ra.id) && nextToA.contains(r.id)).findFirst().orElse(null);
-            RegionGameTests.check(rb != null, "no land region next to " + ra.id + " has its site in the nine cells");
+            RegionGameTests.check(rb != null, "no land region next to " + ra.id + " has its site in the block");
             final Set<String> nextToB = s.neighbours(rb.id);
+            final Comparator<RegionRecord> farFromA = Comparator.<RegionRecord>comparingLong(r -> dist2(r, ra.genX, ra.genZ))
+                .thenComparing(r -> r.id, Comparator.reverseOrder());
             rc = land.stream().filter(r -> !r.id.equals(ra.id) && !r.id.equals(rb.id) && !nextToA.contains(r.id) && !nextToB.contains(r.id))
-                .max(Comparator.<RegionRecord>comparingLong(r -> dist2(r, ra.genX, ra.genZ)).thenComparing(r -> r.id, Comparator.reverseOrder()))
-                .orElse(null);
+                .max(farFromA).orElse(null);
+            if (rc == null)
+            {
+                // Coasts can leave no land region clear of both; one clear of A still keeps C's first claim off A's border.
+                rc = land.stream().filter(r -> !r.id.equals(ra.id) && !r.id.equals(rb.id) && !nextToA.contains(r.id)).max(farFromA).orElse(null);
+            }
             RegionGameTests.check(rc != null, "no third land region away from " + ra.id + " and " + rb.id);
             final WorldState state = svc.state();
             town(state, FA, "Borderfold Test A", TA, "Borderfold", ra);
             town(state, FB, "Borderfold Test B", TB, "Marchwick", rb);
             svc.territory().refreshNow();
             RegionService.markOwnershipDue(dim);
-            note(String.format(Locale.ROOT, "%d land regions in the nine cells; town A in %s, town B in %s next to it, region C %s for later",
+            note(String.format(Locale.ROOT, "%d land regions in the block; town A in %s, town B in %s next to it, region C %s for later",
                 land.size(), ra.id, rb.id, rc.id));
             next(Stage.TERRITORY);
         }
