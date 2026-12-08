@@ -37,4 +37,9 @@ public final class CultureDef
      * norsemen_raid, pirate_raid) of this culture's war raids. A look and feel choice, not a historical claim.
      */
     public String raidType = "barbarian_raid";
+    /**
+     * Spec 10 Phase 5 part 3c (overhaul design 8.14): the culture group for confederation; null = the culture alone.
+     * The shipped cultures leave it empty; a datapack may group cultures.
+     */
+    public String group;
 }
