@@ -1484,11 +1484,17 @@ paths:
   `colonynations.capitalgen.autoScan=false`, set for the GameTest run in build.gradle); writes
   `FMLPaths.GAMEDIR/blueprints/colonynations_capitals_<slug>_<6hex>/` via scratch `colonynations/capitalgen/`; registers
   with `StructurePacks.discoverPackAtPath(dir, false, mods, false, Constants.LOCAL)` on the thread; server thread only
-  drains (logs, `BlueprintGeneratedEvent` per building and form, at most `STEPS_PER_TICK` 8 a tick; final status
-  after the last event), `worstTickNanos`. GameTests waiting on a background thread must sleep a little each tick
+  posts the `BlueprintGeneratedEvent`s the thread built (one per building and form, at most `EVENTS_PER_TICK` 8 a tick)
+  and sets the final status after the last; the thread writes the log lines; `worstTickNanos`, `worstTickEvents`. GameTests waiting on a background thread must sleep a little each tick
   (the GameTest server runs ticks back to back). `NationsService` tick and `clear()`
   call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
   is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
-  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used).
+  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used). Merged as PR #110 (7f988b0).
+  Spec 08's roadmap is complete.
+- Capitals Q-C6 (Scott 2026-12-08, 0.94.0-capitals8, design 15.24, D-C81): `Factions.checkCapitals` calls
+  `Capitals.noteOccupied` when occupation takes the capital (`CapitalRecord.takenCapital`/`takenWar`, first capital of the
+  war kept) and `Capitals.liberatedCapital` first each run: freed in the same running war, still the faction's -> capital
+  again; `Capitals.transferred` cause `liberated` (no shock, succession or discount); news `colonynations.news.capital.returned`;
+  config `capitals.liberationReturns` true. Q-C4/5/7/8 answered with no code change (D-C82).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

@@ -194,7 +194,7 @@ Split into parts (D-C37, D-C44).
   buildings each government ends with are in design 15.20. No balance number changed; no version change.
 - Next: part 2, the Java port of the generator and runtime generation.
 
-### Phase 7 part 2 (built, 0.91.0-capitals7, design 15.21 to 15.23)
+### Phase 7 part 2 (merged, PR #110, 7f988b0, 0.91.0-capitals7, design 15.21 to 15.23)
 
 - Part 2a: the seven generator steps in Java (`capital/gen/`), reading the archetypes, hut tables, attested blocks and
   palettes from JSON that `gen_capitals.py` writes (D-C75); all 930 shipped blueprints come out byte for byte
@@ -208,6 +208,11 @@ Split into parts (D-C37, D-C44).
 - Exit met: GameTests 8 and 9 at runtime (every generated blueprint passed V1-V7 or is a logged fallback, and loads;
   generation is deterministic and reused); an installed pack with no shipped theme generates or falls back with one log
   line. Spec 08's roadmap is complete; Scott's review (Q-C8, check lists 15.8, 15.16, 15.18, 15.23) stays open.
+
+### After the roadmap: Scott's answers (0.94.0-capitals8, design 15.24)
+
+- Q-C6 built: a capital an enemy took is the capital again when freed in the same war (D-C81). Q-C4, Q-C5, Q-C7 and
+  Q-C8 answered with no code change (D-C82). Q-C1 to Q-C3 stay open.
 
 ## Dependencies
 

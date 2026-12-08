@@ -384,13 +384,91 @@ class CapitalsTest
         assertEquals(b.id, n.capital, "a liberated town takes it");
         w.endDay = 6;
         assertNull(Capitals.occupier(st, c), "after the peace nobody holds it");
-        assertTrue(Factions.checkCapitals(st, 6).isEmpty(), "and the capital does not return (Q-C6)");
+        assertTrue(Factions.checkCapitals(st, 6).isEmpty(), "freed by the peace, not in the war: the capital does not return (Q-C6)");
+        assertNull(st.capitals.get(n.id).takenCapital, "the war is over: the taken capital is forgotten");
         assertEquals(b.id, n.capital);
         w.endDay = -1;
         Capitals.settings = Capitals.Settings.defaults().withEnabled(false);
         n.capital = a.id;
         assertTrue(Factions.checkCapitals(st, 7).isEmpty(), "module off: an occupied capital stays, as before spec 08");
         assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cne"), Capitals.lossOf(st, n, "cna"), "the cause is still read for the record");
+    }
+
+    /** Q-C6 (Scott, 2026-12-08; design 4.2, D-C81): a capital an enemy took is the capital again once freed in that war. */
+    @Test
+    void aCapitalFreedInTheSameWarIsTheCapitalAgain()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Nation enemy = faction(st, "cne", NationKind.AI, "polis");
+        town(st, enemy, "cnx", 90, 0, SettlementTier.TOWN, 20, 100);
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.CITY, 60, 100);
+        final Settlement b = town(st, n, "cnb", 10, 0, SettlementTier.TOWN, 30, 62);
+        final Settlement c = town(st, n, "cnc", 30, 0, SettlementTier.VILLAGE, 10, 40);
+        final com.aexm.colonynations.war.War w = new com.aexm.colonynations.war.War();
+        w.id = "w1";
+        w.attacker = enemy.id;
+        w.defender = n.id;
+        w.startDay = 1;
+        st.wars.add(w);
+        assertTrue(Capitals.settings.liberationReturns(), "Scott's answer is the default");
+        w.occupied.add(a.id);
+        Factions.checkCapitals(st, 2);
+        assertEquals(b.id, n.capital);
+        final CapitalRecord r = st.capitals.get(n.id);
+        assertEquals(a.id, r.takenCapital);
+        assertEquals("w1", r.takenWar);
+        final Capitals.Transfer lost = Capitals.transferred(st, content(), n, a.id, b.id, 2, Capitals.settings);
+        assertEquals(Capitals.CAPTURED, lost.cause());
+        assertEquals(a.id, r.takenCapital, "the loss itself keeps it");
+        // the new capital is taken too: the first capital of the war is still the one that comes back
+        w.occupied.add(b.id);
+        Factions.checkCapitals(st, 3);
+        assertEquals(c.id, n.capital);
+        assertEquals(a.id, r.takenCapital, "a later capital taken in the same war does not replace it");
+        assertNull(Capitals.liberatedCapital(st, n), "still held");
+        w.occupied.remove(a.id);
+        final List<Factions.Change> back = Factions.checkCapitals(st, 4);
+        assertEquals(1, back.size());
+        assertEquals(new Factions.Change(Factions.Type.CAPITAL_CHANGED, n.id, a.id, c.id), back.get(0));
+        assertEquals(a.id, n.capital, "freed in the same war: the capital again");
+        n.gov.legitimacy = 50;
+        final Capitals.Transfer t = Capitals.transferred(st, content(), n, c.id, a.id, 4, Capitals.settings);
+        assertEquals(Capitals.LIBERATED, t.cause());
+        assertFalse(t.succession());
+        assertEquals(0, t.legitimacy());
+        assertEquals(50, n.gov.legitimacy, "no shock for getting it back");
+        assertEquals(Capitals.LIBERATED, r.history.get(r.history.size() - 1).cause);
+        assertNull(r.takenCapital);
+        assertTrue(Factions.checkCapitals(st, 5).isEmpty(), "it stays");
+
+        // the rule off: status stays where it moved
+        Capitals.settings = Capitals.Settings.defaults().withLiberationReturns(false);
+        w.occupied.add(a.id);
+        Factions.checkCapitals(st, 6);
+        assertEquals(c.id, n.capital, "b is still held, so the free Village");
+        w.occupied.remove(a.id);
+        assertTrue(Factions.checkCapitals(st, 7).isEmpty(), "liberationReturns false: no return");
+        assertEquals(c.id, n.capital);
+
+        // on again: a capital ceded or given up cannot come back, and is forgotten
+        Capitals.settings = Capitals.Settings.defaults();
+        r.takenCapital = a.id;
+        r.takenWar = "w1";
+        w.occupied.add(a.id);
+        a.nation = enemy.id;
+        assertNull(Capitals.liberatedCapital(st, n), "another faction's now");
+        assertNull(r.takenCapital);
+        a.nation = n.id;
+        r.takenCapital = a.id;
+        r.takenWar = "w2";
+        w.occupied.remove(a.id);
+        assertNull(Capitals.liberatedCapital(st, n), "a war that is not in the save");
+        assertNull(r.takenCapital);
+        Capitals.settings = Capitals.Settings.defaults().withEnabled(false);
+        r.takenCapital = a.id;
+        r.takenWar = "w1";
+        assertNull(Capitals.liberatedCapital(st, n), "module off");
     }
 
     // ------------------------------------------------------------------------------------------------ design 3.2

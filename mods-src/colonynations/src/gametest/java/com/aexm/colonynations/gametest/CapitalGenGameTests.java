@@ -349,7 +349,7 @@ public class CapitalGenGameTests
                 final double worstMs = CapitalGenService.worstTickNanos() / 1e6;
                 final double limit = 1.0 * factor;
                 note("reused in " + st.nanos() / 1_000_000 + " ms; longest server tick of the service " + String.format(java.util.Locale.ROOT, "%.3f",
-                    worstMs) + " ms (limit " + String.format(java.util.Locale.ROOT, "%.3f", limit) + " ms, " + RunnerSpeed.describe(RunnerSpeed.micros())
+                    worstMs) + " ms with " + CapitalGenService.worstTickEvents() + " events posted (limit " + String.format(java.util.Locale.ROOT, "%.3f", limit) + " ms, " + RunnerSpeed.describe(RunnerSpeed.micros())
                     + "); generated this run: " + generatedNow[0]);
                 if (worstMs > limit)
                 {
