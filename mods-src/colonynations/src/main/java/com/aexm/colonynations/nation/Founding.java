@@ -212,7 +212,8 @@ public final class Founding
         double bestDist = Double.MAX_VALUE;
         for (final Nation n : state.nations.values())
         {
-            if (!n.isAi() || n.ended() || !culture.equals(n.culture))
+            // Spec 10 (overhaul design 9.1): no new town joins a minor faction (a Free City).
+            if (!n.isAi() || n.ended() || n.minor || !culture.equals(n.culture))
             {
                 continue;
             }
@@ -320,7 +321,8 @@ public final class Founding
         return n;
     }
 
-    static List<String> twoPersonalities(final Content content, final CultureDef culture, final SplittableRandom rng)
+    /** Two personalities drawn by the culture's weights (also spec 10's Free Cities, overhaul design 4.3). */
+    public static List<String> twoPersonalities(final Content content, final CultureDef culture, final SplittableRandom rng)
     {
         final Map<String, Double> pool = new LinkedHashMap<>();
         for (final String p : content.personalities.keySet())

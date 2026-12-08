@@ -34,6 +34,8 @@ public final class BorderRecord
     public int bought;
     /** Culture of the days when the region had no neutral chunk next to the border (design 2.2 "Region limit"). */
     public double surplus;
+    /** The last counted day's culture that went to surplus (0 when it went to the points), for pressure (design 4.1). */
+    public double lastSurplus;
     /** Culture of the last day it was counted, and that day (-1: never). */
     public double lastCulture;
     public long lastDay = -1;
@@ -96,6 +98,7 @@ public final class BorderRecord
         if (!Double.isFinite(points) || points < 0) points = 0;
         if (!Double.isFinite(surplus) || surplus < 0) surplus = 0;
         if (!Double.isFinite(lastCulture)) lastCulture = 0;
+        if (!Double.isFinite(lastSurplus) || lastSurplus < 0) lastSurplus = 0;
         if (acquired < 0) acquired = 0;
         if (bought < 0) bought = 0;
         inside = null;

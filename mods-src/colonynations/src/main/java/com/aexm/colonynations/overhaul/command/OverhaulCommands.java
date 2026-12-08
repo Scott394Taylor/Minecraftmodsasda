@@ -2,6 +2,8 @@ package com.aexm.colonynations.overhaul.command;
 
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.overhaul.server.TierCapService;
+import com.aexm.colonynations.overhaul.server.OrderService;
+import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.overhaul.tier.SiteTiers;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.faction.Factions;
@@ -30,6 +32,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -59,6 +64,7 @@ public final class OverhaulCommands
             .then(Commands.literal("border").executes(OverhaulCommands::border))
             .then(Commands.literal("buy").executes(OverhaulCommands::buy))
             .then(Commands.literal("tier").executes(OverhaulCommands::tier))
+            .then(Commands.literal("allegiance").executes(OverhaulCommands::allegiance))
             .then(Commands.literal("migrate").executes(c -> migrate(c, false))
                 .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }
@@ -292,6 +298,77 @@ public final class OverhaulCommands
         if (shown == 0)
         {
             say(ctx, "tier_empty");
+        }
+        return 1;
+    }
+
+    /**
+     * Allegiance of the standing faction settlements within 64 chunks of the caller (design 4.3), nearest first: value,
+     * target, the last day's terms, and a Free City's join progress or a rebellion.
+     */
+    private static int allegiance(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null || !com.aexm.colonynations.overhaul.order.Allegiance.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.allegiance_off"));
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final double px = ctx.getSource().getPosition().x;
+        final double pz = ctx.getSource().getPosition().z;
+        final long day = com.aexm.colonynations.overhaul.OverhaulClock.day();
+        say(ctx, "allegiance_head", day);
+        final List<Settlement> near = new ArrayList<>();
+        for (final Settlement s : state.settlements.values())
+        {
+            if (dim.equals(s.dimension) && com.aexm.colonynations.overhaul.order.OrderDay.counts(state, s)
+                && Math.hypot(s.x - px, s.z - pz) / 16.0 <= com.aexm.colonynations.overhaul.order.Allegiance.RADIUS)
+            {
+                near.add(s);
+            }
+        }
+        near.sort(Comparator.comparingDouble(s -> Math.hypot(s.x - px, s.z - pz)));
+        for (final Settlement s : near)
+        {
+            final Nation n = state.nation(s.nation);
+            final com.aexm.colonynations.overhaul.order.OrderRecord rec = state.overhaul.orders.get(s.id);
+            if (rec == null || rec.target < 0)
+            {
+                say(ctx, "allegiance_row_new", s.name, n.name, n2(rec == null ? com.aexm.colonynations.overhaul.order.Allegiance.START : rec.allegiance));
+            }
+            else
+            {
+                say(ctx, "allegiance_row", s.name, n.name, n2(rec.allegiance), n2(rec.target));
+            }
+            final com.aexm.colonynations.overhaul.order.Allegiance.Terms t = OrderService.terms(s.id);
+            if (t != null)
+            {
+                say(ctx, "allegiance_terms", n2(t.same()), n2(t.cap()), n2(t.gov()), n2(t.hap()), n2(t.gar()), n2(t.rel()), n2(t.conn()),
+                    n2(t.foreign()), n2(t.conq()));
+            }
+            final com.aexm.colonynations.overhaul.order.MinorRecord m = state.overhaul.minors.get(n.id);
+            if (m != null)
+            {
+                final Nation c = m.joinCandidate == null ? null : state.nation(m.joinCandidate);
+                if (c != null)
+                {
+                    say(ctx, "allegiance_free", m.formedDay, c.name, m.joinDays, com.aexm.colonynations.overhaul.order.Allegiance.settings.joinDays());
+                }
+                else
+                {
+                    say(ctx, "allegiance_free_open", m.formedDay);
+                }
+            }
+            if (rec != null && rec.rebelUntil > day)
+            {
+                say(ctx, "allegiance_rebel", rec.rebelUntil);
+            }
+        }
+        if (near.isEmpty())
+        {
+            say(ctx, "allegiance_empty");
         }
         return 1;
     }

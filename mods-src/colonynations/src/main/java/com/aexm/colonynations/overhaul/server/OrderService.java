@@ -1,0 +1,255 @@
+package com.aexm.colonynations.overhaul.server;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.core.FakeOwners;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.OutpostWallWorks;
+import com.aexm.colonynations.core.RealColonies;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.overhaul.OverhaulClock;
+import com.aexm.colonynations.overhaul.config.OverhaulConfig;
+import com.aexm.colonynations.overhaul.order.Allegiance;
+import com.aexm.colonynations.overhaul.order.FreeCities;
+import com.aexm.colonynations.overhaul.order.OrderDay;
+import com.aexm.colonynations.overhaul.region.RegionRules;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.war.Cession;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.permissions.IPermissions;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Allegiance and Free Cities on the server (spec 10 section 4; docs/overhaul/design.md 4.3). Once per overhaul day
+ * ({@link OverhaulClock}) it measures the REAL colonies (happiness {@code IColony#getOverallHappiness}, guards
+ * {@code IJob#isGuard}), runs the pure {@link OrderDay}, posts the faction changes, hands a REAL colony that became a Free
+ * City (or joined a faction) to its new faction's FakePlayer as Outposts' {@code OutpostFates.handOver} does, and tells
+ * the players who know the factions. A cession (Cession listener) sets the captured town's Allegiance to 40.
+ */
+public final class OrderService
+{
+    /** The last day's terms by settlement id, for the command and the Realm Ledger (memory only). */
+    private static final Map<String, Allegiance.Terms> TERMS = new ConcurrentHashMap<>();
+    private static final Cession.Listener CEDED = (state, r) -> {
+        if (Allegiance.settings.enabled() && r != null && r.settlement() != null)
+        {
+            OrderDay.captured(state, r.settlement(), Math.max(0, OverhaulClock.day()));
+        }
+    };
+    /** GameTest hook (null in play): measured inputs by settlement id instead of the colony's. */
+    public static volatile Map<String, Allegiance.Inputs> testInputs;
+    private static int events;
+
+    private OrderService()
+    {
+    }
+
+    /** Each server tick while regions are on: settings, the cession listener, and the day's update once a new overhaul day starts. */
+    static void tick(final NationsService svc)
+    {
+        Allegiance.settings = OverhaulConfig.allegianceSettings();
+        if (!Allegiance.settings.enabled())
+        {
+            off();
+            return;
+        }
+        if (!Cession.LISTENERS.contains(CEDED))
+        {
+            Cession.LISTENERS.add(CEDED);
+        }
+        FreeCities.factionHeld = OrderService::factionHeld;
+        final long day = OverhaulClock.day();
+        if (day >= 0 && svc.state().overhaul.orderDay < day)
+        {
+            run(svc, day);
+        }
+    }
+
+    /** Regions or Allegiance off: nothing moves (saved values stay). */
+    static void off()
+    {
+        Cession.LISTENERS.remove(CEDED);
+    }
+
+    /** Runs overhaul day {@code day} now (the daily path; also the command and GameTests). */
+    public static OrderDay.Result run(final NationsService svc, final long day)
+    {
+        final WorldState state = svc.state();
+        final OrderDay.Result r = OrderDay.run(state, svc.content(), RegionRules.stores, s -> inputs(state, s), Allegiance.settings, state.day, day);
+        TERMS.clear();
+        TERMS.putAll(r.terms());
+        if (!r.changes().isEmpty())
+        {
+            svc.factions().post(r.changes());
+        }
+        for (final OrderDay.Event e : r.events())
+        {
+            try
+            {
+                apply(svc, e);
+            }
+            catch (final RuntimeException ex)
+            {
+                ColonyNations.LOGGER.error("[colonynations] allegiance event {} failed", e, ex);
+            }
+        }
+        svc.markDirty();
+        return r;
+    }
+
+    /**
+     * Design 4.2 and Q-V4: a player's faction's settlement may become a Free City (with {@code playerFreeCities}) only when
+     * the faction's FakePlayer owns its colony, never one owned by the player's own account. A simulated town has no
+     * colony owner; a colony that is not loaded is left alone.
+     */
+    private static boolean factionHeld(final Settlement s)
+    {
+        if (s.state != SettlementState.REAL)
+        {
+            return s.state == SettlementState.ABSTRACT;
+        }
+        final IColony colony = RealColonies.colony(s);
+        return colony != null && s.nation != null && FakeOwners.uuid(s.nation).equals(colony.getPermissions().getOwner());
+    }
+
+    /** The REAL colony's measured inputs, or null for the simulated values (no colony found). */
+    private static Allegiance.Inputs inputs(final WorldState state, final Settlement s)
+    {
+        final Map<String, Allegiance.Inputs> test = testInputs;
+        if (test != null && test.containsKey(s.id))
+        {
+            return test.get(s.id);
+        }
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null)
+        {
+            return null;
+        }
+        final double h = colony.getOverallHappiness();
+        return new Allegiance.Inputs(Double.isFinite(h) ? h : Double.NaN, OutpostWallWorks.guards(colony), false);
+    }
+
+    private static void apply(final NationsService svc, final OrderDay.Event e)
+    {
+        final WorldState state = svc.state();
+        final Settlement s = state.settlement(e.settlement());
+        if (s == null)
+        {
+            return;
+        }
+        final Nation from = state.nation(e.from());
+        final Nation to = e.to() == null ? null : state.nation(e.to());
+        events++;
+        switch (e.kind())
+        {
+            case FREE_CITY -> {
+                final boolean handed = handOver(svc, s, to);
+                ColonyNations.LOGGER.info("[colonynations] allegiance: {} left {} as the Free City {} ({}){}", s.name, name(from), name(to),
+                    to == null ? "?" : to.government, handed ? ", colony handed over" : "");
+                news(svc, from, Component.translatable("colonynations.overhaul.allegiance.free_city", s.name, name(from), name(to)));
+            }
+            case JOINED -> {
+                final boolean handed = handOver(svc, s, to);
+                ColonyNations.LOGGER.info("[colonynations] allegiance: the Free City {} joined {}{}", s.name, name(to), handed ? ", colony handed over" : "");
+                news(svc, to, Component.translatable("colonynations.overhaul.allegiance.joined", s.name, name(to)));
+            }
+            case REBELLION -> {
+                ColonyNations.LOGGER.info("[colonynations] allegiance: {} of {} rebels (no output for {} days)", s.name, name(from),
+                    Allegiance.settings.rebellionDays());
+                news(svc, from, Component.translatable("colonynations.overhaul.allegiance.rebellion", s.name, Allegiance.settings.rebellionDays()));
+            }
+        }
+    }
+
+    /**
+     * A REAL colony goes to {@code to}'s FakePlayer (as {@code core/OutpostFates.handOver}): owner set, every other player
+     * taken off the colony, granted and Hostile ranks cleared, then the factions' ranks written again. False when there is
+     * no loaded colony record.
+     */
+    static boolean handOver(final NationsService svc, final Settlement s, final Nation to)
+    {
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null || to == null || !(colony.getWorld() instanceof ServerLevel level))
+        {
+            return false;
+        }
+        final IPermissions perms = colony.getPermissions();
+        final FakePlayer owner = FakeOwners.get(level, to);
+        if (!owner.getUUID().equals(perms.getOwner()))
+        {
+            perms.setOwner(owner);
+        }
+        colony.getPackageManager().removeImportantColonyPlayer(owner);
+        colony.getPackageManager().removeCloseSubscriber(owner);
+        for (final UUID id : List.copyOf(perms.getPlayers().keySet()))
+        {
+            if (!id.equals(owner.getUUID()))
+            {
+                perms.removePlayer(id);
+            }
+        }
+        s.grantedRanks.clear();
+        s.hostileTo.clear();
+        colony.markDirty();
+        svc.factions().syncRanks();
+        return true;
+    }
+
+    /** A line to the online players who know {@code n} and to its members (design 4.3). */
+    private static void news(final NationsService svc, final Nation n, final Component text)
+    {
+        if (n == null)
+        {
+            return;
+        }
+        final Component line = text.copy().withStyle(ChatFormatting.GOLD);
+        for (final ServerPlayer p : svc.server().getPlayerList().getPlayers())
+        {
+            final String uuid = p.getStringUUID();
+            if (n.members.containsKey(uuid) || uuid.equals(n.ownerUuid) || Diplomacy.knows(n, uuid))
+            {
+                p.sendSystemMessage(line);
+            }
+        }
+    }
+
+    private static String name(final Nation n)
+    {
+        return n == null ? "?" : n.name;
+    }
+
+    /** The last day's terms of a settlement, or null (memory only; the command runs a day when there are none). */
+    public static Allegiance.Terms terms(final String settlementId)
+    {
+        return TERMS.get(settlementId);
+    }
+
+    /** Events applied since the server started (tests). */
+    public static int eventCount()
+    {
+        return events;
+    }
+
+    /** Server stop. */
+    static void clear()
+    {
+        off();
+        TERMS.clear();
+        testInputs = null;
+        events = 0;
+        Allegiance.settings = Allegiance.Settings.defaults();
+        FreeCities.factionHeld = FreeCities::simulated;
+        OverhaulClock.clear();
+    }
+}

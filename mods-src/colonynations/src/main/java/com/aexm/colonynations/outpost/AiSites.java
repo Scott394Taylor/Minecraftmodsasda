@@ -48,7 +48,9 @@ public final class AiSites
     /** Why a faction does not look today ({@link #gate}); null when it does. */
     public enum Skip
     {
-        OFF, NOT_AI, ENDED, FORM, NO_CAPITAL, LIMIT, FUNDS, NO_HOME;
+        OFF, NOT_AI, ENDED, FORM, NO_CAPITAL, LIMIT, FUNDS, NO_HOME,
+        /** Spec 10 (overhaul design 9.1): a minor faction (a Free City) founds no outposts. */
+        MINOR;
 
         public String id()
         {
@@ -74,6 +76,10 @@ public final class AiSites
         if (n.ended())
         {
             return Skip.ENDED;
+        }
+        if (n.minor)
+        {
+            return Skip.MINOR;
         }
         // Phase 5b (design 12.1, D-O22): a datapack may set a government's form to allowsOutposts false.
         if (!content.outpostForm(n.government).allowsOutposts)

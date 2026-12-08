@@ -497,8 +497,10 @@ public final class BorderMap implements TerritoryEngine.OwnerSource
         if (frontier.isEmpty() && !pending[0])
         {
             r.surplus += Math.max(0, culture);
+            r.lastSurplus = Math.max(0, culture);
             return false;
         }
+        r.lastSurplus = 0;
         r.points += Math.max(0, culture);
         boolean any = false;
         int taken = 0;

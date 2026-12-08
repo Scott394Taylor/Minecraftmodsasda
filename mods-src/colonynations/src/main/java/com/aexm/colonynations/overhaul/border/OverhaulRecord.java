@@ -24,6 +24,12 @@ public final class OverhaulRecord
      * hut cap, by settlement id, so exactly those come back below the cap or when the cap goes.
      */
     public Map<String, List<Integer>> placeHutsOff = new LinkedHashMap<>();
+    /** Phase 3 part 2 (design 4.3): Allegiance by settlement id. */
+    public Map<String, com.aexm.colonynations.overhaul.order.OrderRecord> orders = new LinkedHashMap<>();
+    /** Phase 3 part 2 (design 4.3, D-V39): minor factions (Free Cities) by nation id. */
+    public Map<String, com.aexm.colonynations.overhaul.order.MinorRecord> minors = new LinkedHashMap<>();
+    /** The last overhaul day whose Allegiance update ran (-1: never). */
+    public long orderDay = -1;
 
     public void repair()
     {
@@ -43,5 +49,15 @@ public final class OverhaulRecord
             m.dimension = id;
             m.repair();
         });
+        if (orders == null) orders = new LinkedHashMap<>();
+        orders.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        orders.values().forEach(com.aexm.colonynations.overhaul.order.OrderRecord::repair);
+        if (minors == null) minors = new LinkedHashMap<>();
+        minors.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().settlement == null);
+        minors.forEach((id, m) -> {
+            m.nation = id;
+            m.repair();
+        });
+        if (orderDay < -1) orderDay = -1;
     }
 }

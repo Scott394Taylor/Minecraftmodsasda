@@ -80,6 +80,12 @@ public final class FactionEvent
      */
     public static final String RELIGION = "religion";
 
+    /**
+     * Spec 10 (docs/overhaul/design.md 4.2): a settlement left the faction as a Free City. a = settlement name, b = the
+     * Free City's faction name.
+     */
+    public static final String FREE_CITY = "free_city";
+
     public long day;
     public String type;
     public String a;

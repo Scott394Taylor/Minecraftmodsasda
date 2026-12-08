@@ -1735,4 +1735,14 @@ paths:
   a hut above the cap, D-V37; MineColonies events subscribed from `OverhaulModule`'s common setup, `MineColoniesHooks`
   unedited). Config `overhaul.tiers` (`enabled`, `playerSettlementCaps`, `undoExtraHuts`), command `overhaul tier`, a
   line on the Ledger page `settlements/settlement`. `SiteTiersTest` (5); GameTest `TierGameTests` (X 830000, hook
-  `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals are part 2.
+  `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals come after Public Order.
+- Spec 10 Phase 3 part 2 (provisional version; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
+  (overworld game time / 24000, D-V15), pure `overhaul/order/` (`Allegiance` terms and step, `OrderRecord` in
+  `OverhaulRecord.orders`, `OrderDay` once per overhaul day, `FreeCities` form and join rule, `MinorRecord` in
+  `OverhaulRecord.minors`), `BorderRecord.lastSurplus`. Minor factions are AI nations with `Nation.minor` (D-V39); they
+  found nothing (`Founding.joinable`, `AiSites.Skip.MINOR`, `CapitalKit.applies`, `SiteTiers`). Outposts have no
+  Allegiance; a player's colony at 0 rebels unless `playerFreeCities` and the faction's FakePlayer owns it
+  (`FreeCities.factionHeld`, D-V40); Free Cities join AI factions only (D-V41); a day run twice counts once (D-V42).
+  Server `overhaul/server/OrderService` (REAL colony handed over as `OutpostFates.handOver`; Cession listener sets 40;
+  hook `testInputs`). `FactionEvent.FREE_CITY`. Config `overhaul.allegiance`, command `overhaul allegiance`, Ledger line.
+  `AllegianceTest` (8); GameTest `AllegianceGameTests` (X 850000). R-V31..R-V35.

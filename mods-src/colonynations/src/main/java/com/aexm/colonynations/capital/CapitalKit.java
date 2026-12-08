@@ -47,10 +47,13 @@ public final class CapitalKit
     {
     }
 
-    /** Does the kit apply to {@code s}: the capital of a living AI faction, not an outpost, not a ruin, kit on. */
+    /**
+     * Does the kit apply to {@code s}: the capital of a living AI faction that is not a minor faction (spec 10's Free
+     * Cities, overhaul design 9.1), not an outpost, not a ruin, kit on.
+     */
     public static boolean applies(final Settlement s, final Nation n)
     {
-        return enabled && s != null && n != null && n.isAi() && !n.ended() && s.id != null && s.id.equals(n.capital)
+        return enabled && s != null && n != null && n.isAi() && !n.ended() && !n.minor && s.id != null && s.id.equals(n.capital)
             && s.state != SettlementState.RUIN && !Outposts.isOutpost(s);
     }
 

@@ -667,6 +667,63 @@ casus belli (reconquest, section 8.4).
 - A REAL AI colony that becomes a Free City changes owner with `IPermissions#setOwner` to the new minor faction's
   FakePlayer, as `core/OutpostFates.handOver` does for outposts (ground truth item 5, GameTested for outposts).
 
+### 4.3 As built (Phase 3 part 2, provisional version): Allegiance and Free Cities
+
+- **Clock** (`overhaul/OverhaulClock`, D-V15): the overworld's game time / 24000, set by `RegionService.tick` each tick;
+  -1 before the first tick. The day's update runs once when the clock passes `OverhaulRecord.orderDay`.
+- **Who has an Allegiance** (`OrderDay.counts`): a standing settlement of a living faction that is not an outpost (05
+  keeps its own supply, morale and surrender rules, D-V40). Saved per settlement in `OverhaulRecord.orders`
+  (`overhaul/order/OrderRecord`: allegiance, target, day, captured, rebelUntil, rebelled; additive, record version 1,
+  schema 2). A settlement without a record starts at 70; a record whose settlement no longer counts is dropped.
+- **Terms** (pure `overhaul/order/Allegiance.terms`) exactly as 4.1, with these sources: F_same and P_foreign over the
+  save's settlements in the same dimension (ruins left out; an outpost presses as 10 people; surplus culture is
+  `BorderRecord.lastSurplus`, the culture a full region could not spend that day, set by `BorderMap.grow`); F_cap from
+  `Nation.capital` and the province capital's holder (`RegionRules.holder`, through the dimension's region store; no
+  store, no province term); F_gov 0 until governors (section 6); F_hap from MineColonies' `IColony#getOverallHappiness`
+  for a REAL colony (NaN read as the simulated value), else `Settlement.morale / 10`; F_gar from the colony's guards
+  (`IJob#isGuard`, `OutpostWallWorks.guards`) or `WallDay.guards` for a simulated town; F_rel from 07's composition
+  (unknown: 0); F_conn from `Settlement.cutOff` and `Settlement.connectivity` (unknown: 0); F_conq from
+  `OrderRecord.captured`. A cession (`Cession.LISTENERS`) sets Allegiance 40 and the capture day. Values are rounded to
+  2 places; the worked example of 4.1 gives 71.28 and 57.44 in `AllegianceTest`.
+- **At 0** (`OrderDay.run`, settlements in id order, then the Free Cities): an AI faction's settlement (not its capital,
+  ABSTRACT or REAL) becomes a Free City (`FreeCities.form`): a new `Nation` of kind AI with `minor` set (D-V39), the old
+  faction's culture, the town's name and leader (else a culture name), two personalities as `Founding` gives, a
+  government drawn from `FreeCities.GOVERNMENTS` (Mining Free Town, Clan Chiefdom, Holy Lordship; 9.1) set up by
+  `Governments.setUp`, a colour away from its neighbours; the town moves with its people, buildings, stock, culture
+  border and region (`Factions.moveSettlement`; the region follows its holder); FOUNDED and the old faction's history
+  line `free_city`; whoever knew the old faction knows the Free City, and the two have met. Allegiance 60. A player's
+  faction's settlement does this only with `playerFreeCities` on and when the faction's FakePlayer owns its colony, never
+  one the player's own account owns (`FreeCities.factionHeld`, read by `OrderService`; a simulated town has no owner and
+  may); otherwise it rebels
+  (D-V40): no output for `rebellionDays` (3) and Allegiance -20, at most once in `rebellionCooldown` (20) days. The
+  output stop itself is Public Order's (section 5.2, next part); this part records it (`OrderDay.rebelling`).
+- **The join rule** (`FreeCities.joinDay`, `MinorRecord` in `OverhaulRecord.minors`): each day once
+  (`MinorRecord.countedDay`), the faction pressing hardest (`Allegiance.pressureByFaction`: 0.15 x pressure / (1 + d /
+  16) over its standing settlements and outposts within 64 chunks) is the candidate when above 10 and at least 1.5 x
+  the next; after `freeCityJoinDays` (20) days in a row the town joins it, if it is an AI faction (D-V41), and the minor
+  faction ends (`Factions.checkCapitals`); Allegiance 70.
+- **Server** (`overhaul/server/OrderService`, ticked by `RegionService.tick` after the tier caps): measures REAL
+  colonies, runs the pure day, posts the faction changes, hands a REAL colony that became a Free City or joined a
+  faction to the new faction's FakePlayer (owner set, every other player taken off, granted and Hostile ranks cleared,
+  ranks written again; as `OutpostFates.handOver`), logs `[colonynations] allegiance: ...` and tells online players
+  who know the faction (`colonynations.overhaul.allegiance.free_city|joined|rebellion`).
+- **Minor factions found nothing**: `Founding.joinable`, `AiSites` (`skip_minor`), `CapitalKit.applies` and
+  `SiteTiers` (never FACTION_CAPITAL) leave them out.
+- **Config** `overhaul.allegiance`: `enabled` (true), `playerFreeCities` (false), `freeCityJoinDays` (20),
+  `rebellionDays` (3), `rebellionCooldown` (20). Off (or regions off): nothing moves, saved values stay.
+- **Shown**: `/colonynations overhaul allegiance` (standing settlements within 64 chunks of the caller, nearest first:
+  Allegiance, target and the terms; a Free City's join candidate and days; a rebellion) and a line on the Realm
+  Ledger's `settlements/settlement` page.
+- **Not in this part**: the old faction's "lost to rebellion" casus belli (section 8.4, Phase 5); a war taking a Free
+  City back (Phase 5, as any settlement); minor factions placed at world generation and their envoys (Phase 6);
+  governors (section 6).
+- **Tests**: `AllegianceTest` (8: the worked example of 4.1; the capital's floor; capture weight over 30 days; an AI
+  town at 0 becomes a Free City; a player's colony rebels once in 20 days; the join rule after 20 days, never to a
+  player's faction, a day run twice counted once; minor factions found nothing; a save round trip); GameTest
+  `AllegianceGameTests#allegianceCollapseCreatesAFreeCity` (batch `colonynations_allegiance`, X 850000, Z -60000: a
+  REAL AI colony at 0 becomes a Free City, its colony goes to the Free City's FakePlayer, then joins the neighbour
+  pressing hardest and goes to that faction's FakePlayer; inputs pinned through `OrderService.testInputs`).
+
 ---
 
 ## 5. Public Order (per province)
@@ -942,7 +999,7 @@ With v = 0.5 (illustrative until Phase 5 reads 06's table) the counter-offer ask
 
 ### 9.1 Minor factions
 
-- A minor faction is a `Nation` with kind MINOR and one settlement; it never founds a settlement or outpost and never
+- A minor faction is a `Nation` with kind MINOR (as built: kind AI with `Nation.minor`, D-V39) and one settlement; it never founds a settlement or outpost and never
   joins a faction by planning. Its settlement's siteTier is whatever its site is.
 - **At world generation:** about `minorPerRegions` (1 per 6) regions, chosen by `hash(seed, region) mod 6 == 0` among
   regions whose site is a minor settlement site (never a province capital site), get a minor-faction town, planned
