@@ -13,12 +13,16 @@ import com.aexm.colonynations.core.TerritoryService;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CustomDef;
 import com.aexm.colonynations.data.RegionGenDef;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.economy.treasury.MoneyLedger;
+import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.overhaul.border.BorderMap;
 import com.aexm.colonynations.overhaul.border.BorderRecord;
 import com.aexm.colonynations.overhaul.border.Culture;
 import com.aexm.colonynations.overhaul.border.MigrationRecord;
+import com.aexm.colonynations.overhaul.border.Purchase;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
 import com.aexm.colonynations.overhaul.region.RegionGenerator;
 import com.aexm.colonynations.overhaul.region.RegionRecord;
@@ -41,6 +45,13 @@ import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -96,6 +107,7 @@ public final class BorderService
         Map<String, List<ReligionDay.Temple>> temples = Map.of();
         int updates;
         int grown;
+        int bought;
 
         State(final String id)
         {
@@ -393,6 +405,7 @@ public final class BorderService
         final BorderMap.Settings settings = OverhaulConfig.borderSettings(initialColonySize());
         final BorderMap.Regions regions = regions(d);
         final BorderMap.Land land = land(t.engine, params);
+        final Purchase.Params purchase = RegionGenDef.purchase(content.regionGen.values());
         while (!s.queue.isEmpty() && System.nanoTime() < deadline)
         {
             final Settlement st = state.settlement(s.queue.poll());
@@ -402,10 +415,18 @@ public final class BorderService
             }
             final BorderMap.Holding h = holding(d, t, s, state, st);
             final double c = culture(svc, s, state, content, params, st);
+            final BorderRecord before = s.map.record(st.id);
+            final long lastDay = before == null ? -1 : before.lastDay;
             final BorderMap.Result r = s.map.update(h, regions, land, params, c, settings, state.day, state.overhaul.borders);
             s.updates++;
             s.grown += s.map.lastTaken().size();
             if (r == BorderMap.Result.CHANGED)
+            {
+                s.changed = true;
+                svc.markDirty();
+            }
+            final BorderRecord after = s.map.record(st.id);
+            if (after != null && after.lastDay == state.day && lastDay != state.day && aiBuy(s, state, h, regions, land, params, purchase))
             {
                 s.changed = true;
                 svc.markDirty();
@@ -415,6 +436,234 @@ public final class BorderService
         {
             s.changed = false;
             t.engine.requestEvaluation();
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ buying (design 2.3)
+
+    /**
+     * An AI faction's purchases for one settlement after its day's growth (design 2.3): up to {@code aiPerDay} chunks,
+     * each the best offer whose score is above {@code aiScore} and whose price is under {@code aiFundsShare} of the
+     * faction's funds, paid from its treasury (then its capital's purse) to the world under {@link Category#LAND}. True if
+     * any chunk was bought.
+     */
+    private static boolean aiBuy(final State s, final WorldState state, final BorderMap.Holding h, final BorderMap.Regions regions,
+                                 final BorderMap.Land land, final Culture.Params cp, final Purchase.Params pp)
+    {
+        final Nation n = h.faction() == null ? null : state.nation(h.faction());
+        if (n == null || !n.isAi() || n.ended() || !OverhaulConfig.buying())
+        {
+            return false;
+        }
+        boolean any = false;
+        for (int i = 0; i < pp.aiPerDay(); i++)
+        {
+            final double funds = Treasury.funds(state, n, state.day);
+            final Purchase.Offer o = s.map.offer(h, regions, land, cp, pp, funds);
+            if (o == null || funds + 1e-9 < o.price())
+            {
+                break;
+            }
+            final double paid = Treasury.spend(state, n, o.price(), state.day, Category.LAND);
+            if (paid + 1e-9 < o.price())
+            {
+                ColonyNations.LOGGER.warn("[colonynations] overhaul: {} paid {} of {} for chunk {},{}; not bought", n.id, paid, o.price(),
+                    Grid.x(o.chunk()), Grid.z(o.chunk()));
+                break;
+            }
+            if (s.map.buy(h, regions, o.chunk(), pp))
+            {
+                s.bought++;
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /** What buying a chunk would be now: the settlement asked about, whether it may buy it and why not, and the price. */
+    public record Quote(String settlement, String refusal, Purchase.Verdict verdict, int price)
+    {
+        public boolean ok()
+        {
+            return refusal == null && verdict == Purchase.Verdict.OK;
+        }
+    }
+
+    /**
+     * The settlement of {@code self} a chunk would be bought for: the one whose border inside its region touches the chunk
+     * (the lowest id when several do), else the faction's settlement nearest to it in the dimension; null without one.
+     */
+    public static String buyerFor(final WorldState state, final Nation self, final String dimension, final int chunkX, final int chunkZ)
+    {
+        if (self == null)
+        {
+            return null;
+        }
+        final BorderMap map = map(dimension);
+        if (map != null)
+        {
+            final Set<String> touching = new java.util.TreeSet<>();
+            for (final int[] side : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+            {
+                final String sid = map.settlementAt(chunkX + side[0], chunkZ + side[1]);
+                final BorderRecord r = sid == null ? null : map.record(sid);
+                if (r != null && self.id.equals(r.faction) && r.inside().contains(Grid.key(chunkX + side[0], chunkZ + side[1])))
+                {
+                    touching.add(sid);
+                }
+            }
+            if (!touching.isEmpty())
+            {
+                return touching.iterator().next();
+            }
+        }
+        String best = null;
+        long bestD = Long.MAX_VALUE;
+        for (final Settlement st : state.settlements.values())
+        {
+            if (standing(st, dimension) && self.id.equals(st.nation))
+            {
+                final long dx = (st.x >> 4) - chunkX;
+                final long dz = (st.z >> 4) - chunkZ;
+                final long dd = dx * dx + dz * dz;
+                if (dd < bestD || dd == bestD && best != null && st.id.compareTo(best) < 0)
+                {
+                    best = st.id;
+                    bestD = dd;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Whether {@code self}'s settlement may buy the chunk now and at what price (design 2.3). Refusals before the rule:
+     * "off" (buying or borders off here), "not_yours" (no such standing settlement of the faction in that dimension),
+     * "not_ready" (the move from 03 is not done in this dimension).
+     */
+    public static Quote quote(final NationsService svc, final Nation self, final String settlementId, final String dimension, final int chunkX,
+                              final int chunkZ)
+    {
+        final WorldState state = svc.state();
+        final Settlement st = settlementId == null ? null : state.settlement(settlementId);
+        if (!OverhaulConfig.buying() || !active(dimension))
+        {
+            return new Quote(settlementId, "off", null, 0);
+        }
+        if (self == null || !standing(st, dimension) || !self.id.equals(st.nation))
+        {
+            return new Quote(settlementId, "not_yours", null, 0);
+        }
+        final State s = STATES.get(dimension);
+        final RegionService.Dim d = RegionService.dimOf(dimension);
+        final TerritoryService.Dim t = svc.territory().dim(dimension);
+        if (s == null || s.map == null || d == null || t == null)
+        {
+            return new Quote(settlementId, "not_ready", null, 0);
+        }
+        final Purchase.Params pp = RegionGenDef.purchase(svc.content().regionGen.values());
+        final BorderMap.Holding h = holding(d, t, s, state, st);
+        final long k = Grid.key(chunkX, chunkZ);
+        final Purchase.Verdict v = s.map.canBuy(h, regions(d), k, pp);
+        return new Quote(st.id, null, v, v == Purchase.Verdict.OK ? s.map.price(h, k, pp) : 0);
+    }
+
+    /**
+     * The player buys a chunk for one of their faction's settlements (design 2.3): Sovereign or Lord, the rule of
+     * {@link #quote}, then the price in whole emeralds, from the inventory first and then from the faction's treasury
+     * storage at its capital (this may load its chunks: it is a player action), all or nothing; emeralds taken from a
+     * purchase that cannot be paid in full are put back in the player's inventory (or dropped at their feet). The money
+     * is booked as {@link Category#LAND} (Emerald Economy's recipe, {@link MoneyLedger#playerSpent}). Returns the status.
+     */
+    public static Component buy(final NationsService svc, final ServerPlayer player, final Nation self, final String settlementId,
+                                final String dimension, final int chunkX, final int chunkZ)
+    {
+        if (player == null || self == null || !com.aexm.colonynations.outpost.Outposts.mayCharter(self, player.getStringUUID()))
+        {
+            return Component.translatable("colonynations.overhaul.buy.rank").withStyle(ChatFormatting.RED);
+        }
+        final Quote q = quote(svc, self, settlementId, dimension, chunkX, chunkZ);
+        if (!q.ok())
+        {
+            return refusal(q, chunkX, chunkZ).withStyle(ChatFormatting.RED);
+        }
+        final WorldState state = svc.state();
+        final Settlement st = state.settlement(q.settlement());
+        final int price = q.price();
+        final Inventory inv = player.getInventory();
+        final int carried = inv.countItem(Items.EMERALD);
+        final Settlement cap = state.settlement(self.capital);
+        final IColony colony = cap == null ? null : RealColonies.colony(cap);
+        final ServerLevel level = colony != null && colony.getWorld() instanceof ServerLevel l ? l : null;
+        final com.aexm.colonynations.core.TreasuryStorage storage = com.aexm.colonynations.core.EconomyService.treasuryStorage();
+        if (carried < price)
+        {
+            final int counted = colony == null || level == null ? 0 : storage.count(level, colony);
+            if (counted >= 0 && carried + counted < price)
+            {
+                return Component.translatable("colonynations.overhaul.buy.too_poor", String.valueOf(price), String.valueOf(carried + counted))
+                    .withStyle(ChatFormatting.RED);
+            }
+        }
+        int paid = takeEmeralds(inv, Math.min(carried, price));
+        if (paid < price && colony != null && level != null)
+        {
+            paid += storage.take(level, colony, price - paid);
+        }
+        final State s = STATES.get(dimension);
+        final RegionService.Dim d = RegionService.dimOf(dimension);
+        final TerritoryService.Dim t = svc.territory().dim(dimension);
+        final Purchase.Params pp = RegionGenDef.purchase(svc.content().regionGen.values());
+        final long k = Grid.key(chunkX, chunkZ);
+        if (paid < price || !s.map.buy(holding(d, t, s, state, st), regions(d), k, pp))
+        {
+            giveBack(player, paid);
+            return Component.translatable("colonynations.overhaul.buy.too_poor", String.valueOf(price), String.valueOf(paid))
+                .withStyle(ChatFormatting.RED);
+        }
+        MoneyLedger.playerSpent(state, self.id, price, Category.LAND, state.day, "chunk " + chunkX + "," + chunkZ + " for " + st.id);
+        s.bought++;
+        s.changed = true;
+        t.engine.requestEvaluation();
+        svc.markDirty();
+        com.aexm.colonynations.core.EconomyService.countNow(svc);
+        ColonyNations.LOGGER.info("[colonynations] overhaul: {} bought chunk {},{} for {} ({} emeralds)", self.id, chunkX, chunkZ, st.name, price);
+        return Component.translatable("colonynations.overhaul.buy.done", String.valueOf(chunkX), String.valueOf(chunkZ), st.name,
+            String.valueOf(price)).withStyle(ChatFormatting.GREEN);
+    }
+
+    /** The line that says why a chunk cannot be bought. */
+    public static net.minecraft.network.chat.MutableComponent refusal(final Quote q, final int chunkX, final int chunkZ)
+    {
+        final String id = q.refusal() != null ? q.refusal() : q.verdict().id();
+        return Component.translatable("colonynations.overhaul.buy.no." + id, String.valueOf(chunkX), String.valueOf(chunkZ));
+    }
+
+    private static int takeEmeralds(final Inventory inv, final int amount)
+    {
+        int left = amount;
+        for (int i = 0; i < inv.getContainerSize() && left > 0; i++)
+        {
+            final ItemStack st = inv.getItem(i);
+            if (!st.isEmpty() && st.is(Items.EMERALD))
+            {
+                final int n = Math.min(left, st.getCount());
+                st.shrink(n);
+                left -= n;
+            }
+        }
+        inv.setChanged();
+        return amount - left;
+    }
+
+    private static void giveBack(final ServerPlayer player, final int count)
+    {
+        int left = count;
+        while (left > 0)
+        {
+            final int n = Math.min(left, new ItemStack(Items.EMERALD).getMaxStackSize());
+            player.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, n));
+            left -= n;
         }
     }
 
@@ -710,7 +959,7 @@ public final class BorderService
     public static int[] counts(final String dimension)
     {
         final State s = STATES.get(dimension);
-        return s == null ? new int[] {0, 0, 0} : new int[] {s.updates, s.grown, s.queue.size()};
+        return s == null ? new int[] {0, 0, 0, 0} : new int[] {s.updates, s.grown, s.queue.size(), s.bought};
     }
 
     /** GameTest and command: bring every settlement of the dimension up to date now (queue it again). */

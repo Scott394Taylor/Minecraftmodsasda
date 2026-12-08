@@ -70,7 +70,13 @@ PROVINCE_SECOND = [" March", " Reach", " Marches", " Downs", " Vales", " Lands",
 CULTURE = dict(townHall=1.0, templeLevel=1.0, festival=3.0, core=2.0, monument=2.0, luxury=1.0,
                happinessWeight=2.0, happinessFloor=5.0, happinessSpan=5.0, capital=3.0, governor=1.25,
                thresholdBase=2.0, thresholdScale=200.0,
-               wResource=1.0, wCost=0.6, distanceScale=16.0, wConcave=0.8, concaveFrom=3, concaveSpan=5)
+               wResource=1.0, wCost=0.6, distanceScale=16.0, wConcave=0.8, concaveFrom=3, concaveSpan=5,
+               # Buying a chunk (design 2.3): price = ceil(buyBase x (1 + d / buyDistanceScale)^2 x (1 + N / buyOwnedScale)),
+               # d Chebyshev chunks from the Town Hall (at most buyRadius), N chunks held. An AI faction buys at most
+               # aiBuysPerDay a day per settlement, a chunk with growth score above aiBuyScore and price under
+               # aiBuyFundsShare of its funds.
+               buyBase=2.0, buyDistanceScale=4.0, buyOwnedScale=400.0, buyRadius=6, aiBuyScore=0.5, aiBuyFundsShare=0.1,
+               aiBuysPerDay=1)
 
 # R of a chunk = the best land resource (farmland, timber, stone, ore) of the biome profile(s) its terrain rule stands for
 # (D-V25, a game reading: the terrain cache keeps the rule, not the biome). Rules of terrain_costs/ -> BIOMES profiles.
@@ -119,7 +125,9 @@ LANG = {
     "colonynations.command.overhaul.border_overflow": ", as an overflow chunk outside the region it holds",
     "colonynations.command.overhaul.border_settlement": "  Border: %1$s chunks in its region and %2$s overflow chunks; culture %3$s on the "
                                                         "last day, %4$s points towards the next chunk (costs %5$s); %6$s chunks taken by "
-                                                        "culture, surplus %7$s",
+                                                        "culture, %8$s bought, surplus %7$s",
+    "colonynations.command.overhaul.border_price": "  %1$s can buy it for %2$s emeralds (/colonynations overhaul buy, or the Realm Ledger's "
+                                                   "settlement page).",
     "colonynations.command.overhaul.migrate_none": "%1$s has not started its move to culture borders (overhaul.borders off, or no "
                                                    "settlement there yet).",
     "colonynations.command.overhaul.migrate_status": "%1$s: move to culture borders %2$s (day %3$s); %4$s chunks under Territory 03, "
@@ -130,7 +138,43 @@ LANG = {
     "colonynations.command.overhaul.migrate.done": "done",
     "colonynations.command.overhaul.migrate.failed": "stopped, chunks would be lost; Territory 03 keeps running and it is tried again tomorrow",
     "colonynations.command.overhaul.perf_border": "  Culture borders in %1$s: %2$s settlement updates, %3$s chunks taken by culture, %4$s "
-                                                  "settlements waiting",
+                                                  "settlements waiting, %5$s chunks bought",
+    # the Realm Ledger's settlement page, settlements/settlement (design 16, Phase 2 part 3)
+    "colonynations.overhaul.ledger.title": "Settlement land",
+    "colonynations.overhaul.ledger.no_faction": "You belong to no faction.",
+    "colonynations.overhaul.ledger.not_yours": "This is not a settlement of your faction.",
+    "colonynations.overhaul.ledger.yours": "Your settlements",
+    "colonynations.overhaul.ledger.row": "%1$s: %2$s chunks",
+    "colonynations.overhaul.ledger.none": "Your faction holds no settlement.",
+    "colonynations.overhaul.ledger.region": "Region: %1$s",
+    "colonynations.overhaul.ledger.region_none": "Region: none generated here yet",
+    "colonynations.overhaul.ledger.no_border": "No culture border here yet (culture borders off, or this dimension has not moved to them).",
+    "colonynations.overhaul.ledger.border": "Border: %1$s chunks in its region, %2$s outside it",
+    "colonynations.overhaul.ledger.culture": "Culture %1$s on the last day; %2$s points towards the next chunk (costs %3$s); %4$s chunks "
+                                             "taken by culture, %5$s bought",
+    "colonynations.overhaul.ledger.surplus": "Surplus culture (its region is full): %1$s",
+    "colonynations.overhaul.ledger.elsewhere": "You are in another dimension than this settlement.",
+    "colonynations.overhaul.ledger.here": "Where you stand: chunk %1$s, %2$s",
+    "colonynations.overhaul.ledger.held_own": "Held by %1$s.",
+    "colonynations.overhaul.ledger.held_other": "Held by another settlement.",
+    "colonynations.overhaul.ledger.price": "%1$s can buy it for %2$s emeralds (your inventory first, then your treasury).",
+    "colonynations.overhaul.ledger.buy": "Buy",
+    # buying chunks (design 2.3)
+    "colonynations.overhaul.buy.done": "Bought chunk %1$s, %2$s for %3$s: %4$s emeralds.",
+    "colonynations.overhaul.buy.rank": "Only your faction's Sovereign or a Lord can buy land.",
+    "colonynations.overhaul.buy.too_poor": "The chunk costs %1$s emeralds and you have %2$s in your inventory and your treasury; nothing "
+                                           "was taken.",
+    "colonynations.overhaul.buy.no.off": "Land cannot be bought here: buying (overhaul.borders.buying) or culture borders are off.",
+    "colonynations.overhaul.buy.no.not_yours": "Your faction has no settlement here to buy chunk %1$s, %2$s for.",
+    "colonynations.overhaul.buy.no.not_ready": "This dimension has not moved to culture borders yet, so chunk %1$s, %2$s cannot be bought.",
+    "colonynations.overhaul.buy.no.no_border": "Chunk %1$s, %2$s cannot be bought yet: the settlement has not made its first claim.",
+    "colonynations.overhaul.buy.no.not_holder": "Chunk %1$s, %2$s cannot be bought: only a settlement that holds its region (not an "
+                                                "outpost) buys land.",
+    "colonynations.overhaul.buy.no.not_generated": "Chunk %1$s, %2$s cannot be bought yet: its region is not generated.",
+    "colonynations.overhaul.buy.no.held": "Chunk %1$s, %2$s is already held.",
+    "colonynations.overhaul.buy.no.other_region": "Chunk %1$s, %2$s lies outside the settlement's region.",
+    "colonynations.overhaul.buy.no.not_touching": "Chunk %1$s, %2$s is not next to the settlement's border.",
+    "colonynations.overhaul.buy.no.too_far": "Chunk %1$s, %2$s is too far from the Town Hall to buy; it can only come by culture.",
     # where a new settlement may stand under regions (design 1.2 and 1.6, D-V17)
     "colonynations.overhaul.found.settled": "%1$s is already settled: %2$s stands in this region, and a region holds one settlement.",
     "colonynations.overhaul.found.not_adjacent": "%1$s may only found a new settlement in a neutral region next to one it holds or one "

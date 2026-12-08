@@ -15,8 +15,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Factions module 10, the Settlement and Diplomacy Overhaul (docs/overhaul/design.md): one call from the mod
- * constructor wires its configs, packets, server tick, commands and server-stop cleanup, and on a client its map layer,
- * so the shared classes stay unedited.
+ * constructor wires its configs, packets, server tick, commands, server-stop cleanup and its Realm Ledger pages, and on a
+ * client its map layer, so the shared classes stay unedited.
  */
 public final class OverhaulModule
 {
@@ -31,6 +31,7 @@ public final class OverhaulModule
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, RegionService::onServerTick);
         NeoForge.EVENT_BUS.addListener(OverhaulCommands::register);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, RegionService::onServerStopped);
+        com.aexm.colonynations.overhaul.ledger.SettlementPage.register();
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, OverhaulClientConfig.SPEC, OverhaulClientConfig.FILE);

@@ -34,7 +34,9 @@ import java.util.Locale;
  * {@code region [x z]} (the region and province at the caller's position or at block x z, queuing its cell when it is
  * not generated yet) and {@code perf} (cells, regions and provinces per dimension, the region thread's time and the
  * per-unit counters of design 13.3). Phase 2 part 2: {@code border} (who holds the caller's chunk under culture borders and
- * that settlement's border, design 2) and {@code migrate [retry]} (the dimension's move from 03, design 15). Registered under the existing root by its own listener (Brigadier merges the
+ * that settlement's border, design 2) and {@code migrate [retry]} (the dimension's move from 03, design 15). Phase 2 part 3:
+ * {@code buy} (the caller buys the chunk they stand in for their faction, design 2.3; {@code border} quotes its price).
+ * Registered under the existing root by its own listener (Brigadier merges the
  * {@code colonynations} literal), so the shared command class is not edited.
  */
 public final class OverhaulCommands
@@ -51,6 +53,7 @@ public final class OverhaulCommands
                     .executes(c -> region(c, true)))))
             .then(Commands.literal("perf").executes(OverhaulCommands::perf))
             .then(Commands.literal("border").executes(OverhaulCommands::border))
+            .then(Commands.literal("buy").executes(OverhaulCommands::buy))
             .then(Commands.literal("migrate").executes(c -> migrate(c, false))
                 .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }
@@ -176,7 +179,7 @@ public final class OverhaulCommands
         for (final String dim : BorderService.dimensions())
         {
             final int[] b = BorderService.counts(dim);
-            say(ctx, "perf_border", dim, b[0], b[1], b[2]);
+            say(ctx, "perf_border", dim, b[0], b[1], b[2], b[3]);
         }
         say(ctx, "perf_tick", perf.ticks(), n3(perf.worstTickNanos() / 1e6), n3(perf.tickNanos() / 1e6 / perf.ticks()));
         for (final OverhaulPerf.Unit u : perf.units())
@@ -203,6 +206,22 @@ public final class OverhaulCommands
         if (id == null)
         {
             say(ctx, "border_none", cx, cz);
+            final ServerPlayer player = ctx.getSource().getPlayer();
+            final Nation self = player == null ? null : factionOf(svc.state(), player.getStringUUID());
+            final String buyer = BorderService.buyerFor(svc.state(), self, dim, cx, cz);
+            if (buyer != null)
+            {
+                final BorderService.Quote q = BorderService.quote(svc, self, buyer, dim, cx, cz);
+                final Settlement b = svc.state().settlement(buyer);
+                if (q.ok())
+                {
+                    say(ctx, "border_price", b == null ? buyer : b.name, q.price());
+                }
+                else
+                {
+                    ctx.getSource().sendSuccess(() -> Component.literal("  ").append(BorderService.refusal(q, cx, cz)), false);
+                }
+            }
             return 1;
         }
         final BorderRecord r = map.record(id);
@@ -215,9 +234,47 @@ public final class OverhaulCommands
         {
             final Culture.Params p = com.aexm.colonynations.data.RegionGenDef.culture(svc.content().regionGen.values());
             say(ctx, "border_settlement", r.inside().size(), r.outside().size(), n2(r.lastCulture), n2(r.points), n2(Culture.threshold(p, r.acquired)),
-                r.acquired, n2(r.surplus));
+                r.acquired, n2(r.surplus), r.bought);
         }
         return 1;
+    }
+
+    /** The caller buys the chunk they stand in for their faction's settlement next to it (design 2.3). */
+    private static int buy(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.border_off"));
+            return 0;
+        }
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final int cx = player.blockPosition().getX() >> 4;
+        final int cz = player.blockPosition().getZ() >> 4;
+        final Nation self = factionOf(svc.state(), player.getStringUUID());
+        final String buyer = BorderService.buyerFor(svc.state(), self, dim, cx, cz);
+        final Component result = BorderService.buy(svc, player, self, buyer, dim, cx, cz);
+        ctx.getSource().sendSuccess(() -> result, false);
+        return 1;
+    }
+
+    /** The player's faction: a member's, or one they own without members (as the Realm Ledger reads it). */
+    private static Nation factionOf(final com.aexm.colonynations.persist.WorldState state, final String uuid)
+    {
+        final Nation n = com.aexm.colonynations.faction.Factions.factionOf(state, uuid);
+        if (n != null || uuid == null)
+        {
+            return n;
+        }
+        for (final Nation x : state.nations.values())
+        {
+            if (!x.isAi() && !x.ended() && x.members.isEmpty() && uuid.equals(x.ownerUuid))
+            {
+                return x;
+            }
+        }
+        return null;
     }
 
     /** The move of the caller's dimension from 03's influence model to culture borders (design 15). */

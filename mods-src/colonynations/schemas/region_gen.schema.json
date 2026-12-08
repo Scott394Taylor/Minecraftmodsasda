@@ -39,7 +39,14 @@
     "distanceScale": {"type": "number", "exclusiveMinimum": 0},
     "wConcave": {"type": "number", "minimum": 0},
     "concaveFrom": {"type": "integer", "minimum": 0, "maximum": 8},
-    "concaveSpan": {"type": "integer", "minimum": 1, "maximum": 8}
+    "concaveSpan": {"type": "integer", "minimum": 1, "maximum": 8},
+    "buyBase": {"type": "number", "minimum": 0},
+    "buyDistanceScale": {"type": "number", "exclusiveMinimum": 0},
+    "buyOwnedScale": {"type": "number", "exclusiveMinimum": 0},
+    "buyRadius": {"type": "integer", "minimum": 0, "maximum": 32},
+    "aiBuyScore": {"type": "number"},
+    "aiBuyFundsShare": {"type": "number", "minimum": 0, "maximum": 1},
+    "aiBuysPerDay": {"type": "integer", "minimum": 0, "maximum": 64}
   },
   "required": ["type"],
   "additionalProperties": false
