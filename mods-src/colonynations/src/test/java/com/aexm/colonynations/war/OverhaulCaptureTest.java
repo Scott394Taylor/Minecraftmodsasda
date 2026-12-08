@@ -63,7 +63,7 @@ class OverhaulCaptureTest
         final Nation a = WarsTest.faction(state, "a", 2, 0);
         final Nation d = WarsTest.faction(state, "d", 2, 2000);
         final Settlement town = state.settlement(d.settlements.get(1));
-        assertEquals(List.of("occupy", "loot", "sack", "raze"), Captures.options(C).stream().map(o -> o.id).toList());
+        assertEquals(List.of("occupy", "loot", "sack", "raze", "liberate", "subjugate"), Captures.options(C).stream().map(o -> o.id).toList());
         assertNull(Captures.refusal(state, C, a, d, town, opt("occupy")));
         assertNull(Captures.refusal(state, C, a, d, town, opt("loot")));
         assertNull(Captures.refusal(state, C, a, d, town, opt("raze")));
@@ -86,6 +86,80 @@ class OverhaulCaptureTest
     }
 
     @Test
+    void liberateRestoresTheFallenFounderAndFreesItsPeople()
+    {
+        Captures.settings = Captures.Settings.defaults();
+        final WorldState state = WarsTest.world();
+        final Nation a = WarsTest.faction(state, "a", 1, 0);
+        final Nation d = WarsTest.faction(state, "d", 2, 2000);
+        final Nation x = WarsTest.faction(state, "x", 1, 4000);
+        final Settlement town = state.settlement(x.capital);
+        Captures.noteOrigins(state);
+        assertEquals(x.id, Captures.origin(state, town.id));
+        // x lost its only town to d earlier and ended.
+        final List<com.aexm.colonynations.faction.Factions.Change> ch = new java.util.ArrayList<>();
+        com.aexm.colonynations.faction.Factions.moveSettlement(state, x, d, town.id, DAY - 30, ch);
+        x.endedDay = DAY - 30;
+        Captures.noteOrigins(state);
+        assertEquals(x.id, Captures.origin(state, town.id), "the first owner is kept");
+        Captives.add(state, d.id, x.id, "old", 4, DAY - 30);
+        Captives.add(state, a.id, x.id, "old", 2, DAY - 30);
+        final War w = Wars.declare(state, C, a, d, null, "tribute", DAY, S, (k, kx, ky) -> true).war();
+        assertNull(Captures.refusal(state, C, a, d, town, opt("liberate")));
+        assertEquals("liberate", Captures.refusal(state, C, a, d, state.settlement(d.capital), opt("liberate")), "d founded its capital");
+        w.occupied.add(town.id);
+        final Captures.Result r = Captures.apply(state, C, w, a, d, town, opt("liberate"), DAY + 5);
+        assertEquals(x.id, r.restored());
+        assertFalse(x.ended(), "restored");
+        assertEquals(x.id, town.nation);
+        assertEquals(town.id, x.capital);
+        assertTrue(x.settlements.contains(town.id));
+        assertFalse(d.settlements.contains(town.id));
+        assertFalse(w.occupied.contains(town.id));
+        assertEquals(6, r.captivesFreed());
+        assertEquals(0, Captives.held(state, d.id, x.id));
+        assertEquals(0, Captives.held(state, a.id, x.id));
+        assertEquals(40.0, state.relation(x.id, a.id).modifiers.stream().filter(m -> m.reason.endsWith("liberate")).mapToDouble(m -> m.valueAt(DAY + 5)).sum(), 1e-9);
+        assertTrue(Captures.drain().stream().anyMatch(c -> c.faction().equals(x.id)
+            && c.type() == com.aexm.colonynations.faction.Factions.Type.FOUNDED), "the server posts the restored faction");
+        assertTrue(Captures.drain().isEmpty());
+        assertEquals("liberate", Captures.refusal(state, C, a, d, town, opt("liberate")), "x stands again");
+    }
+
+    @Test
+    void subjugateEndsTheWarWithAVassalTreaty()
+    {
+        Captures.settings = Captures.Settings.defaults();
+        final WorldState state = WarsTest.world();
+        final Nation a = WarsTest.faction(state, "a", 2, 0);
+        final Nation d = WarsTest.faction(state, "d", 2, 2000);
+        a.goal = null;
+        a.goal2 = null;
+        final Settlement capital = state.settlement(d.capital);
+        assertEquals("subjugate", Captures.refusal(state, C, a, d, capital, opt("subjugate")), "not d's last town");
+        d.settlements.remove(d.settlements.get(1));
+        assertNull(Captures.refusal(state, C, a, d, capital, opt("subjugate")));
+        assertEquals("subjugate", Captures.choose(state, C, a, d, capital).id, "1.6 beats occupy at a capital, 1.5");
+        final War w = Wars.declare(state, C, a, d, null, "tribute", DAY, S, (k, kx, ky) -> true).war();
+        final int before = Captives.held(state, a.id);
+        capital.population = 30;
+        Wars.siegeWon(state, C, w, a, d, capital, DAY + 5, "siege_won");
+        assertTrue(w.log.stream().anyMatch(l -> l.contains("capture_subjugate " + capital.id)), w.log.toString());
+        assertTrue(Captives.held(state, a.id) > before, "Subjugate takes captives");
+        assertFalse(w.occupied.contains(capital.id), "the town stays with its owner");
+        assertEquals(d.id, capital.nation);
+        assertTrue(w.running(), "the peace comes in Wars.day");
+        Wars.day(state, C, DAY + 6, S, new java.util.SplittableRandom(1), (k, kx, ky) -> true);
+        assertFalse(w.running());
+        assertEquals(com.aexm.colonynations.diplomacy.Subordination.VASSAL, w.term);
+        assertEquals(a.id, com.aexm.colonynations.diplomacy.Subordination.lordOf(state, d.id, DAY + 6));
+        assertFalse(state.overhaul.subjugations.contains(w.id));
+        // A vassal takes no vassals.
+        final Nation e = WarsTest.faction(state, "e", 1, 8000);
+        assertEquals("vassal", Captures.refusal(state, C, d, e, state.settlement(e.capital), opt("subjugate")));
+    }
+
+    @Test
     void theAiChoosesByItsGoalsAndGrievances()
     {
         Captures.settings = Captures.Settings.defaults();
@@ -99,10 +173,16 @@ class OverhaulCaptureTest
         // Occupy 1.0 (+0.5 at a capital), loot 0.6, raze 0.05.
         assertEquals("occupy", Captures.choose(state, C, a, d, town).id);
         assertEquals(1.5, Captures.weight(state, a, d, capital, opt("occupy")), 1e-9);
-        // Raiding and Tribute: loot 1.4, sack 1.2, occupy 1.0.
+        // Raiding and Tribute: sack 1.5, loot 1.4, occupy 1.0; at a capital occupy 1.5 ties sack and comes first.
         a.goal = "raiding_and_tribute";
         assertEquals(1.4, Captures.weight(state, a, d, town, opt("loot")), 1e-9);
+        assertEquals(1.5, Captures.weight(state, a, d, town, opt("sack")), 1e-9);
+        assertEquals("sack", Captures.choose(state, C, a, d, town).id);
+        assertEquals("occupy", Captures.choose(state, C, a, d, capital).id);
+        // A real colony is never sacked: loot.
+        town.state = SettlementState.REAL;
         assertEquals("loot", Captures.choose(state, C, a, d, town).id);
+        town.state = SettlementState.ABSTRACT;
         // A grievance of 100 against the owner: raze 0.05 + 1.2 = 1.25, more than occupy 1.0.
         a.goal = null;
         state.overhaul.diplomacy.grievances.put(Grievances.key(a.id, d.id), grievance(a.id, d.id, 100));
@@ -126,7 +206,8 @@ class OverhaulCaptureTest
         final WorldState state = WarsTest.world();
         final Nation a = WarsTest.faction(state, "a", 1, 0);
         final Nation d = WarsTest.faction(state, "d", 2, 2000);
-        a.goal = "raiding_and_tribute";
+        a.goal = "mineral_wealth";
+        a.goal2 = "raiding_and_tribute"; // loot 1.3, occupy 1.0, sack 0.9
         final War w = Wars.declare(state, C, a, d, null, "tribute", DAY, S, (k, x, y) -> true).war();
         final Settlement town = state.settlement(d.settlements.get(1));
         town.population = 10;

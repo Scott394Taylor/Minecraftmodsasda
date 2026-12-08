@@ -5,6 +5,9 @@ import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.diplomacy.OpinionModifier;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Subordination;
+import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.economy.treasury.Account;
 import com.aexm.colonynations.economy.treasury.Category;
 import com.aexm.colonynations.economy.treasury.MoneyLedger;
@@ -46,8 +49,17 @@ import java.util.Map;
  *       ({@code refugees}: {@link #refugees}); captives its owner held there die; grievance; a Coalition Crisis
  *       ({@code Crises.razed}).</li>
  * </ul>
- * Raze and Sack are not offered for a real MineColonies colony (part 2b brings the server side). Liberate and Subjugate
- * come in part 2b. Off (the default, and on GameTest servers): every taken town is occupied, as before.
+ * Part 2b (design 12.2):
+ * <ul>
+ *   <li><b>Liberate</b>: open when the town's original owner ({@link #origin}) has ended; that faction is restored (its
+ *       record, ended, keeps its id, name and government) with the town as its capital; captives of it held by the
+ *       captor or the owner go free; it starts with +40 opinion of the liberator.</li>
+ *   <li><b>Subjugate</b>: open when the town is its owner's last settlement and 04's vassal rules allow it; the town stays
+ *       with its owner, and {@code Wars.day} ends the war at once with 01's vassal treaty peace term
+ *       ({@link #takeSubjugation}).</li>
+ * </ul>
+ * Raze, Sack and Liberate are not offered for a real MineColonies colony yet (part 2c). Off (the default, and on GameTest servers):
+ * every taken town is occupied, as before.
  */
 public final class Captures
 {
@@ -82,6 +94,8 @@ public final class Captures
     public static final double REFUGEE_HARM = -10;
     public static final int REFUGEE_DAYS = 20;
     public static final String OCCUPY = "occupy";
+    public static final String LIBERATE = "liberate";
+    public static final String SUBJUGATE = "subjugate";
     public static final String MODIFIER = "colonynations.overhaul.capture.modifier.";
 
     public static volatile Settings settings = Settings.off();
@@ -92,9 +106,12 @@ public final class Captures
 
     /** What a capture choice did. */
     public record Result(String option, Map<Resource, Double> goods, double emeralds, int killed, int levels, Map<String, Integer> refugees,
-                         boolean ruined, boolean left, int captivesFreed, int captivesKilled)
+                         boolean ruined, boolean left, int captivesFreed, int captivesKilled, String restored, boolean subjugated)
     {
     }
+
+    /** Faction changes of liberations since the last {@link #drain()} (the server posts them, as {@code Cession.drain}). */
+    private static final List<Factions.Change> PENDING = new ArrayList<>();
 
     // ------------------------------------------------------------------------------------------------ choosing
 
@@ -132,8 +149,80 @@ public final class Captures
             case "all" -> null;
             case "sack" -> o.sackGovernments.contains(captor.government) || o.sackGoals.contains(captor.goal)
                 || captor.goal2 != null && o.sackGoals.contains(captor.goal2) ? null : "sack";
+            case "liberate" -> liberator(state, captor, owner, s) != null ? null : "liberate";
+            case "subjugate" -> subjugateRefusal(state, content, captor, owner, s);
             default -> "later";
         };
+    }
+
+    /** The ended original owner {@code captor} may restore with {@code s}, or null. */
+    public static Nation liberator(final WorldState state, final Nation captor, final Nation owner, final Settlement s)
+    {
+        final String o = origin(state, s.id);
+        final Nation n = o == null ? null : state.nation(o);
+        return n == null || !n.ended() || !n.isAi() || n.id.equals(owner.id) || n.id.equals(captor.id) ? null : n;
+    }
+
+    /**
+     * Why {@code captor} may not make {@code owner} its vassal with {@code s}, or null: {@code s} must be the owner's last
+     * settlement, and 04's rules hold (the vassal treaty exists and is on; a vassal takes no vassals; the owner is not
+     * the captor's lord; a lord holds at most {@code maxPerLord}). An AI never subjugates a player's faction (as 04).
+     */
+    static String subjugateRefusal(final WorldState state, final Content content, final Nation captor, final Nation owner, final Settlement s)
+    {
+        if (owner.settlements.size() != 1 || !owner.settlements.contains(s.id))
+        {
+            return "subjugate";
+        }
+        final TreatyDef def = content.treaties.get(Subordination.VASSAL);
+        final long day = state.day;
+        if (!Subordination.enabled || def == null || !def.subordinate || captor.isAi() && !owner.isAi()
+            || Subordination.lordOf(state, captor.id, day) != null || captor.id.equals(Subordination.lordOf(state, owner.id, day))
+            || def.maxPerLord > 0 && Subordination.vassals(state, captor.id, day).size() >= def.maxPerLord)
+        {
+            return "vassal";
+        }
+        return null;
+    }
+
+    /** The faction that first held {@code settlementId} as far as the overhaul saw ({@link #noteOrigins}), or null. */
+    public static String origin(final WorldState state, final String settlementId)
+    {
+        return settlementId == null ? null : state.overhaul.origins.get(settlementId);
+    }
+
+    /**
+     * Records each settlement's first owner seen (design 12.2; run every day by {@code Wars.day}, before any capture) and
+     * forgets settlements that are gone. A town that changed hands before 0.150 has its owner of that day (R-V95).
+     */
+    public static void noteOrigins(final WorldState state)
+    {
+        final Map<String, String> origins = state.overhaul.origins;
+        origins.keySet().removeIf(id -> state.settlement(id) == null);
+        for (final Settlement s : state.settlements.values())
+        {
+            if (s.nation != null && !origins.containsKey(s.id))
+            {
+                origins.put(s.id, s.nation);
+            }
+        }
+    }
+
+    /** True once: {@code w} ended in Subjugate and {@code Wars.day} now makes the vassal treaty peace. */
+    public static boolean takeSubjugation(final WorldState state, final War w)
+    {
+        return state.overhaul.subjugations.remove(w.id);
+    }
+
+    /** The faction changes of liberations since the last call (the server posts them). */
+    public static List<Factions.Change> drain()
+    {
+        synchronized (PENDING)
+        {
+            final List<Factions.Change> out = new ArrayList<>(PENDING);
+            PENDING.clear();
+            return out;
+        }
     }
 
     /** The AI's weight for {@code o}: base + its goals + per grievance point against the owner + capital. */
@@ -294,15 +383,36 @@ public final class Captures
         {
             Grievances.add(state, content, owner.id, captor.id, o.grievance, false, day);
         }
+        final Nation restored = "liberate".equals(o.holds) ? liberator(state, captor, owner, s) : null;
         if (o.opinion != 0)
         {
-            final Relation r = state.relationOrCreate(owner.id, captor.id);
+            final Relation r = state.relationOrCreate(restored != null ? restored.id : owner.id, captor.id);
             Relations.addModifier(r, new OpinionModifier(MODIFIER + o.id, o.opinion, day, day + o.opinionDays, OpinionModifier.Mode.FIXED));
         }
         boolean left = false;
-        if ("leave".equals(o.holds) || ruin)
+        if ("leave".equals(o.holds) || ruin || "client".equals(o.holds) || restored != null)
         {
             left = w.occupied.remove(s.id);
+        }
+        if ("free".equals(o.captives) && restored != null)
+        {
+            for (final Nation holder : List.of(captor, owner))
+            {
+                final int n = Captives.held(state, holder.id, restored.id);
+                if (n > 0 && Captives.release(state, holder, restored.id, day) != null)
+                {
+                    freed += n;
+                }
+            }
+        }
+        if (restored != null)
+        {
+            restore(state, restored, owner, s, day);
+        }
+        final boolean subjugated = "client".equals(o.holds);
+        if (subjugated)
+        {
+            state.overhaul.subjugations.add(w.id);
         }
         if (ruin)
         {
@@ -311,7 +421,29 @@ public final class Captures
             state.overhaul.razedBy.put(s.id, captor.id);
             Crises.razed(state, content, captor.id, owner.id, s.id, day);
         }
-        return new Result(o.id, goods, MathUtil.round2(emeralds), killed, levels, refugees, ruin, left, freed, dead);
+        return new Result(o.id, goods, MathUtil.round2(emeralds), killed, levels, refugees, ruin, left, freed, dead,
+            restored == null ? null : restored.id, subjugated);
+    }
+
+    /**
+     * Liberate: {@code n} (ended) is restored with {@code s} as its capital; the town leaves {@code owner}, whose capital
+     * moves on or who ends when it was its last town (spec 08 section 1.3, {@code Factions.checkCapitals}).
+     */
+    static void restore(final WorldState state, final Nation n, final Nation owner, final Settlement s, final long day)
+    {
+        final List<Factions.Change> changes = new ArrayList<>();
+        n.endedDay = -1;
+        Factions.moveSettlement(state, owner, n, s.id, day, changes);
+        final String was = n.capital;
+        n.capital = s.id;
+        Factions.record(n, day, com.aexm.colonynations.faction.FactionEvent.CAPITAL, s.name, null);
+        changes.add(new Factions.Change(Factions.Type.FOUNDED, n.id, null, null));
+        changes.add(new Factions.Change(Factions.Type.CAPITAL_CHANGED, n.id, s.id, was));
+        changes.addAll(Factions.checkCapitals(state, day));
+        synchronized (PENDING)
+        {
+            PENDING.addAll(changes);
+        }
     }
 
     /** The id of the faction that razed settlement {@code settlementId} (design 12.1), or null if it was not razed. */

@@ -2162,6 +2162,38 @@ worked example, captives, off); GameTests `OverhaulCaptureGameTests` (batch `col
 is refused against player colonies by default" and "raze follows razeOutcome (casualties by default, refugees when
 set)".
 
+### 12.2 As built (Phase 7 part 2b, 0.150.0-overhaul27 provisional): Liberate and Subjugate
+
+Two more options in `capture_options/` and `Captures`:
+
+- **Liberate** (`when` `liberate`, `holds` `liberate`, simulated towns only for now): open when the town's original owner
+  has ended and is an AI faction other than the captor and the owner. The original owner is the first owner the overhaul
+  saw: `OverhaulRecord.origins` (settlement id to faction id), filled each day by `Captures.noteOrigins` from `Wars.day`
+  before any engagement, never overwritten, pruned when a settlement is gone (D-V151; a town that changed hands before
+  this version has its owner on the first day it ran, R-V95). Effect: the ended faction's record (01 keeps it, with its
+  id, name, government and relations) is restored (`endedDay` -1) with the town as its capital (`Factions.moveSettlement`,
+  then `Factions.checkCapitals`, so the old owner's capital moves on or the old owner ends); the town leaves `occupied`;
+  every captive of the restored faction that the captor or the owner holds is released home (`Captives.release`); the
+  restored faction starts with +40 opinion of the liberator for 120 days. The faction changes (FOUNDED, SETTLEMENT_LEFT
+  and _JOINED, CAPITAL_CHANGED) wait in `Captures.drain()`, which `WarService.announce` posts next to `Cession.drain()`.
+  AI weight 0.2, so an AI rarely liberates (R-V94).
+- **Subjugate** (`when` `subjugate`, `holds` `client`): open when the town is its owner's last settlement and 04's
+  vassal rules allow it (the vassal treaty is on and subordinate, the captor is no vassal, the owner is not the captor's
+  lord, the captor has fewer than `maxPerLord` vassals; an AI never subjugates a player's faction). Effect: 01's captives
+  taken, the town leaves `occupied` (it stays with its owner), opinion -20, and the war id goes to
+  `OverhaulRecord.subjugations`; `Wars.day` then ends the war that same day (after the engagement, or at the start of the
+  next day for a GameTest or admin engagement) with 01's `vassal_treaty` peace term, the captor the winner
+  (`Wars.makePeace`, so 04's `Subordination.submit`) (D-V152). AI weight 1.6, above Occupy at a capital (1.5).
+- **Sack's AI weight** for Raiding and Tribute rises from +0.9 to +1.2 (sack 1.5 against loot 1.4), because with 0.9
+  no AI ever chose Sack over Loot; at a capital Occupy (1.5) ties and comes first by order (D-V153).
+- `Wars.siegeWon` is now public (GameTests drive captures through it).
+
+Tests: `war/OverhaulCaptureTest` (10: adds liberate, subjugate and the Wars.day peace); GameTest
+`OverhaulCaptureGameTests.lootSackAndSubjugateTakeCaptivesLiberateFreesThem` (spec 10 test "loot, sack and subjugate
+take captives; liberate frees them": a Raiding and Tribute faction sacks a town, then loots the town a fallen faction
+founded, liberates it (that faction restored, the 4 captives the owner held from it freed), and subjugates a faction's
+last town, which becomes its vassal).
+
 ---
 
 ## 13. Time, pacing and performance

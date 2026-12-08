@@ -430,6 +430,7 @@ public final class DiplomacyService
         testSieges = null;
         testCapture = null;
         com.aexm.colonynations.overhaul.capture.Captures.settings = com.aexm.colonynations.overhaul.capture.Captures.Settings.off();
+        com.aexm.colonynations.overhaul.capture.Captures.drain();
         com.aexm.colonynations.overhaul.siege.SiegeCamps.settings = com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Crises.settings = com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.off();
         com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.off();

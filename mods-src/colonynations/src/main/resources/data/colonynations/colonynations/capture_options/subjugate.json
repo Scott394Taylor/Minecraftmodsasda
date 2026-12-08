@@ -1,0 +1,8 @@
+{
+  "order": 6,
+  "when": "subjugate",
+  "holds": "client",
+  "opinion": -20,
+  "captives": "take",
+  "aiBase": 1.6
+}

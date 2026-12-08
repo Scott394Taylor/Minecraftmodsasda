@@ -19,6 +19,6 @@
   ],
   "aiBase": 0.3,
   "aiGoals": {
-    "raiding_and_tribute": 0.9
+    "raiding_and_tribute": 1.2
   }
 }
