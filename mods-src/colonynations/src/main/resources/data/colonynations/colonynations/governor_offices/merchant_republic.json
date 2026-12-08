@@ -1,0 +1,13 @@
+{
+  "office": "rettore",
+  "specialisations": [
+    "order",
+    "military"
+  ],
+  "departure": false,
+  "sources": [
+    "V42",
+    "V43",
+    "V44"
+  ]
+}

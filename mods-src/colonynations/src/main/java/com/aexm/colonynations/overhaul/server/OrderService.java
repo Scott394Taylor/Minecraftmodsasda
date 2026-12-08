@@ -3,6 +3,8 @@ package com.aexm.colonynations.overhaul.server;
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.FakeOwners;
+import com.aexm.colonynations.core.GovernmentService;
+import com.aexm.colonynations.council.CouncilSeatModule;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.OutpostWallWorks;
 import com.aexm.colonynations.core.RealColonies;
@@ -14,9 +16,13 @@ import com.aexm.colonynations.overhaul.OverhaulClock;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
 import com.aexm.colonynations.overhaul.order.Allegiance;
 import com.aexm.colonynations.overhaul.order.FreeCities;
+import com.aexm.colonynations.overhaul.order.GovernorRecord;
+import com.aexm.colonynations.overhaul.order.Governors;
 import com.aexm.colonynations.overhaul.order.OrderDay;
 import com.aexm.colonynations.overhaul.order.PublicOrder;
+import com.aexm.colonynations.overhaul.region.ProvinceRecord;
 import com.aexm.colonynations.overhaul.region.RegionRules;
+import com.aexm.colonynations.overhaul.region.RegionStore;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -41,7 +47,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * ({@link OverhaulClock}) it measures the REAL colonies (happiness {@code IColony#getOverallHappiness}, guards
  * {@code IJob#isGuard}), runs the pure {@link OrderDay}, posts the faction changes, hands a REAL colony that became a Free
  * City (or joined a faction) to its new faction's FakePlayer as Outposts' {@code OutpostFates.handOver} does, and tells
- * the players who know the factions. A cession (Cession listener) sets the captured town's Allegiance to 40.
+ * the players who know the factions. A cession (Cession listener) sets the captured town's Allegiance to 40. Governors
+ * (design 6.2) run in the same day: a player's governor's seat holder is read from the capital colony's council seat
+ * ({@code GovernmentService.seatModule}); appointments and ends are logged and told.
  */
 public final class OrderService
 {
@@ -59,6 +67,11 @@ public final class OrderService
     };
     /** GameTest hook (null in play): measured inputs by settlement id instead of the colony's. */
     public static volatile Map<String, Allegiance.Inputs> testInputs;
+    /**
+     * GameTest hook (null in play): the region stores the daily run reads instead of the server's, so a test's own
+     * province exists where its towns stand ({@code GovernorGameTests}; the GameTest world generates no regions there).
+     */
+    public static volatile RegionRules.Stores testStores;
     private static int events;
 
     private OrderService()
@@ -70,6 +83,7 @@ public final class OrderService
     {
         Allegiance.settings = OverhaulConfig.allegianceSettings();
         PublicOrder.settings = OverhaulConfig.orderSettings();
+        Governors.settings = OverhaulConfig.governorSettings();
         if (!Allegiance.settings.enabled())
         {
             off();
@@ -95,13 +109,16 @@ public final class OrderService
         Allegiance.settings = new Allegiance.Settings(false, a.playerFreeCities(), a.joinDays(), a.rebellionDays(), a.rebellionCooldown());
         final PublicOrder.Settings o = PublicOrder.settings;
         PublicOrder.settings = new PublicOrder.Settings(false, o.bands(), o.rebellions());
+        final Governors.Settings g = Governors.settings;
+        Governors.settings = new Governors.Settings(false, g.aiAppoints(), g.aiMax(), g.cost());
     }
 
     /** Runs overhaul day {@code day} now (the daily path; also the command and GameTests). */
     public static OrderDay.Result run(final NationsService svc, final long day)
     {
         final WorldState state = svc.state();
-        final OrderDay.Result r = OrderDay.run(state, svc.content(), RegionRules.stores, s -> inputs(state, s), Allegiance.settings, state.day, day);
+        final OrderDay.Result r = OrderDay.run(state, svc.content(), stores(), s -> inputs(state, s), (n, g) -> holder(state, n, g),
+            Allegiance.settings, state.day, day);
         TERMS.clear();
         TERMS.putAll(r.terms());
         ORDER_TERMS.clear();
@@ -121,8 +138,90 @@ public final class OrderService
                 ColonyNations.LOGGER.error("[colonynations] allegiance event {} failed", e, ex);
             }
         }
+        for (final Governors.News g : r.governors())
+        {
+            governorNews(svc, g);
+        }
         svc.markDirty();
         return r;
+    }
+
+    /**
+     * Who holds a governor's seat now (design 6.2): an AI faction's councillor; for a player's faction the citizen on the
+     * seat in its capital colony, null when the seat is empty or closed, the saved name while the colony is not loaded.
+     */
+    public static String holder(final WorldState state, final Nation n, final GovernorRecord g)
+    {
+        return seatHolder(state, n, g.seat, g.name);
+    }
+
+    /** The holder of {@code seat} in faction {@code n} (see {@link #holder}); {@code unloaded} when its capital colony is not loaded. */
+    public static String seatHolder(final WorldState state, final Nation n, final String seat, final String unloaded)
+    {
+        if (n.isAi())
+        {
+            return Governors.aiHolder(n, seat);
+        }
+        final IColony colony = RealColonies.colony(state.settlement(n.capital));
+        if (colony == null)
+        {
+            return unloaded;
+        }
+        final CouncilSeatModule m = GovernmentService.seatModule(colony, seat);
+        final ICitizenData c = m == null ? null : m.getFirstCitizen();
+        return c == null ? null : c.getName();
+    }
+
+    /** The region stores of the daily run: the server's, or {@link #testStores} in a GameTest. */
+    private static RegionRules.Stores stores()
+    {
+        final RegionRules.Stores test = testStores;
+        return test != null ? test : RegionRules.stores;
+    }
+
+    /** "the province <name>" or the settlement's name, for a governor's target key. */
+    public static Component targetName(final WorldState state, final String target)
+    {
+        if (target.startsWith(Governors.SETTLEMENT))
+        {
+            final Settlement s = state.settlement(target.substring(Governors.SETTLEMENT.length()));
+            return Component.literal(s == null ? "?" : s.name);
+        }
+        final String[] k = target.substring(Governors.PROVINCE.length()).split("\\|");
+        final RegionRules.Stores stores = stores();
+        final RegionStore store = stores == null || k.length < 3 ? null : stores.store(k[0]);
+        final ProvinceRecord p = store == null ? null : store.province(k[1]);
+        return Component.translatable("colonynations.overhaul.governor.target.province", p == null || p.name == null ? k.length > 1 ? k[1] : "?" : p.name);
+    }
+
+    /** The faction's governor office name (governor_offices/, Historical Basis 22.1), or "Governor" without one. */
+    public static Component office(final com.aexm.colonynations.data.Content content, final Nation n)
+    {
+        final com.aexm.colonynations.data.GovernorOfficeDef d = n == null || n.government == null || content == null ? null
+            : content.governorOffices.get(n.government);
+        return d == null ? Component.translatable("colonynations.overhaul.governor.office.generic")
+            : Component.translatable("colonynations.overhaul.governor.office." + d.office);
+    }
+
+    /** A governor appointed or ended: a log line and a line to the players who know the faction. */
+    private static void governorNews(final NationsService svc, final Governors.News news)
+    {
+        final WorldState state = svc.state();
+        final GovernorRecord g = news.governor();
+        final Nation n = state.nation(g.faction);
+        final Component target = targetName(state, g.target);
+        if (news.end() == null)
+        {
+            ColonyNations.LOGGER.info("[colonynations] governors: {} of {} ({} seat) governs {} ({})", g.name, name(n), g.seat, target.getString(), g.spec);
+            news(svc, n, Component.translatable("colonynations.overhaul.governor.appointed", g.name,
+                Component.translatable("colonynations.ministry." + g.seat), target, office(svc.content(), n),
+                Component.translatable("colonynations.overhaul.governor.spec." + g.spec)));
+        }
+        else
+        {
+            ColonyNations.LOGGER.info("[colonynations] governors: {} of {} no longer governs {} ({})", g.name, name(n), target.getString(), news.end());
+            news(svc, n, Component.translatable("colonynations.overhaul.governor.ended", g.name, target, Component.translatable(news.end().key())));
+        }
     }
 
     /**
@@ -333,9 +432,11 @@ public final class OrderService
         ORDER_TERMS.clear();
         testInputs = null;
         testNoRaid = null;
+        testStores = null;
         events = 0;
         Allegiance.settings = Allegiance.Settings.defaults();
         PublicOrder.settings = PublicOrder.Settings.defaults();
+        Governors.settings = Governors.Settings.defaults();
         FreeCities.factionHeld = FreeCities::simulated;
         OverhaulClock.clear();
     }

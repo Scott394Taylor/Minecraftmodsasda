@@ -54,7 +54,7 @@ public final class OrderDay
      * province key ({@link PublicOrder#provinceKey}).
      */
     public record Result(List<Event> events, List<Factions.Change> changes, Map<String, Allegiance.Terms> terms,
-                         Map<String, PublicOrder.Terms> order, Map<String, Double> provinces)
+                         Map<String, PublicOrder.Terms> order, Map<String, Double> provinces, List<Governors.News> governors)
     {
     }
 
@@ -80,6 +80,20 @@ public final class OrderDay
     public static Result run(final WorldState state, final Content content, final RegionRules.Stores stores, final RealInputs real,
                              final Allegiance.Settings set, final long day, final long overhaulDay)
     {
+        return run(state, content, stores, real, null, set, day, overhaulDay);
+    }
+
+    /**
+     * As {@link #run(WorldState, Content, RegionRules.Stores, RealInputs, Allegiance.Settings, long, long)}, with the server's
+     * answer to who holds a governor's seat ({@code holders} null: an AI faction's council; a player's governor keeps its
+     * seat). Governors (design 6.2) run first, once a day, so the day's Allegiance and order see them.
+     */
+    public static Result run(final WorldState state, final Content content, final RegionRules.Stores stores, final RealInputs real,
+                             final Governors.Holders holders, final Allegiance.Settings set, final long day, final long overhaulDay)
+    {
+        Governors.keys(state, stores);
+        final List<Governors.News> governors = state.overhaul.orderDay != overhaulDay
+            ? Governors.day(state, content, holders, day, overhaulDay) : List.of();
         final List<Event> events = new ArrayList<>();
         final List<Factions.Change> changes = new ArrayList<>();
         final Map<String, Allegiance.Terms> terms = new LinkedHashMap<>();
@@ -155,7 +169,7 @@ public final class OrderDay
             ? province(state, content, stores, set, day, overhaulDay, events, changes) : Map.of();
         state.overhaul.orders.keySet().removeIf(id -> !counts(state, state.settlement(id)));
         state.overhaul.orderDay = overhaulDay;
-        return new Result(events, changes, terms, orderTerms, provinces);
+        return new Result(events, changes, terms, orderTerms, provinces, governors);
     }
 
     /**

@@ -1794,3 +1794,15 @@ paths:
   -2%); hook `testNoRaid`; news `colonynations.overhaul.order.band`. Config `overhaul.order` (`enabled`, `rebelBands`,
   `rebellions`). `PublicOrderTest` (11); GameTest `PublicOrderGameTests` (X 870000). R-V36 (REAL colonies' MineColonies
   output untouched), R-V37, R-V38; R-V34 resolved for simulated towns.
+- Spec 10 Phase 3 part 4 (0.120.0-overhaul8; overhaul design 6.3): governors. Data `governor_offices/` (13, from
+  `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`, schema, `data/GovernorOfficeDef`, validator `governor_checks` against
+  Historical Basis 22.8; departures Polis, Clan Chiefdom, Mining Free Town). Pure `overhaul/order/Governors` +
+  `GovernorRecord` in `OverhaulRecord.governors` keyed `province:<dim|province|faction>` or `settlement:<id>`;
+  `OrderRecord.province`/`provinceSeat` written by `Governors.keys`; `Governors.day` runs first in `OrderDay.run` (ends
+  GONE/LOST/VACANT, pays `Treasury.upkeep` `Category.UPKEEP`, AI appoints on `Ministries.councilDay`, `aiMax` 2).
+  Councillors only (D-V51). Share 1 province / 0.5 settlement, larger applies (D-V53): `Allegiance` +10, `PublicOrder`
+  +15 x share, `WorldSim` economy x1.10, growth x1.15, building defence +0.20 (simulated only, R-V39), `Culture`
+  culture and temple factors (`BorderService`), 07 devotion +5 (`ReligionDay`, Religion thread's file), seat VACANT via
+  `Governors.seatsAway` in 01's `GovernmentDay`. Server `OrderService` holders/news, hook `testStores`; command
+  `overhaul governor [appoint|dismiss]` (op 2, R-V41); Ledger settlement line. Config `overhaul.governors`.
+  `GovernorsTest` (9); GameTest `GovernorGameTests` (X 880000). D-V49..D-V53, R-V39..R-V41.

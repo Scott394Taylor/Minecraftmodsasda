@@ -143,6 +143,8 @@ public final class GovernmentDay
                 {
                     final int level = aiTownHall(state, n);
                     Ministries.updateAi(content, n, level);
+                    // Spec 10 governors (docs/overhaul/design.md 6.2): a councillor away governing leaves the seat vacant.
+                    com.aexm.colonynations.overhaul.order.Governors.seatsAway(state, n, level);
                     if (Ministries.councilDay(n, day))
                     {
                         Ministries.council(state, content, n, day, level);
@@ -151,6 +153,7 @@ public final class GovernmentDay
                 else if (ctx != null)
                 {
                     Ministries.updatePlayer(n, ctx);
+                    com.aexm.colonynations.overhaul.order.Governors.seatsAway(state, n, ctx.townHall());
                 }
             }
             if (cfg.stats())

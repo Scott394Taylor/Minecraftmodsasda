@@ -1,0 +1,12 @@
+{
+  "office": "jarl",
+  "specialisations": [
+    "military",
+    "order"
+  ],
+  "departure": false,
+  "sources": [
+    "V12",
+    "V13"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "office": "toqrikoq",
+  "specialisations": [
+    "economy",
+    "order"
+  ],
+  "departure": false,
+  "sources": [
+    "V29",
+    "V30"
+  ]
+}

@@ -36,6 +36,7 @@ FOLDERS = {
     "core_buildings": "core_building", "core_unlocks": "core_unlocks",
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
     "region_gen": "region_gen", "settlement_tiers": "settlement_tier",
+    "governor_offices": "governor_office",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -233,6 +234,28 @@ def tier_checks(data, lang, need):
         need(f"colonynations.overhaul.tier.{tid}" in lang, f"settlement_tiers {tid}: no lang name colonynations.overhaul.tier.{tid}")
     if "outpost" in tiers:
         need(tiers["outpost"].get("hutCap", -1) == -1, "settlement_tiers outpost: hutCap must be -1 (05's outpost rules cap outposts)")
+
+
+def governor_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 3 part 4 (docs/overhaul/design.md 6 and 6.1; spec 00 Rule 1): every government has a governor office,
+    each office and specialisation is named in the lang file, and each government's note names every source it cites;
+    every source is listed in Historical Basis 22.8 (docs/overhaul/historical-basis.md)."""
+    basis_path = os.path.join(mod_dir, "docs", "overhaul", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    offices = data.get("governor_offices", {})
+    for gov in data["governments"]:
+        need(gov in offices, f"government {gov}: no governor_offices file (design 6.1: 13 rows)")
+    for spec in ["economy", "order", "military", "faith", "growth", "culture"]:
+        need(f"colonynations.overhaul.governor.spec.{spec}" in lang, f"governor specialisation {spec}: no lang name")
+    for gid, o in offices.items():
+        need(gid in data["governments"], f"governor_offices {gid}: not a government id")
+        need(f"colonynations.overhaul.governor.office.{o['office']}" in lang, f"governor_offices {gid}: office {o['office']} has no lang name")
+        note = lang.get(f"colonynations.overhaul.governor.note.{gid}", "")
+        need(note != "", f"governor_offices {gid}: no note (what the sources document)")
+        for v in o["sources"]:
+            need(f"\n- {v} " in basis, f"governor_offices {gid}: Historical Basis 22.8 lists no source {v}")
+            need(re.search(rf"\b{v}\b", note) is not None, f"governor_offices {gid}: the note does not name its source {v}")
+        need(not o["departure"] or note.startswith("A departure"), f"governor_offices {gid}: a departure's note must say so first")
 
 
 def power_checks(data, lang, need):
@@ -1043,6 +1066,7 @@ def main(mod_dir):
     power_checks(data, lang, need)
     overhaul_checks(data, lang, need)
     tier_checks(data, lang, need)
+    governor_checks(mod_dir, data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)

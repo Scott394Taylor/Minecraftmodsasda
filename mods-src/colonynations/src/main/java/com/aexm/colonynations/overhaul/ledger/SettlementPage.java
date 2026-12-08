@@ -145,6 +145,16 @@ public final class SettlementPage
                     String.format(java.util.Locale.ROOT, "%.0f", ar.orderTarget), String.format(java.util.Locale.ROOT, "%.0f", ar.po),
                     String.format(java.util.Locale.ROOT, "%.2f", com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, st)))));
             }
+            // Phase 3 part 4 (design 6.2): the governor whose rule reaches it.
+            if (com.aexm.colonynations.overhaul.order.Governors.settings.enabled())
+            {
+                final com.aexm.colonynations.overhaul.order.GovernorRecord g = com.aexm.colonynations.overhaul.order.Governors.of(state, st);
+                out.add(g == null ? LedgerBlock.styled(Component.translatable(KEY + "governor_none"), LedgerBlock.MUTED)
+                    : LedgerBlock.text(Component.translatable(KEY + "governor", g.name,
+                        com.aexm.colonynations.overhaul.server.OrderService.office(c.service().content(), state.nation(g.faction)),
+                        Component.translatable("colonynations.overhaul.governor.spec." + g.spec),
+                        com.aexm.colonynations.overhaul.server.OrderService.targetName(state, g.target))));
+            }
             final com.aexm.colonynations.overhaul.order.MinorRecord minor = state.overhaul.minors.get(st.nation);
             if (minor != null)
             {
