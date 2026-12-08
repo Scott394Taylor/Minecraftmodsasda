@@ -603,7 +603,9 @@ public final class Network
         double freeBest = 0;
         for (final Settlement s : nodes)
         {
-            if (!connected(s) || !simulated.test(s))
+            // Outposts (spec 05, design 6 and 19, D-O108): an outpost's people are its garrison; they come with the founding
+            // and the staffing rule and never migrate in or out.
+            if (!connected(s) || !simulated.test(s) || Outposts.isOutpost(s))
             {
                 continue;
             }
