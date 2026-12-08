@@ -987,8 +987,9 @@ check every addon still needs.
   page registry API version 1 (`ledger/api/LedgerApi`, server-side providers returning page snapshots, updates every 10
   server ticks on change), Today, Realm and Diplomacy pages built from the Faction panel's server code; ledger design
   section 11. Spec 10's pages register through it. Phase 2 merged as PR #135. Phase 3a part 1 (0.109.0-ledger3a,
-  provisional): Government, War and Settlements pages through the Town Hall's Government bookmark (design 12). Next:
-  Phase 3a part 2 (hut window or Locate building, capital and Core Buildings pages, op-only controls), in-game checks.
+  provisional): Government, War and Settlements pages through the Town Hall's Government bookmark (design 12). Merged as
+  PR #137. Phase 3a part 2 (0.110.0-ledger3a2, provisional): the capital and Core Buildings page; hut window and Locate
+  building moved to Phase 3c (D-L24). Next: Phase 3b (Territory, Economy, Faith, Logistics, People), in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 

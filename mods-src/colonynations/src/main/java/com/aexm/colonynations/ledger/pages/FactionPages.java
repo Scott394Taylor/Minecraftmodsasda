@@ -110,6 +110,11 @@ public final class FactionPages
             {
                 return LinkId.cover(Chapter.REALM).toString();
             }
+            if (com.aexm.colonynations.core.CoreViews.TAB.equals(action))
+            {
+                // The capital's row opens the capital page (Capitals, with its Core Buildings), in II. Settlements.
+                return new LinkId(Chapter.SETTLEMENTS, TownHallPages.CAPITAL, null).toString();
+            }
             return REALM_TABS.contains(action) ? new LinkId(Chapter.REALM, action, null).toString() : null;
         });
         return new PageSnapshot(d.title(), out, d.status());
