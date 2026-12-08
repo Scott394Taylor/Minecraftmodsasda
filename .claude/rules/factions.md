@@ -1697,3 +1697,12 @@ paths:
   D-V22, D-V23, R-V17 (Xaero edges on a transparent centre `UNVERIFIED`), R-V18, R-V19 (needs Territory on for names
   and owners). `RegionLayerTest` (7); `RegionGameTests` checks the layer the server would send. The founding guard
   "region already settled" moved to Phase 2 with D-V17.
+- Spec 10 Phase 2 part 1 (0.111.0-overhaul3; overhaul design 1.6): where a new settlement may stand.
+  Pure `overhaul/region/RegionRules` (verdict UNKNOWN / NO_REGION = caller's old rule; SETTLED; FIRST; ADJACENT;
+  OUTPOST; NOT_ADJACENT) and `RegionStore.neighbours`; `RegionService` sets `RegionRules.stores` while `overhaul.regions`
+  is on. One branch each in `Founding.joinable`, `ExpansionBorderGuard.refusal` (any real player refused in a settled
+  region), `Outposts.check` (border check and its cap skipped in a region; 05's 30 chunks again) and `SiteWatcher`
+  (planning square set aside with reason `region`; near-spawn tries its next direction; a rescreen move into another
+  settlement's region is not made); `/colonynations overhaul region` says whether you may found there. D-V24 (readings),
+  R-V20 (towns planned before their cell is generated), R-V21 (closed).
+  `RegionRulesTest` (7); `RegionGameTests` checks the verdicts on the live store.

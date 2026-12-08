@@ -83,6 +83,19 @@ LANG = {
     "colonynations.command.overhaul.perf_none": "  No overhaul work has run yet.",
     "colonynations.command.overhaul.perf_tick": "  Server thread: %1$s ticks with overhaul work, worst %2$s ms, mean %3$s ms",
     "colonynations.command.overhaul.perf_sync": "  Map layer: %1$s blocks sent to players (%2$s KB), %3$s blocks checked",
+    "colonynations.command.overhaul.found_ok": "  A new settlement for %1$s may stand here: %2$s",
+    "colonynations.command.overhaul.found_no": "  A new settlement for %1$s may not stand here: %2$s",
+    # where a new settlement may stand under regions (design 1.2 and 1.6, D-V17)
+    "colonynations.overhaul.found.settled": "%1$s is already settled: %2$s stands in this region, and a region holds one settlement.",
+    "colonynations.overhaul.found.not_adjacent": "%1$s may only found a new settlement in a neutral region next to one it holds or one "
+                                                 "holding its outpost, and %2$s is not.",
+    "colonynations.overhaul.found.reason.unknown": "this region is not generated yet",
+    "colonynations.overhaul.found.reason.no_region": "no region here",
+    "colonynations.overhaul.found.reason.first": "the first settlement in this dimension may stand in any neutral region",
+    "colonynations.overhaul.found.reason.adjacent": "the region is neutral and next to one already held",
+    "colonynations.overhaul.found.reason.outpost": "the region is neutral and holds an outpost of the same faction",
+    "colonynations.overhaul.found.reason.settled": "%1$s already stands in this region",
+    "colonynations.overhaul.found.reason.not_adjacent": "the region is not next to one already held",
     # region and province names on the maps' tooltips (design 1.3)
     "colonynations.overhaul.map.tooltip.region": "Region: %1$s",
     "colonynations.overhaul.map.tooltip.island": "Island: %1$s",

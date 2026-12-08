@@ -1,12 +1,14 @@
 package com.aexm.colonynations.overhaul.command;
 
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.OverhaulPerf;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
 import com.aexm.colonynations.overhaul.region.CellResult;
 import com.aexm.colonynations.overhaul.region.ProvinceRecord;
 import com.aexm.colonynations.overhaul.region.RegionRecord;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.overhaul.region.RegionStore;
 import com.aexm.colonynations.overhaul.server.RegionService;
 import com.aexm.colonynations.overhaul.server.RegionWorker;
@@ -17,6 +19,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.Locale;
@@ -114,6 +117,17 @@ public final class OverhaulCommands
             final Nation n = owner == null ? null : svc.state().nation(owner);
             say(ctx, "province", p.regions.size(), cap == null ? "?" : cap.name,
                 n != null ? n.name : Component.translatable("colonynations.command.overhaul.province_none"));
+        }
+        // Where the asking player (or their faction) may found (design 1.6, D-V17): the same check the Town Hall guard uses.
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (player != null)
+        {
+            final Nation f = Factions.factionOf(svc.state(), player.getUUID().toString());
+            final RegionRules.Verdict v = RegionRules.check(store, svc.state(), f == null ? null : f.id, level.dimension().location().toString(),
+                chunkX, chunkZ, null);
+            say(ctx, v.allowed() ? "found_ok" : "found_no", f == null ? player.getName().getString() : f.name,
+                Component.translatable("colonynations.overhaul.found.reason." + v.reason().name().toLowerCase(Locale.ROOT),
+                    v.holder() == null ? "" : v.holder().name));
         }
         return 1;
     }

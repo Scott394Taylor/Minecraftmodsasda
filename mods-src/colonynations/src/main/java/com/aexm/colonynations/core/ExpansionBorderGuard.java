@@ -3,6 +3,7 @@ package com.aexm.colonynations.core;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.settlement.Materializer;
 import com.aexm.colonynations.territory.ExpansionBorder;
 import com.minecolonies.api.blocks.ModBlocks;
@@ -31,7 +32,8 @@ import java.util.UUID;
  * settlement or outpost in this dimension may not place a Town Hall for a new colony outside the faction's expansion
  * border. The first colony is free (no faction or no holding here yet), a Town Hall inside an existing colony is a
  * MineColonies matter, and the mod's own foundings (AI towns, outposts, capital kits: FakePlayers and the
- * {@link Materializer} and {@link OutpostService} windows) are never refused here.
+ * {@link Materializer} and {@link OutpostService} windows) are never refused here. While spec 10's regions are on
+ * ({@code overhaul.regions}), a spot that lies in a region follows {@link RegionRules} instead (overhaul design 1.6).
  * <p>
  * Two placement paths (MineColonies v1.21.1-1.1.1420): by hand, {@code EventHandler.handleEventCancellation} decides
  * on {@link PlayerInteractEvent.RightClickBlock} (both sides cancel there, the server decides), so this guard cancels
@@ -129,7 +131,9 @@ public final class ExpansionBorderGuard
 
     /**
      * The message when {@code player} may not start a new colony at {@code pos} (and sends it), else null. Only a real
-     * player whose faction holds a settlement or outpost in this dimension, at a spot no colony claims yet.
+     * player at a spot no colony claims yet: under spec 10's regions, any player in a region that already has a
+     * settlement, and a faction's player outside the regions next to its own; elsewhere, a player whose faction holds a
+     * settlement or outpost in this dimension, outside its expansion border.
      */
     private static Component refusal(final ServerPlayer player, final BlockPos pos)
     {
@@ -138,7 +142,7 @@ public final class ExpansionBorderGuard
             return null;
         }
         final NationsService svc = NationsService.current().orElse(null);
-        if (svc == null || !ExpansionBorder.settings.enabled())
+        if (svc == null || (!ExpansionBorder.settings.enabled() && !RegionRules.active()))
         {
             return null;
         }
@@ -148,11 +152,28 @@ public final class ExpansionBorderGuard
             return null; // inside an existing colony: MineColonies decides
         }
         final Nation n = Factions.factionOf(svc.state(), player.getUUID().toString());
-        if (n == null)
+        final String dim = level.dimension().location().toString();
+        // Spec 10 regions (overhaul design 1.2, D-V17, Scott 2026-12-08 "Regions replace it"): where the spot lies in a
+        // region, one settlement per region (for any player) and, for a faction, a region next to one it holds decide
+        // instead of the expansion border.
+        final RegionRules.Verdict verdict = RegionRules.settlement(svc.state(), n == null ? null : n.id, dim, pos.getX(), pos.getZ(), null);
+        if (verdict != null && verdict.decides())
+        {
+            if (verdict.allowed())
+            {
+                return null;
+            }
+            final Component msg = (verdict.reason() == RegionRules.Reason.SETTLED
+                ? Component.translatable("colonynations.overhaul.found.settled", verdict.region().name, verdict.holder().name)
+                : Component.translatable("colonynations.overhaul.found.not_adjacent", n == null ? "" : n.name, verdict.region().name))
+                .withStyle(ChatFormatting.RED);
+            player.sendSystemMessage(msg);
+            return msg;
+        }
+        if (n == null || !ExpansionBorder.settings.enabled())
         {
             return null;
         }
-        final String dim = level.dimension().location().toString();
         final ExpansionBorder.Zone zone = ExpansionBorder.zone(svc.state(), svc.content(), n, dim, pos.getX(), pos.getZ(),
             ExpansionBorder.Kind.SETTLEMENT);
         if (zone == null || zone.inside())
