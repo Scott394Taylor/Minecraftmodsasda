@@ -1039,8 +1039,10 @@ paths:
   R-O66 (charter paid in emerald items, not Economy's player treasury), R-O67 (MineColonies' Town Hall still shows the
   FakePlayer as owner), R-O68 (pending "Abandon" kept in memory only, forgotten at a restart). In game for Scott:
   "Charter" on an outpost held 10 days with 100 emeralds, then a 4th hut; "Abandon", then "Confirm".
-- Outposts Phase 5b part 1 (0.92.0-outposts5b1,after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
-  5faec1a, then merge f5feeba of main 13975fe (Capitals PR #107, tests and docs, no version bump); PR pending):
+- Outposts Phase 5b part 1 (0.92.0-outposts5b1, after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
+  5faec1a, then merge f5feeba of main 13975fe (Capitals PR #107, tests and docs, no version bump); PR #111, merged
+  2026-12-08 (merge dc48b3a), CI green on head a0c5a18 (run 47955661893, 52 of 52 GameTests; the first run,
+  47951234379, failed only the known flaky `ProvisionGameTests` WAIT_CROPS stage, unrelated)):
   government outpost forms, their game effects, `allowsOutposts` and the codex; as-built notes in outposts design 12.1
   (and 7.8, 8.4, 9.1, 10.3, 11.3, 13, 14, 18; in-game check 13 in 18.1). Phase 5b is now three parts (D-O102): part 2
   government-keyed wall styles for sunreach and jadecourt and the optional compact hub style; part 3 the soak (R-O58),
@@ -1078,9 +1080,47 @@ paths:
   water chunk within 3 chunks, a game number), R-O70 (codex rows and form huts unseen in game; AI Merchant Republic
   outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
   outpost; a market in a Merchant Republic outpost.
-- Next in this thread: Outposts Phase 5b part 2 (government-keyed wall styles for sunreach and jadecourt, the optional
-  compact hub style), then part 3 (soak including R-O58, risk register update, spec 05 completion report) (D-O102)
-  (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Outposts Phase 5b part 2 (0.93.0-outposts5b2, provisional: the next free minor on `main` at merge; Economy PR #112
+  and Capitals PR #113 also want the next minor; branch `claude/project-thread-y3grm8`, restarted from main dc48b3a
+  after PR #111 merged, commit 1197e98 (cherry-pick of 8c57941); built, PR pending): government wall styles for
+  sunreach and jadecourt; as-built notes in outposts design 12.2 (and 2.2, 5.5, 7.6, 7.7, 7.9, 13, 14, 17, 18; in-game
+  check 14 in 18.1). `wall_styles/<id>.json` (9 files from `tools/textgen/outposts.py`; schema `wall_style.schema.json`
+  gains `named`): polis (O25) level 1 rubble enclosure (cobblestone, 2 high, no crenels), level 2 limestone-faced wall
+  (andesite body on a cobblestone footing, 4 high), towers andesite on cobblestone; sultanate (O26) palanka (three
+  blocks wide, oak logs on both faces, dirt between, 3 high, dirt bank row), tall palanka (coarse dirt core and bank, 5
+  high), towers oak logs on coarse dirt; shogunate (O15, O17) wooden barrier (dark oak log posts on a dirt bank),
+  granite wall (4 high), towers granite (a walled outpost stays a departure, D-O23 unchanged); holy_lordship (O29, home
+  sites) wooden palisade (jungle logs on a dirt bank), masonry wall with a palisade (cobblestone 3 high, 2 rows of
+  jungle logs on top, 5 high), towers cobblestone; sapa_empire (O6) low cut-block wall (stone bricks, 2 high),
+  cut-block wall three blocks thick (stone brick faces, cobblestone core, 4 high), towers stone bricks. Pharaonic
+  Throne generic (Old Kingdom material `UNVERIFIED`, O21); Merchant Republic its culture's style. Lookup unchanged
+  (`Content.wallStyle(culture, government)`: form's `wallStyle`, else the government's, else the culture's, else
+  generic, D-O13); a government style wins in any culture. Stand-ins (andesite for gray limestone, stone bricks for cut
+  blocks, cobblestone for Maya masonry, dark oak and jungle logs, oak logs for the palanka) are look choices (D-O107).
+  Per-piece materials for simulated building (levels 1, 2, 3) keep each level's generic total: polis stone 6, 12, 36;
+  sultanate wood 6, 12, 36; holy_lordship wood 6, then stone 8 + wood 4, then stone 30 + wood 6; sapa_empire stone 6,
+  12, 36; shogunate the default. Level names: `WallStyleDef.Level.named`, `WallStyleDef.levelKey(style, level)`
+  (`colonynations.wall_style.<style>.level.<level>`, else `colonynations.wall.level.<level>`), used by
+  `GovernmentService` wall rows (Government page and Outpost window) and `/colonynations outpost wall` lines; new row
+  `colonynations.gov.outposts.wall.style` "Wall style: %1$s"; 20 lang keys (4,944 after the rebase on main). D-O105:
+  `OutpostRecord.wallStyle` (additive, record version 1, schema 2); `WallDay.pin(content, nation, record)` pins the
+  faction's style when a level starts on a wall with no piece, clears it while no piece stands and nothing is raised,
+  pins a standing wall without a pin (saved before this part) to `content.wallStyle(culture, null)`; `WallDay.style` read-only; called by `WallDay.day`, `WallDay.build` and
+  `OutpostWallWorks.style` (every build, paste, repair and check), so a capture (`Fates.taken`) or a reform
+  (`Governments.reform`) no longer rebuilds a standing wall in another style. `tools/blueprints/gen_walls.py`: shapes
+  `palisade`, `masonry` (`crenels`, `top`, `height`), `thick` (`outer`, `core`, `bank`); gate opening max(2, height -
+  1), no lintel on a wall 2 high; optional `tower` materials; logs upright; 137 files (61 existing byte-identical,
+  `--check` in CI). Validator `wall_style_checks`: a named level needs its lang name; one style per government. Not
+  built: the compact hub style (D-O106; the faction style's Town Hall meets the deliverable). Tests:
+  `outpost/WallStylesTest` (6); `WallBuildTest` style test (polis -> polis, pharaonic -> generic, 9 styles); GameTest
+  `OutpostWallBuildGameTests#theWallBlueprintsLoadFromTheJar` loads 135 blueprints, timeout 400 -> 800 ticks; pure
+  suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it. R-O71 (new
+  shapes unseen in game; thick walls fill rows 1 to 3 of the cell), R-O72 (a wall saved before this part assumed in its culture's
+  style). In game for Scott (design 18.1 check 14): an outpost of each of the five governments raised to level 3;
+  shapes, gates, towers, wall rows.
+- Next in this thread: Outposts Phase 5b part 3 (soak including R-O58, risk register update, spec 05 completion report)
+  (D-O102) (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the
+  repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
