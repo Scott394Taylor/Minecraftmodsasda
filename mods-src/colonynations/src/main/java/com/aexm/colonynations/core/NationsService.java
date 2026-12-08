@@ -102,6 +102,7 @@ public final class NationsService
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
         com.aexm.colonynations.economy.EconomySettings.reset();
+        EmeraldCountryService.clear();
         OutpostColonies.clear();
         OutpostWalls.clear();
         OutpostWallWorks.clear();

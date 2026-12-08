@@ -82,6 +82,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
     public static final ModConfigSpec.IntValue ECONOMY_REFORM_DAYS;
     public static final ModConfigSpec.DoubleValue ECONOMY_REFORM_STABILITY;
+    // Emerald Economy Phase 4b part 1 (design 5.1, 5.2, 20.11): emerald country and mining
+    public static final ModConfigSpec.BooleanValue ECONOMY_MINING;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ECONOMY_EXTRA_BIOMES;
     /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
     public static final ModConfigSpec.BooleanValue RELIGION;
     public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
@@ -850,6 +853,13 @@ public final class NationsConfig
             .defineInRange("reformTransitionDays", 30, 1, 3650);
         ECONOMY_REFORM_STABILITY = b.comment("Stability target lost while a faction's exchange mode changes after a reform.")
             .defineInRange("reformStability", 5.0, 0.0, 100.0);
+        b.push("geography");
+        ECONOMY_MINING = b.comment("Phase 4b (design 5.2): simulated AI towns mine emeralds each dawn, price_rules emeraldsPerMineLevel x richness",
+                "x their miner levels. Richness is the share of the 9 x 9 chunks around a town whose biome is emerald country.").define("mining", true);
+        ECONOMY_EXTRA_BIOMES = b.comment("Biome ids added to emerald country (design 5.1), on top of the biome tag colonynations:emerald_biomes and the",
+                "biomes whose generation places an ore of #c:ores/emerald (read at server start).")
+            .defineListAllowEmpty("extraBiomes", List.of(), () -> "", o -> o instanceof String);
+        b.pop();
         b.pop();
 
         b.push("religion");

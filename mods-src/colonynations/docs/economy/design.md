@@ -1157,3 +1157,36 @@ a fair), `PricesTest.anExchangeDampsPriceDrift` (the damping formula, and a shor
 after a dawn). TradeGameTests stage 5b covers two cases: selling in person is refused below Friendly and allowed at
 Friendly or better, buying is not refused; and a town switched to the Sapa Empire refuses in-person trade and lists no
 goods.
+
+### 20.11 Phase 4b part 1 (emerald country and mining)
+
+Code: pure `economy/geo/EmeraldCountry` (the biome set, `richness`, `mineLevels`, `mined`, `mines`, `dawn`, `applySet`,
+`fingerprint`), server `core/EmeraldCountryService` (scan, sampling, `biomeAt`, `richnessNow`), `Settlement.emeraldRichness`
+(-1 until sampled), `EconomyRecord.emeraldSet`, `price_rules` field `emeraldsPerMineLevel`, biome tag
+`colonynations:emerald_biomes` (from `tools/textgen/economy.py`), config `economy.geography.mining` and
+`economy.geography.extraBiomes`.
+
+- **Emerald country** (5.1, D-E31). On the first economy tick after a server starts, a biome is emerald country if it is
+  in the tag `colonynations:emerald_biomes`, or if its generation settings place an ore feature whose target block is in
+  `#c:ores/emerald` or is emerald ore (nested features included), or if it is in `extraBiomes`. The tag lists the ten
+  vanilla biomes and eleven Terralith biomes as optional entries (`"required": false`, so a missing one is skipped;
+  Terralith 2.6.2's data is `UNVERIFIED`). NeoForge's `Biome#getGenerationSettings` returns the settings after biome
+  modifiers (NeoForge 1.21.1 `Biome.java.patch`), so the scan also sees ores a mod adds that way. The set is logged:
+  "Colony Nations economy: N emerald biomes (n from the tag, m place emerald ore): [...]". A biome whose features cannot
+  be read is logged and left to the tag.
+- **Richness** (5.2, D-E32). R = the share of the 81 chunks within 4 chunks of the town's centre (a 9 x 9 square) whose
+  biome is emerald country, rounded to 3 places. The biome comes from the dimension's biome source at each chunk's
+  centre and at y 256, above any surface, where the overworld gives the surface biome; no chunk is loaded or generated.
+  The server samples 9 chunks a tick, so a town takes nine ticks, one town at a time, and keeps the result. When the
+  set read at start differs from the one saved (`EconomyRecord.emeraldSet`, a count and a hash), every town samples
+  again. Territory is not used: a town's square is the design's "without territory" case for every town.
+- **Mining** (5.2, D-E33). Each dawn, before taxes, every AI town that is simulated or materialized (not a player's, not
+  a ruin, not of an ended faction) with R > 0 mines `emeraldsPerMineLevel x R x the sum of its miner levels` (price_rules,
+  0.10) into its purse, booked `mined` (created money). Design 5.2's worked example (R 0.75, a level 3 and a level 1
+  mine) gives 0.30 a day. The legacy purse refill still runs (4b part 2 replaces it), so the money supply grows faster
+  than before until then (R-E33).
+
+Tests: `EmeraldCountryTest` (4: the worked example; richness 0.333 for 3 of 9 columns; only AI towns in emerald country
+mine, booked as created, `mining` off; a changed set resamples). GameTest `EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks`
+(batch `colonynations_economy`): the ten vanilla biomes are in the set, plains and desert are not, the ore scan alone
+finds all ten and not plains, and richness far away is in 0..1 without loading the chunk (the 81 lookups' time is logged).

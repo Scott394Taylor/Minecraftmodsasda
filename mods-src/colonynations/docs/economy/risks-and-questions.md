@@ -239,3 +239,26 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   Neutral. With the economy on, that now needs Friendly or better (the spec's default), and in-person trade with a Sapa
   Empire or Shogunate town is refused (design 7.3). Selling through the Town Hall's Nations page is unchanged. In-game
   check for Scott: is Friendly the right bar for selling in person?
+
+## Added in Phase 4b part 1
+
+- **D-E31 Emerald country is the tag plus the ore scan plus the config list.** Design 5.1 asked for a runtime scan with
+  the tag as a fallback. Built: all three are joined, so a biome the scan misses (Terralith's emerald peaks, which has an
+  emerald geode rather than an ore feature) still counts through the tag. The Terralith entries are optional and their
+  ids `UNVERIFIED` for 2.6.2.
+- **D-E32 Richness is the surface biome in a 9 x 9 chunk square.** Design 5.2 used the town's territory when there is
+  one. Built: every town uses the 4-chunk square around its centre (the design's case without territory), and the biome
+  is read at y 256, so it is the surface biome a player sees on the map. Sampled once and kept; sampled again when the
+  biome set changes. A game choice.
+- **D-E33 Mining is for AI towns, the rate lives in price_rules.** Design 5.2 named a config key
+  `economy.geography.emeraldsPerMineLevel`. Built: the rate is the `price_rules` field `emeraldsPerMineLevel` (0.10), like
+  the other money rates, and the config has an on/off switch `economy.geography.mining`. Materialized AI towns mine too
+  (their real miners' ore goes to no one). Player colonies never get simulated emeralds.
+- **R-E33 Mining adds money while the purse refill still runs.** Until 4b part 2 turns the refill off, a town in emerald
+  country with mines gains both. With the default rate a town with R = 1 and 10 mine levels mines 1 emerald a day, less
+  than the refill of a town of 20 people (6 a day), so the effect is small. The soak in part 2 measures it.
+- **R-E34 Underground biomes are not counted.** Emerald ore is placed by the biome at the ore's own position, so a
+  mountain chunk whose underground is a cave biome has less ore than its surface suggests. Richness reads the surface
+  only. The GameTest world is flat, so richness on a real server is only checked for range and for not loading chunks;
+  in-game check for Scott: the log line at start lists the emerald biomes his pack has.
+

@@ -16,5 +16,6 @@
   "unpaidWagesStability": 2,
   "mintPerOreUnit": 0.25,
   "mintCap": 2,
-  "mintBufferDays": 7
+  "mintBufferDays": 7,
+  "emeraldsPerMineLevel": 0.1
 }

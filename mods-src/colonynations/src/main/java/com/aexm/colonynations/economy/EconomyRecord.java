@@ -75,6 +75,11 @@ public final class EconomyRecord
     public Map<String, Double> minted = new LinkedHashMap<>();
     /** The day {@link #minted} is for; an older day means nothing was struck yet today. */
     public long mintDay = -1;
+    /**
+     * Phase 4b part 1 (design 5.1, 20.11): the fingerprint of the emerald biome set the towns' richness was sampled
+     * against; a different set (a pack change) makes every town sample again.
+     */
+    public String emeraldSet = "";
 
     /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
     public static final class ModeState

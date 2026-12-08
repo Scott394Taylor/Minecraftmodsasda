@@ -40,6 +40,8 @@ public final class PriceRulesDef
     public double mintPerOreUnit = 0.25;
     public double mintCap = 2;
     public int mintBufferDays = 7;
+    /** Emerald country (design 5.2; Phase 4b): emeralds a simulated town mines a day per miner level x its richness. */
+    public double emeraldsPerMineLevel = 0.10;
 
     public void repair()
     {
@@ -59,6 +61,7 @@ public final class PriceRulesDef
         mintPerOreUnit = Math.max(0.01, mintPerOreUnit);
         mintCap = Math.max(0, mintCap);
         mintBufferDays = Math.max(0, mintBufferDays);
+        emeraldsPerMineLevel = Math.max(0, emeraldsPerMineLevel);
     }
 
     private static double clamp(final double v, final double lo, final double hi)

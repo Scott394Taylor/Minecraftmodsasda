@@ -60,6 +60,8 @@ public final class EconomyService
         {
             countNow(svc);
         }
+        // Phase 4b part 1 (design 5.1, 20.11): emerald country read once, towns' richness sampled a slice a tick.
+        EmeraldCountryService.tick(svc);
     }
 
     /**
@@ -290,6 +292,9 @@ public final class EconomyService
         {
             NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.PriceSpikeEvent(sp.settlement(), sp.resource(), sp.mean(), sp.price()));
         }
+        // Phase 4b part 1 (design 5.2, 20.11): AI towns mine emeralds into their purses before taxes take their share.
+        EmeraldCountryService.applySettings();
+        com.aexm.colonynations.economy.geo.EmeraldCountry.dawn(state, svc.content(), state.day);
         // Phase 4a part 1 (design 11.1, 11.2, 6): coin taxes, coin wages and the simulated Mint, at today's prices.
         // Part 2 (design 20.9): player colonies' taxes, unless War 'N Taxes taxes them (D-E7).
         com.aexm.colonynations.economy.tax.Taxes.playerTaxes = !warNTaxes();
