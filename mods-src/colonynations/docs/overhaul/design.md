@@ -578,7 +578,7 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
 - Outposts keep every rule of 05, including its 30-chunk `outposts.maxDistanceChunks`. Scott's expansion border
   applies only while `regions` is off (D-V17, section 17).
 
-### 3.3 As built (Phase 3 part 1, 0.116.0-overhaul6 provisional): site tiers and hut caps
+### 3.3 As built (Phase 3 part 1, 0.117.0-overhaul6): site tiers and hut caps
 
 - **Tier** (pure `overhaul/tier/SiteTiers.of`): null without a faction, for a ruin, or where no region stands (regions
   off, a cell not generated, open sea); else OUTPOST for 05's outposts, FACTION_CAPITAL for the faction's capital
@@ -667,7 +667,7 @@ casus belli (reconquest, section 8.4).
 - A REAL AI colony that becomes a Free City changes owner with `IPermissions#setOwner` to the new minor faction's
   FakePlayer, as `core/OutpostFates.handOver` does for outposts (ground truth item 5, GameTested for outposts).
 
-### 4.3 As built (Phase 3 part 2, provisional version): Allegiance and Free Cities
+### 4.3 As built (Phase 3 part 2, 0.119.0-overhaul7 provisional): Allegiance and Free Cities
 
 - **Clock** (`overhaul/OverhaulClock`, D-V15): the overworld's game time / 24000, set by `RegionService.tick` each tick;
   -1 before the first tick. The day's update runs once when the clock passes `OverhaulRecord.orderDay`.
@@ -773,7 +773,7 @@ towns do.
   lowest Allegiance becomes a Free City (4.2); for Scott's own colony it is instead 3 days with no output and Allegiance
   -20 (Q-V4).
 
-### 5.3 As built (Phase 3 part 3, provisional version): Public Order
+### 5.3 As built (Phase 3 part 3, 0.119.0-overhaul7 provisional): Public Order
 
 - **Who has an order value**: every settlement with an Allegiance (`OrderDay.counts`, 4.3). Saved in the same
   `OrderRecord` (`order` O, `orderTarget` O*, `po` its province's Public Order; additive, a save from before reads 0).

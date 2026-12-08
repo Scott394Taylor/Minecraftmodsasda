@@ -1679,6 +1679,13 @@ paths:
   `KeybindRegistry.UNBOUND` skipped by `internalConflicts`, D-L30). `ClientPayloads.onOpenFactionPanel` (Capitals "Show")
   opens diplomacy/faction or settlements in the book, falls back to the panel when off (D-L31). Realm/faction settlement
   rows link to `settlements/settlement/<id>` only when spec 10 registered that page (D-L32).
+- Ledger Phase 3c part 1 merged as PR #142 (0.114.0). Part 2 (0.116.0-ledger3c2, provisional; design 15):
+  `ledger/pages/HutPages` (module "huts", page `settlements/buildings[/<colony id>:<dimension>]`): own player colonies
+  with `ACCESS_HUTS`, then each colony's buildings with a client action `client:hut:<colony>,<x>,<y>,<z>,<dim>` (pure
+  `ledger/book/HutAction`, RANGE 15); no access and no colony give the same line. Client `ledger/client/HutClient`:
+  "Open" within 15 blocks (closes the book, `IBuildingView#openGui(false)`), else "Locate" (MineColonies'
+  `HighlightManager` + `TimedBoxRenderData` 60 s, a core-package class: R-L20; chat line with distance and direction).
+  Links at the end of the Settlements cover and the capital page (`HutPages.withLink`). D-L33 (no layer over the book).
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1745,7 +1752,7 @@ paths:
   booked by `MoneyLedger.playerSpent` (new; Economy thread approved, with `Category.LAND` and `economy.py` "land").
   Numbers in `region_gen/culture.json`; config `overhaul.borders.buying`. `PurchaseTest` (9); `BorderGameTests` stage
   BUY. R-V26 (AI rarely buys), R-V27.
-- Spec 10 Phase 3 part 1 (0.116.0-overhaul6 provisional; overhaul design 3.3): site tiers and hut caps. Pure
+- Spec 10 Phase 3 part 1 (0.117.0-overhaul6; overhaul design 3.3): site tiers and hut caps. Pure
   `overhaul/tier/SiteTiers` (FACTION_CAPITAL = `Nation.capital`, PROVINCE_CAPITAL = holder of its province's capital
   region, OUTPOST = 05, MINOR otherwise; null without a region), data `settlement_tiers/` (minor 15, others -1;
   `SettlementTierDef`, validator `tier_checks`), `BuildPlanner.siteCap` set by `WorldSim` (AI towns, D-V35), server
@@ -1755,7 +1762,7 @@ paths:
   unedited). Config `overhaul.tiers` (`enabled`, `playerSettlementCaps`, `undoExtraHuts`), command `overhaul tier`, a
   line on the Ledger page `settlements/settlement`. `SiteTiersTest` (5); GameTest `TierGameTests` (X 830000, hook
   `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals come after Public Order.
-- Spec 10 Phase 3 part 2 (provisional version; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
+- Spec 10 Phase 3 part 2 (0.119.0-overhaul7 provisional; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
   (overworld game time / 24000, D-V15), pure `overhaul/order/` (`Allegiance` terms and step, `OrderRecord` in
   `OverhaulRecord.orders`, `OrderDay` once per overhaul day, `FreeCities` form and join rule, `MinorRecord` in
   `OverhaulRecord.minors`), `BorderRecord.lastSurplus`. Minor factions are AI nations with `Nation.minor` (D-V39); they
@@ -1765,7 +1772,7 @@ paths:
   Server `overhaul/server/OrderService` (REAL colony handed over as `OutpostFates.handOver`; Cession listener sets 40;
   hook `testInputs`). `FactionEvent.FREE_CITY`. Config `overhaul.allegiance`, command `overhaul allegiance`, Ledger line.
   `AllegianceTest` (8); GameTest `AllegianceGameTests` (X 850000). R-V31..R-V35.
-- Spec 10 Phase 3 part 3 (provisional version; overhaul design 5.3): Public Order. Pure `overhaul/order/PublicOrder`
+- Spec 10 Phase 3 part 3 (0.119.0-overhaul7 provisional; overhaul design 5.3): Public Order. Pure `overhaul/order/PublicOrder`
   (terms of 5.1: Hap, Food from CN food days or a player colony's mean saturation, Tax from 06's AI coin tax +
   storehouse shares or the player's wage rate, Gar, Conq, Capt, Rel from 07's conquest risings; Dec and governor 0;
   step 0.2 max 10; m = 1 + min(0, PO)/200; bands below -50; rebellion at -100) and `OrderDay.province` (PO per province
