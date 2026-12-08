@@ -36,6 +36,30 @@ public final class WallStyleDef
         public Map<String, String> segments = new LinkedHashMap<>();
         /** Resource id -> amount per piece (per tower on the towers level), for simulated building. */
         public Map<String, Double> materials = new LinkedHashMap<>();
+        /**
+         * Phase 5b part 2 (design 12.2): the level has a name of its own (lang {@code colonynations.wall_style.<style>.level.<level>}),
+         * for a style whose blocks the generic level names do not describe (a rubble enclosure is no palisade).
+         */
+        public boolean named;
+    }
+
+    /**
+     * Lang key of wall level {@code level} (0 none, 1 palisade, 2 stone, 3 towers) in {@code style}: the style's own name
+     * for the level when it has one ({@link Level#named}), else the generic {@code colonynations.wall.level.<level>}.
+     */
+    public static String levelKey(final WallStyleDef style, final int level)
+    {
+        if (level <= 0)
+        {
+            return "colonynations.wall.level.none";
+        }
+        final int n = Math.min(level, LEVELS.size());
+        final Level l = style == null ? null : style.level(n);
+        if (l != null && l.named && style.id != null)
+        {
+            return "colonynations.wall_style." + style.id + ".level." + l.id;
+        }
+        return "colonynations.wall.level." + LEVELS.get(n - 1);
     }
 
     /** The level with this number (1 palisade, 2 stone, 3 towers), or null. */

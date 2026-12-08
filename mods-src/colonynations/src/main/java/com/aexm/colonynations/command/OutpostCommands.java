@@ -189,12 +189,12 @@ public final class OutpostCommands
         // Phase 2b (design 7.7, 7.8): level, rating (guards of a simulated outpost from part 2; a real one's counted at dawn, part 3), the
         // level being raised to, and the next level's cost (Rule 9)
         final Nation owner = svc.state().nation(s.nation);
-        final WallStyleDef style = svc.content().wallStyle(owner == null ? null : owner.culture, owner == null ? null : owner.government);
+        final WallStyleDef style = com.aexm.colonynations.outpost.WallDay.style(svc.content(), owner, r);
         final OutpostRulesDef rules = svc.content().outpostRules();
         final int level = WallBuild.level(p);
         final int guards = com.aexm.colonynations.outpost.WallDay.guards(s, r);
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
-        say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(level)), style == null ? "-" : style.id,
+        say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(style, level)), style == null ? "-" : style.id,
             r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), guards, s.morale, readiness,
                 svc.content().outpostForm(owner == null ? null : owner.government).bonus.garrison)), WallBuild.towersBuilt(p), p.towers.size(), guards);
         if (r.wallDamaged >= 0 || !com.aexm.colonynations.outpost.wall.WallPlace.toPlace(p).isEmpty())
@@ -203,7 +203,7 @@ public final class OutpostCommands
         }
         if (r.wallTarget > level)
         {
-            say(ctx, "colonynations.command.outpost.wall.raising", Component.translatable(levelKey(r.wallTarget)),
+            say(ctx, "colonynations.command.outpost.wall.raising", Component.translatable(levelKey(style, r.wallTarget)),
                 r.wallTarget >= WallBuild.MAX_LEVEL ? WallBuild.towersBuilt(p) : WallBuild.builtAt(p, r.wallTarget),
                 r.wallTarget >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces());
             return 1;
@@ -215,7 +215,7 @@ public final class OutpostCommands
         final WallBuild.Cost c = WallBuild.cost(p, level + 1, rules, style, guards, s.morale, readiness);
         final StringBuilder materials = new StringBuilder();
         c.materials.forEach((k, v) -> materials.append(materials.length() == 0 ? "" : ", ").append(r2(v)).append(' ').append(k));
-        say(ctx, "colonynations.command.outpost.wall.next", Component.translatable(levelKey(level + 1)), r2(c.fee),
+        say(ctx, "colonynations.command.outpost.wall.next", Component.translatable(levelKey(style, level + 1)), r2(c.fee),
             materials.length() == 0 ? "-" : materials.toString(), c.pieces, level + 1 >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces(),
             c.days, r2(c.ratingAfter));
         return 1;
@@ -249,7 +249,8 @@ public final class OutpostCommands
         }
         final int level = com.aexm.colonynations.outpost.WallRaise.raise(r);
         svc.markDirty();
-        say(ctx, "colonynations.command.outpost.wall.raised", s.name, Component.translatable(levelKey(level)));
+        say(ctx, "colonynations.command.outpost.wall.raised", s.name,
+            Component.translatable(levelKey(com.aexm.colonynations.outpost.WallDay.style(svc.content(), svc.state().nation(s.nation), r), level)));
         return 1;
     }
 
@@ -277,9 +278,9 @@ public final class OutpostCommands
         return 1;
     }
 
-    private static String levelKey(final int level)
+    private static String levelKey(final WallStyleDef style, final int level)
     {
-        return "colonynations.wall.level." + (level <= 0 ? "none" : WallStyleDef.LEVELS.get(Math.min(level, WallStyleDef.LEVELS.size()) - 1));
+        return WallStyleDef.levelKey(style, level);
     }
 
     private static final String[] FACING = {"north", "east", "south", "west"};

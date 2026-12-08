@@ -163,7 +163,8 @@ public class WallBuildTest
         assertEquals("valeborn", content.wallStyle("valeborn", "monarchy").id);
         assertEquals("stonehold", content.wallStyle("stonehold", "military_order_state").id);
         assertEquals("northfolk", content.wallStyle("northfolk", null).id);
-        assertEquals("generic", content.wallStyle("sunreach", "polis").id, "no sourced style yet (design 12.2)");
+        assertEquals("polis", content.wallStyle("sunreach", "polis").id, "keyed by government since Phase 5b part 2 (design 12.2)");
+        assertEquals("generic", content.wallStyle("sunreach", "pharaonic_throne").id, "Old Kingdom wall material UNVERIFIED (O21)");
         assertEquals("generic", content.wallStyle(null, null).id);
         final List<String> pieces = java.util.Arrays.stream(Piece.values()).filter(x -> x != Piece.NONE).map(Piece::id).toList();
         for (final WallStyleDef s : content.wallStyles.values())
@@ -171,7 +172,7 @@ public class WallBuildTest
             assertTrue(s.complete(pieces), s.id + " misses a piece");
             assertEquals("Colony Nations Walls", s.pack);
         }
-        assertEquals(4, content.wallStyles.size());
+        assertEquals(9, content.wallStyles.size(), "4 culture styles and generic, 5 government styles (Phase 5b part 2)");
     }
 
     @Test

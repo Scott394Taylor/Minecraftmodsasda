@@ -95,8 +95,11 @@ public final class OutpostWallBuildGameTests
 
     // --------------------------------------------------------------------------------------- blueprints load
 
-    /** R-O35/R-O36: the 62 wall blueprints are found in the jar's pack and have the size and anchor the builder expects. */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "colonynations_outpostbuild")
+    /**
+     * R-O35/R-O36: the wall blueprints (135 since Phase 5b part 2: nine styles of fifteen) are found in the jar's pack and
+     * have the size and anchor the builder expects.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "colonynations_outpostbuild")
     public static void theWallBlueprintsLoadFromTheJar(final GameTestHelper helper)
     {
         final ServerLevel level = helper.getLevel();
