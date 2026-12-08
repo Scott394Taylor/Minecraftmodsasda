@@ -52,6 +52,8 @@ public final class Chronicle
     private final List<Entry> entries = new ArrayList<>();
     /** month -> chapter -> count. */
     private final TreeMap<Long, Map<Chapter, Integer>> months = new TreeMap<>();
+    /** How many entries were ever added: the sequence number of the next one ("since you last looked" markers). */
+    private long added;
 
     /** Adds an entry (kept in day order; an older day is inserted in place). */
     public void add(final Entry e)
@@ -62,6 +64,7 @@ public final class Chronicle
             i--;
         }
         entries.add(i, e);
+        added++;
         while (entries.size() > MAX_ENTRIES)
         {
             fold(entries.remove(0));
@@ -86,6 +89,24 @@ public final class Chronicle
     }
 
     /** Full entries, oldest first. */
+    /** How many entries were ever added (folded ones included). */
+    public long added()
+    {
+        return added;
+    }
+
+    /** Sets the count after a load (never below the entries kept). */
+    public void added(final long count)
+    {
+        added = Math.max(count, entries.size());
+    }
+
+    /** The sequence number of the entry at {@code index} of {@link #entries()}. */
+    public long seq(final int index)
+    {
+        return added - entries.size() + index;
+    }
+
     public List<Entry> entries()
     {
         return List.copyOf(entries);
@@ -108,6 +129,7 @@ public final class Chronicle
     {
         entries.clear();
         months.clear();
+        added = 0;
         for (final Summary s : summaries)
         {
             months.computeIfAbsent(s.month(), m -> new java.util.EnumMap<>(Chapter.class)).merge(s.chapter(), s.count(), Integer::sum);

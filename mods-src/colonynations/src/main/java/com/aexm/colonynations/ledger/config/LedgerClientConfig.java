@@ -14,6 +14,7 @@ public final class LedgerClientConfig
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.EnumValue<BookLayout.Choice> LAYOUT;
     public static final ModConfigSpec.BooleanValue ANIMATIONS;
+    public static final ModConfigSpec.BooleanValue TOASTS;
 
     static
     {
@@ -22,6 +23,7 @@ public final class LedgerClientConfig
         LAYOUT = b.comment("AUTO: two pages when they fit the screen at full size, else one page. SPREAD or SINGLE: always that layout.")
             .defineEnum("layout", BookLayout.Choice.AUTO);
         ANIMATIONS = b.comment("Animate page turns (render only; any click skips it).").define("animations", true);
+        TOASTS = b.comment("Show a toast when a Critical alert arrives (the alert stays on Today either way).").define("toasts", true);
         b.pop();
         SPEC = b.build();
     }
@@ -38,6 +40,20 @@ public final class LedgerClientConfig
     public static boolean animations()
     {
         return !SPEC.isLoaded() || ANIMATIONS.get();
+    }
+
+    public static boolean toasts()
+    {
+        return !SPEC.isLoaded() || TOASTS.get();
+    }
+
+    public static void setToasts(final boolean on)
+    {
+        if (SPEC.isLoaded())
+        {
+            TOASTS.set(on);
+            TOASTS.save();
+        }
     }
 
     /** Saves a changed option (the Settings chapter's buttons). */

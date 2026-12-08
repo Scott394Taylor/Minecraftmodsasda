@@ -44,6 +44,7 @@ public final class LedgerModule
         com.aexm.colonynations.ledger.pages.BookmarkPages.register();
         com.aexm.colonynations.ledger.pages.HutPages.register();
         com.aexm.colonynations.ledger.pages.TrackPages.register();
+        com.aexm.colonynations.ledger.pages.DecisionPages.register();
         modBus.addListener(com.aexm.colonynations.ledger.imc.LedgerImc::process);
         if (FMLEnvironment.dist.isClient())
         {

@@ -138,7 +138,9 @@ public final class TrackPages
     static void latest(final LedgerContext c, final List<LedgerBlock> out)
     {
         final List<Chronicle.Entry> seen = visible(c.state(), c.uuid(), data(c).chronicle().entries(), null);
-        out.add(LedgerBlock.link(Component.translatable("colonynations.ledger.chron.latest"), LinkId.cover(Chapter.CHRONICLE).toString()));
+        final int fresh = fresh(c).size();
+        out.add(LedgerBlock.link(fresh == 0 ? Component.translatable("colonynations.ledger.chron.latest")
+            : Component.translatable("colonynations.ledger.chron.latest_new", fresh), LinkId.cover(Chapter.CHRONICLE).toString()));
         for (int i = seen.size() - 1, n = 0; i >= 0 && n < TODAY_CHRONICLE; i--, n++)
         {
             out.add(entry(seen.get(i)));
@@ -152,8 +154,21 @@ public final class TrackPages
         final Chapter filter = c.link().entity().isEmpty() ? null : Chapter.byId(c.link().entity());
         final List<Chronicle.Entry> all = data(c).chronicle().entries();
         final List<Chronicle.Entry> seen = visible(c.state(), c.uuid(), all, null);
+        // "Since you last looked": entries added after the player's marker are marked, then the marker moves on.
+        final Set<Chronicle.Entry> fresh = fresh(c);
+        final LedgerSavedData data = data(c);
+        final LedgerMemory memory = data.of(c.uuid());
+        if (memory.chronicleSeen() != data.chronicle().added())
+        {
+            memory.chronicleSeen(data.chronicle().added());
+            data.setDirty();
+        }
         final List<LedgerBlock> out = new ArrayList<>();
         out.add(LedgerBlock.text(Component.translatable("colonynations.ledger.chron.intro", seen.size())));
+        if (!fresh.isEmpty())
+        {
+            out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.chron.since", fresh.size()), LedgerBlock.GOOD));
+        }
         // Filter links: every chapter that has a visible entry, and "all".
         final Set<Chapter> chapters = EnumSet.noneOf(Chapter.class);
         seen.forEach(e -> chapters.add(e.chapter()));
@@ -183,7 +198,7 @@ public final class TrackPages
                 day = e.day();
                 out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.chron.day", String.valueOf(day)), LedgerBlock.HEADER));
             }
-            out.add(entry(e));
+            out.add(fresh.contains(e) ? entry(e, true) : entry(e));
         }
         // Older months: counts only (the factions of a summary are not kept, so they count every entry of the world).
         for (final Chronicle.Summary s : data(c).chronicle().summaries())
@@ -199,9 +214,32 @@ public final class TrackPages
 
     static LedgerBlock entry(final Chronicle.Entry e)
     {
-        final Component t = Component.translatable("colonynations.ledger.chron.line", String.valueOf(e.day()), text(e.key(), e.args()));
+        return entry(e, false);
+    }
+
+    /** One Chronicle line; {@code fresh}: added since the player last looked. */
+    static LedgerBlock entry(final Chronicle.Entry e, final boolean fresh)
+    {
+        final Component t = Component.translatable(fresh ? "colonynations.ledger.chron.line_new" : "colonynations.ledger.chron.line",
+            String.valueOf(e.day()), text(e.key(), e.args()));
         final LinkId to = LinkId.parse(e.link());
         return to == null ? LedgerBlock.text(t) : LedgerBlock.link(t, to.toString());
+    }
+
+    /** The visible entries added since the player's marker ("since you last looked"), by identity. */
+    static Set<Chronicle.Entry> fresh(final LedgerContext c)
+    {
+        final LedgerSavedData data = data(c);
+        final Chronicle chronicle = data.chronicle();
+        final long since = data.of(c.uuid()).chronicleSeen();
+        final List<Chronicle.Entry> all = chronicle.entries();
+        final Set<Chronicle.Entry> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (int i = all.size() - 1; i >= 0 && chronicle.seq(i) >= since; i--)
+        {
+            out.add(all.get(i));
+        }
+        out.retainAll(visible(c.state(), c.uuid(), List.copyOf(out), null));
+        return out;
     }
 
     /**

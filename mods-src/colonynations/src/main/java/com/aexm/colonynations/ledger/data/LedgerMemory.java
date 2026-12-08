@@ -26,6 +26,8 @@ public final class LedgerMemory
     private LinkId last = LinkId.CONTENTS;
     private final Map<Chapter, History.Place> places = new EnumMap<>(Chapter.class);
     private boolean bookGiven;
+    /** The Chronicle's sequence number up to which this player has looked ("since you last looked", Phase 4). */
+    private long chronicleSeen;
     private final com.aexm.colonynations.ledger.track.Alerts alerts = new com.aexm.colonynations.ledger.track.Alerts();
 
     /** The player's alerts and muted chapters (Phase 4). */
@@ -47,6 +49,16 @@ public final class LedgerMemory
     public Map<Chapter, History.Place> places()
     {
         return Map.copyOf(places);
+    }
+
+    public long chronicleSeen()
+    {
+        return chronicleSeen;
+    }
+
+    public void chronicleSeen(final long seq)
+    {
+        chronicleSeen = Math.max(0, seq);
     }
 
     public boolean bookGiven()

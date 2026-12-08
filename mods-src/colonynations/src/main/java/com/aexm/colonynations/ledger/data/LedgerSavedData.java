@@ -92,6 +92,7 @@ public final class LedgerSavedData extends SavedData
         try
         {
             d.chronicle.restore(entries(tag.getList(WORLD + "chronicle", Tag.TAG_COMPOUND)), summaries(tag.getList(WORLD + "months", Tag.TAG_COMPOUND)));
+            d.chronicle.added(tag.getLong(WORLD + "added"));
         }
         catch (final RuntimeException e)
         {
@@ -122,6 +123,7 @@ public final class LedgerSavedData extends SavedData
                 }
                 m.places(places);
                 m.bookGiven(p.getBoolean("given"));
+                m.chronicleSeen(p.getLong("seen"));
                 final List<Alert> alerts = new ArrayList<>();
                 final ListTag al = p.getList("alerts", Tag.TAG_COMPOUND);
                 for (int i = 0; i < al.size(); i++)
@@ -183,6 +185,7 @@ public final class LedgerSavedData extends SavedData
             }
             p.put("places", list);
             p.putBoolean("given", e.getValue().bookGiven());
+            p.putLong("seen", e.getValue().chronicleSeen());
             final ListTag al = new ListTag();
             for (final Alert a : e.getValue().alerts().all())
             {
@@ -204,6 +207,7 @@ public final class LedgerSavedData extends SavedData
             ch.add(entryTag(en));
         }
         tag.put(WORLD + "chronicle", ch);
+        tag.putLong(WORLD + "added", chronicle.added());
         final ListTag mo = new ListTag();
         for (final Chronicle.Summary sm : chronicle.summaries())
         {
