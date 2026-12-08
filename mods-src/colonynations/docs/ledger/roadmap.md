@@ -96,8 +96,8 @@ page; a Faith policy change from the book.
 
 Status: part 1 built in 0.114.0-ledger3c (provisional), design section 14, checklist `docs/ledger/migration.md`: the
 Town Hall bookmark windows open their page in the book, chapter keys (unbound), the Capitals "Show" link opens the
-book, settlement rows link to spec 10's settlement page when it exists. Part 2: "Open hut window" in range and
-"Locate building" (D-L2), the hut-window rows of the checklist (D-L32).
+book, settlement rows link to spec 10's settlement page when it exists; merged as PR #142. Part 2 built in
+0.116.0-ledger3c2 (provisional), design section 15: the Buildings page, "Open" within 15 blocks, else "Locate" (D-L2, D-L33).
 
 - Spec section 7 table, as the code really is (R-L15): Faction panel merged into the book and retired; Town Hall
   Nations and Government bookmarks link to their chapters; the Nations Ledger page becomes the Chronicle (Phase 4) and

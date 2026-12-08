@@ -40,6 +40,7 @@ public final class LedgerModule
         // Phase 3b: Territory, Economy (trade and projects) and Faith; Logistics and People from other mods over IMC.
         com.aexm.colonynations.ledger.pages.TerritoryPages.register();
         com.aexm.colonynations.ledger.pages.BookmarkPages.register();
+        com.aexm.colonynations.ledger.pages.HutPages.register();
         modBus.addListener(com.aexm.colonynations.ledger.imc.LedgerImc::process);
         if (FMLEnvironment.dist.isClient())
         {

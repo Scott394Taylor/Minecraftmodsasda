@@ -12,6 +12,13 @@ import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.LinkId;
 import com.aexm.colonynations.ledger.imc.LedgerImc;
 import com.aexm.colonynations.ledger.pages.TownHallLinks;
+import com.aexm.colonynations.ledger.pages.HutPages;
+import com.aexm.colonynations.ledger.book.HutAction;
+import com.aexm.colonynations.clergy.ClergyBuildings;
+import com.aexm.colonynations.religion.Temples;
+import com.ldtteam.structurize.api.RotationMirror;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
@@ -274,6 +281,32 @@ public final class LedgerChaptersGameTests
             check(window.left().size() == raw.left().size() + 1 && (TownHallLinks.PREFIX + "government/council").equals(window.left().get(0).action()),
                 "the Government window's first row does not open the book at government/council");
             note("Town Hall bookmarks link to " + expected.size() + " book pages; the window's first row opens the book");
+
+            // 7. Phase 3c part 2: the Buildings page lists the colony's huts with the hut button; a stranger sees none.
+            final int hx = X + 8;
+            final int hz = Z + 4;
+            final BlockPos hutPos = new BlockPos(hx, TerrainProbe.baseHeight(level, hx, hz), hz);
+            final var hutBlock = ClergyBuildings.TEMPLE_BLOCK.get();
+            final BlockState hutState = hutBlock.defaultBlockState();
+            level.setBlock(hutPos, hutState, 3);
+            hutBlock.onBlockPlacedByBuildTool(level, hutPos, hutState, player, new ItemStack(hutBlock), RotationMirror.NONE,
+                Temples.PACK_NAMES.get("valeborn"), Temples.path("parish_church", 1));
+            check(colony.getServerBuildingManager().getBuilding(hutPos) != null, "the test hut did not register");
+            final String dim = level.dimension().location().toString();
+            final String colonyLink = Chapter.SETTLEMENTS.id() + "/" + HutPages.PAGE + "/" + HutPages.entity(colony.getID(), dim);
+            final PageSnapshot list = page(level, player, new LinkId(Chapter.SETTLEMENTS, HutPages.PAGE, ""), "");
+            check(list.blocks().stream().anyMatch(b -> colonyLink.equals(b.link())), "the Buildings list does not link to the colony: " + text(list));
+            final PageSnapshot cover = page(level, player, LinkId.cover(Chapter.SETTLEMENTS), "");
+            check(cover.blocks().stream().anyMatch(b -> b.hasLink() && b.link().startsWith(Chapter.SETTLEMENTS.id() + "/" + HutPages.PAGE)),
+                "the Settlements cover does not link to the Buildings page");
+            final PageSnapshot huts = page(level, player, LinkId.parse(colonyLink), "");
+            final String want = new HutAction(colony.getID(), hutPos.getX(), hutPos.getY(), hutPos.getZ(), dim).encode();
+            check(huts.blocks().stream().anyMatch(b -> want.equals(b.action()) && b.isClientAction()), "no hut button " + want + " on " + text(huts));
+            final ServerPlayer stranger = QuietPlayer.create(level, "CNLedgerStranger");
+            final PageSnapshot seen = page(level, stranger, LinkId.parse(colonyLink), "");
+            check(seen.blocks().stream().noneMatch(LedgerBlock::hasAction) && text(seen).contains("colonynations.ledger.huts.no_access"),
+                "a stranger sees the colony's buildings: " + text(seen));
+            note("Buildings page: " + huts.blocks().size() + " lines, hut button " + want + "; a stranger sees none");
             note("PASSED");
         }
         finally

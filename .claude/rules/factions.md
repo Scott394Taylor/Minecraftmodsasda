@@ -1679,6 +1679,13 @@ paths:
   `KeybindRegistry.UNBOUND` skipped by `internalConflicts`, D-L30). `ClientPayloads.onOpenFactionPanel` (Capitals "Show")
   opens diplomacy/faction or settlements in the book, falls back to the panel when off (D-L31). Realm/faction settlement
   rows link to `settlements/settlement/<id>` only when spec 10 registered that page (D-L32).
+- Ledger Phase 3c part 1 merged as PR #142 (0.114.0). Part 2 (0.116.0-ledger3c2, provisional; design 15):
+  `ledger/pages/HutPages` (module "huts", page `settlements/buildings[/<colony id>:<dimension>]`): own player colonies
+  with `ACCESS_HUTS`, then each colony's buildings with a client action `client:hut:<colony>,<x>,<y>,<z>,<dim>` (pure
+  `ledger/book/HutAction`, RANGE 15); no access and no colony give the same line. Client `ledger/client/HutClient`:
+  "Open" within 15 blocks (closes the book, `IBuildingView#openGui(false)`), else "Locate" (MineColonies'
+  `HighlightManager` + `TimedBoxRenderData` 60 s, a core-package class: R-L20; chat line with distance and direction).
+  Links at the end of the Settlements cover and the capital page (`HutPages.withLink`). D-L33 (no layer over the book).
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
