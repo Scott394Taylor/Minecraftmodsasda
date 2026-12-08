@@ -1748,6 +1748,12 @@ materials.
   start on the background thread, so a changed style pack is noticed; the GameTest logs how long a read takes); the
   pack's `version` comes from the key. A folder is only ever deleted or replaced when its name starts with
   `colonynations_capitals_`.
+  It is a cache, not world data (single-player audit SP-6, Realm Ledger PR #129): it holds nothing world-specific (the
+  seed is FNV-1a of pack name, pack version, government, building, level and generator version, `GenRandom`; no world
+  seed), every world in the instance shares it, and deleting a `colonynations_capitals_*` folder with Minecraft closed
+  only costs regeneration at the next start, which writes the same buildings under the same name. It stays in the game
+  folder rather than the world folder because Structurize registers packs for the whole game session, not per world
+  (`UNVERIFIED` whether a pack can be unregistered when a world closes).
 - **Registration** (D-C79): the background thread calls `StructurePacks.discoverPackAtPath(dir, false, mods, false,
   "Local")`, as Structurize's `ServerStructurePackLoader.onServerStarting` does from its IO pool
   (storage/ServerStructurePackLoader.java:76-101 at Structurize 1.0.840; `Constants.LOCAL` = "Local",
