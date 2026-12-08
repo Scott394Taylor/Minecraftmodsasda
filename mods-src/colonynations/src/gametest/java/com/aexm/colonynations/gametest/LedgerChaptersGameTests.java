@@ -303,9 +303,9 @@ public final class LedgerChaptersGameTests
             final String want = new HutAction(colony.getID(), hutPos.getX(), hutPos.getY(), hutPos.getZ(), dim).encode();
             check(huts.blocks().stream().anyMatch(b -> want.equals(b.action()) && b.isClientAction()), "no hut button " + want + " on " + text(huts));
             final ServerPlayer stranger = QuietPlayer.create(level, "CNLedgerStranger");
-            final PageSnapshot seen = page(level, stranger, LinkId.parse(colonyLink), "");
-            check(seen.blocks().stream().noneMatch(LedgerBlock::hasAction) && text(seen).contains("colonynations.ledger.huts.no_access"),
-                "a stranger sees the colony's buildings: " + text(seen));
+            final PageSnapshot strangerPage = page(level, stranger, LinkId.parse(colonyLink), "");
+            check(strangerPage.blocks().stream().noneMatch(LedgerBlock::hasAction) && text(strangerPage).contains("colonynations.ledger.huts.no_access"),
+                "a stranger sees the colony's buildings: " + text(strangerPage));
             note("Buildings page: " + huts.blocks().size() + " lines, hut button " + want + "; a stranger sees none");
             note("PASSED");
         }
