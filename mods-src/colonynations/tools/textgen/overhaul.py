@@ -594,6 +594,120 @@ for _did, _note in DECREE_NOTES.items():
     DECREE_LANG["colonynations.overhaul.decree.note." + _did] = _note
 
 
+# Phase 5 part 1 (design 8.4): the grievance one faction gets against another per transgression (data grievance_rules/).
+# value: the grievance added; early: the multiplier for a treaty broken within earlyBreakDays of signing; continues: the
+# transgression lasts (an occupied capital, a forced conversion) and slows the victim's decay while it does. Game rules
+# with the design's starting values, not a historical claim (spec 10 section 6.3 names the transgressions).
+GRIEVANCE_RULES = {
+    "denounce": dict(value=20),
+    "war": dict(value=30),
+    "surprise_war": dict(value=60),
+    "broken_promise": dict(value=25),
+    "refused_promise": dict(value=10),
+    "treaty_break": dict(value=30, early=1.5),
+    "claimed_region": dict(value=15),
+    "capital_occupied": dict(value=40, continues=True),
+    "loot": dict(value=25),
+    "raze": dict(value=50),
+    "forced_conversion": dict(value=20, continues=True),
+}
+
+GRIEVANCE_NAMES = {
+    "denounce": "denounced us", "war": "declared war on us", "surprise_war": "a surprise war on us",
+    "broken_promise": "broke a promise to us", "refused_promise": "refused us a promise", "treaty_break": "broke a treaty with us",
+    "claimed_region": "settled in a region we claim", "capital_occupied": "occupies our capital", "loot": "looted a settlement of ours",
+    "raze": "razed a settlement of ours", "forced_conversion": "converted a settlement of ours by force",
+}
+
+_LEADER = "colonynations.overhaul.ledger.leader."
+DIPLOMACY_LANG = {
+    # Reliability levels (design 8.3): this project's own names
+    "colonynations.overhaul.reliability.oath_breaker": "Oath-breaker",
+    "colonynations.overhaul.reliability.doubtful": "Doubtful",
+    "colonynations.overhaul.reliability.fair": "Fair",
+    "colonynations.overhaul.reliability.steadfast": "Steadfast",
+    "colonynations.overhaul.reliability.honourable": "Honourable",
+    # deal refusals (diplomacy/ProposalEvaluator.Reason) and the declaration rule (war/Wars#check)
+    "colonynations.reason.unreliable": "They sign no alliance or defensive pact with an Oath-breaker (Reliability below 20).",
+    "colonynations.reason.needs_friendship": "An alliance or defensive pact needs a declared friendship running or held in the last 30 days.",
+    "colonynations.reason.denounced": "A denouncement between you is running.",
+    "colonynations.war.refused.friends": "A declared friendship between them is running.",
+    # opinion modifiers
+    "colonynations.overhaul.modifier.denounced": "Denounced us",
+    "colonynations.overhaul.modifier.grievances_seen": "Wronged our friends",
+    # the world's diplomatic log
+    "colonynations.overhaul.log.denounced": "%1$s denounced %2$s.",
+    "colonynations.overhaul.log.denounce_ended": "The denouncement of %2$s by %1$s ended.",
+    "colonynations.overhaul.log.formal_war": "%1$s now holds a casus belli of formal war against %2$s.",
+    # chat news to the members of both factions and to players who know both
+    "colonynations.overhaul.denounce.news.made": "%1$s has denounced %2$s.",
+    "colonynations.overhaul.denounce.news.formal_war": "%1$s now holds a casus belli of formal war against %2$s.",
+    "colonynations.overhaul.denounce.news.ended": "The denouncement of %2$s by %1$s has ended.",
+    # Denouncements.Verdict
+    "colonynations.overhaul.denounce.ok": "Denounced.",
+    "colonynations.overhaul.denounce.off": "Denouncements are off in this world.",
+    "colonynations.overhaul.denounce.invalid": "There is no such faction.",
+    "colonynations.overhaul.denounce.unmet": "Your faction has not met them.",
+    "colonynations.overhaul.denounce.at_war": "You are at war with them already.",
+    "colonynations.overhaul.denounce.friends": "A declared friendship between you is running: friends cannot denounce each other.",
+    "colonynations.overhaul.denounce.allied": "You are bound to them by an alliance, defensive pact or vassal treaty.",
+    "colonynations.overhaul.denounce.already": "You denounce them already.",
+    # the Realm Ledger's leader page, diplomacy/leader[/<faction>]
+    _LEADER + "title": "Leaders and their word",
+    _LEADER + "off": "The overhaul's diplomacy rules are off in this world (overhaul.diplomacy in colonynations-overhaul-server.toml).",
+    _LEADER + "no_faction": "You belong to no faction.",
+    _LEADER + "unknown": "Your faction has not met this faction.",
+    _LEADER + "reliability_them": "%1$s: Reliability %2$s of 100 (%3$s). Every AI faction adds %4$s to the value of a deal with them.",
+    _LEADER + "reliability_you": "Your faction, %1$s: Reliability %2$s of 100 (%3$s). Every AI faction adds %4$s to the value of a deal with you.",
+    _LEADER + "oath_breaker": "No AI faction signs an alliance or defensive pact with %1$s while its Reliability is below 20. It recovers 0.15 a day up to 60.",
+    _LEADER + "grievance_them": "Their grievance against you: %1$s (last: %2$s). It takes %3$s off the value of your deals to them.",
+    _LEADER + "grievance_them_none": "They hold no grievance against you.",
+    _LEADER + "grievance_them_cb": "At 60 or more they hold the casus belli Grievances against you: a war they declare costs them no Reliability.",
+    _LEADER + "grievance_you": "Your grievance against them: %1$s (last: %2$s). An AI faction would take %3$s off the value of their deals.",
+    _LEADER + "grievance_you_none": "You hold no grievance against them.",
+    _LEADER + "grievance_you_cb": "At 60 or more you hold the casus belli Grievances against them: a war you declare costs you no Reliability.",
+    _LEADER + "continuing": "Still going on, so the grievance fades slowly: %1$s",
+    _LEADER + "friends": "Declared friendship: %1$s days left. Neither side may denounce or declare war on the other.",
+    _LEADER + "friends_held": "Your declared friendship ended recently: an alliance or defensive pact may still be signed for %1$s more days.",
+    _LEADER + "friends_none": "No declared friendship. An alliance or defensive pact needs one running or held in the last 30 days.",
+    _LEADER + "denouncing": "You denounce them: %1$s days left. Your casus belli of formal war comes in %2$s days.",
+    _LEADER + "denouncing_cb": "You denounce them: %1$s days left. You hold a casus belli of formal war against them.",
+    _LEADER + "denounced_by": "They denounce you: %1$s days left. Their casus belli of formal war comes in %2$s days.",
+    _LEADER + "denounced_by_cb": "They denounce you: %1$s days left. They hold a casus belli of formal war against you.",
+    _LEADER + "denounce_offer": "Denounce %1$s before the world.",
+    _LEADER + "denounce": "Denounce...",
+    _LEADER + "denounce_warn": "Denounce %1$s? For %2$s days open borders between you end and cannot be signed again, they think less of you (-20), "
+                               "their grievance against you becomes %3$s, and after %4$s days you hold a casus belli of formal war against them.",
+    _LEADER + "denounce_confirm": "Confirm the denouncement.",
+    _LEADER + "confirm": "Denounce",
+    _LEADER + "denounced": "You denounced %1$s.",
+    _LEADER + "back": "Back to your faction",
+    _LEADER + "none_met": "Your faction has met no other faction yet.",
+    _LEADER + "known": "Factions you have met",
+    _LEADER + "row": "%1$s: Reliability %2$s (%3$s); their grievance against you %4$s, yours against them %5$s %6$s",
+    _LEADER + "tag_friends": "[friends]",
+    _LEADER + "tag_denouncing": "[you denounce them]",
+    _LEADER + "tag_denounced": "[they denounce you]",
+    # /colonynations overhaul diplomacy ... (op)
+    "colonynations.command.overhaul.diplomacy_off": "The overhaul's diplomacy rules are off (overhaul.diplomacy).",
+    "colonynations.command.overhaul.diplomacy_no_faction": "No such faction: %1$s",
+    "colonynations.command.overhaul.diplomacy_no_own": "You belong to no faction; name one with: diplomacy faction <id>",
+    "colonynations.command.overhaul.diplomacy_head": "%1$s (%2$s): Reliability %3$s (%4$s), deal value %5$s; overhaul day %6$s, diplomacy last ran on day %7$s, Colony Nations day %8$s",
+    "colonynations.command.overhaul.diplomacy_grievance": "  grievance of %1$s against %2$s: %3$s (last %4$s on day %5$s; continuing: %6$s; casus belli held: %7$s)",
+    "colonynations.command.overhaul.diplomacy_friend": "  declared friendship with %1$s: %2$s days left",
+    "colonynations.command.overhaul.diplomacy_denounce": "  %1$s denounces %2$s: %3$s days left, formal war in %4$s days",
+    "colonynations.command.overhaul.diplomacy_denounce_cb": "  %1$s denounces %2$s: %3$s days left, formal war casus belli held",
+    "colonynations.command.overhaul.diplomacy_day": "Diplomacy day %1$s: %2$s step(s); %3$s grievance score(s), %4$s third-party modifier(s), %5$s grievances claim(s), %6$s denouncement(s); AI denounced: %7$s",
+    "colonynations.command.overhaul.diplomacy_refused": "Refused: %1$s",
+    "colonynations.command.overhaul.diplomacy_denounced": "%1$s denounced %2$s.",
+    "colonynations.command.overhaul.diplomacy_grievance_bad": "Unknown rule or faction, or the same faction twice (rules: %1$s).",
+    "colonynations.command.overhaul.diplomacy_grievance_added": "Grievance of %1$s against %2$s: +%3$s, now %4$s.",
+    "colonynations.command.overhaul.diplomacy_reliability_set": "%1$s: Reliability %2$s (%3$s).",
+}
+for _gid, _name in GRIEVANCE_NAMES.items():
+    DIPLOMACY_LANG["colonynations.overhaul.grievance." + _gid] = _name
+
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
@@ -610,5 +724,9 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "governor_offices", gid + ".json"), g)
     for did, d in DECREES.items():
         write_json(os.path.join(data, "decrees", did + ".json"), decree_file(d))
+    assert set(GRIEVANCE_RULES) == set(GRIEVANCE_NAMES)
+    for gid, g in GRIEVANCE_RULES.items():
+        write_json(os.path.join(data, "grievance_rules", gid + ".json"), g)
     lang.update(LANG)
     lang.update(DECREE_LANG)
+    lang.update(DIPLOMACY_LANG)

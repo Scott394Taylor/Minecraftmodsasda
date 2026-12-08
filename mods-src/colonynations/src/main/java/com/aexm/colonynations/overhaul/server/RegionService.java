@@ -148,6 +148,7 @@ public final class RegionService
         TierCapService.clear();
         CapitalWallWorks.clear();
         OrderService.clear();
+        DiplomacyService.clear();
         DIMS.clear();
         SYNC.clear();
         PERF.reset();
@@ -159,6 +160,8 @@ public final class RegionService
     {
         // Design 13.1 (D-V15): spec 10's daily rules count the overworld's game time.
         OverhaulClock.set(svc.server().overworld().getGameTime());
+        // Phase 5 (design 8.8): Reliability, grievances, friendship and denouncement need the master switch, not regions.
+        DiplomacyService.tick(svc);
         if (!OverhaulConfig.regions())
         {
             RegionRules.stores = null;

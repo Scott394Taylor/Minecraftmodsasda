@@ -61,6 +61,9 @@ neoForge {
             systemProperty 'colonynations.overhaul.autoPlan', 'false'
             // Spec 10 culture borders replace 03's model only in the dimension a test names (BorderService.testDimension).
             systemProperty 'colonynations.overhaul.cultureBorders', 'false'
+            // Spec 10 Phase 5 (design 8.8): Reliability, grievances, friendship and denouncement stay off for the other modules'
+            // tests (their wars and deals keep 01's numbers); the overhaul's DiplomacyGameTests sets DiplomacyRules.settings itself.
+            systemProperty 'colonynations.overhaul.diplomacyRules', 'false'
             jvmArgument '-Xmx4G'
         }
     }

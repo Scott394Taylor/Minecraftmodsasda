@@ -328,12 +328,18 @@ public final class AiDiplomacy
                 }
             };
         // Balance of Power Phase 3b (docs/power/design.md section 13.3): shared threats and strategies change a treaty's value.
-        return ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content, s.aggressiveness(), ctx,
+        final ProposalEvaluator.Result res = ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content,
+            s.aggressiveness(), ctx,
             Goals.treatyValue(state, content, evaluator, other)
                 + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, evaluator, other, def)
                 + Subordination.value(state, content, evaluator, other, def)
                 // Religion Phase 5a (design 8.1): +5 between factions of one state religion.
-                + com.aexm.colonynations.religion.FaithRelations.treatyValue(state, evaluator, other));
+                + com.aexm.colonynations.religion.FaithRelations.treatyValue(state, evaluator, other)
+                // Spec 10 Phase 5 (docs/overhaul/design.md 8.7): V_rel - V_griev; 0 while the module is off.
+                + com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.treatyValue(state, evaluator, other));
+        // Spec 10 Phase 5 (design 8.3, 8.5): Oath-breakers, alliances without a friendship, denounced pairs.
+        return ProposalEvaluator.overrule(res,
+            com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.refusal(state, content, evaluator, other, def, day, renewing != null));
     }
 
     static void decide(final WorldState state, final Content content, final Nation n, final long day, final Settings s, final SplittableRandom rng,
@@ -404,7 +410,8 @@ public final class AiDiplomacy
                 // Balance of Power Phase 3c: an embargo stops every treaty but tribute; the vassal treaty is never proposed;
                 // tribute is put forward only between a bandwagoner and the power it sides with (design 14.2: demands
                 // backed by force go through ultimatums and war goals)
-                if (!def.proposable || r.embargo && !def.subordinate || def.subordinate && !tributeFits(state, content, n.id, other.id))
+                if (!def.proposable || !Treaties.offered(def) || r.embargo && !def.subordinate
+                    || def.subordinate && !tributeFits(state, content, n.id, other.id))
                 {
                     continue;
                 }

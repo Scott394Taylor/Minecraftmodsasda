@@ -254,12 +254,18 @@ public final class Diplomacy
         final ProposalEvaluator.Context ctx = Treaties.context(state, content, self.id, ai.id, day, modLoaded, neediest(state, ai),
             renewing == null ? null : renewing.type);
         // Balance of Power Phase 3b (docs/power/design.md section 13.3): shared threats and strategies change a treaty's value.
-        return ProposalEvaluator.evaluate(ai, def, v.opinion(), v.trust(), r != null && r.embargo, content, aggressiveness, ctx,
+        final ProposalEvaluator.Result res = ProposalEvaluator.evaluate(ai, def, v.opinion(), v.trust(), r != null && r.embargo, content,
+            aggressiveness, ctx,
             com.aexm.colonynations.faction.Goals.treatyValue(state, content, ai, self)
                 + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, ai, self, def)
                 + Subordination.value(state, content, ai, self, def)
                 // Religion Phase 5a (design 8.1): +5 between factions of one state religion.
-                + com.aexm.colonynations.religion.FaithRelations.treatyValue(state, ai, self));
+                + com.aexm.colonynations.religion.FaithRelations.treatyValue(state, ai, self)
+                // Spec 10 Phase 5 (docs/overhaul/design.md 8.7): V_rel - V_griev; 0 while the module is off.
+                + com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.treatyValue(state, ai, self));
+        // Spec 10 Phase 5 (design 8.3, 8.5): Oath-breakers, alliances without a friendship, denounced pairs.
+        return ProposalEvaluator.overrule(res,
+            com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.refusal(state, content, ai, self, def, day, renewing != null));
     }
 
     /** The AI answers a renewal request for an active treaty. Accepted: extended by its duration. */

@@ -25,6 +25,14 @@ CASUS_BELLI = {
     # each day while it holds, for the governments whose model documents religiously sanctioned war (tradition data holyWar).
     "holy_war": ("Holy war", "Their faith differs from ours, and a religious incident or our co-religionists under their "
                  "rule give religious sanction for war.", 30, 0.8, ["humiliation", "tribute", "border_settlement"], []),
+    # Spec 10 Phase 5 part 1 (docs/overhaul/design.md 8.4 and 8.5): no source; granted by overhaul/diplomacy only, and only
+    # while overhaul.diplomacy is on. formal_war: a denouncement that has run 10 days (it lasts while the denouncement
+    # does); grievances: a grievance score of 60 or more, renewed each day while it holds (a war declared with it costs the
+    # victim no Reliability). Game rules, not a historical claim.
+    "formal_war": ("Formal war", "We denounced them before the world, and the time to make amends has passed.", 20, 0.6,
+                   ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
+    "grievances": ("Grievances", "They have wronged us too often to be forgiven.", 10, 0.9,
+                   ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
 }
 
 # id: (name, description, value V, war score needed in peace, peace term, available, module that brings it)

@@ -374,7 +374,7 @@ final class NationsViews
         for (final TreatyDef def : content.treaties.values())
         {
             // Balance of Power Phase 3c: the vassal treaty is never proposed; tribute only while treaties of submission are on
-            if (!def.proposable || def.subordinate && !com.aexm.colonynations.diplomacy.Subordination.enabled)
+            if (!def.proposable || def.subordinate && !com.aexm.colonynations.diplomacy.Subordination.enabled || !Treaties.offered(def))
             {
                 continue;
             }
@@ -458,7 +458,8 @@ final class NationsViews
     {
         return switch (reason)
         {
-            case ALREADY_ACTIVE, STANDING_TOO_LOW, MISSING_PREREQUISITE, GOVERNMENT_FORBIDS, MOD_MISSING, EMBARGO, NOT_OFFERED -> true;
+            case ALREADY_ACTIVE, STANDING_TOO_LOW, MISSING_PREREQUISITE, GOVERNMENT_FORBIDS, MOD_MISSING, EMBARGO, NOT_OFFERED,
+                 UNRELIABLE, NEEDS_FRIENDSHIP, DENOUNCED -> true;
             default -> false;
         };
     }

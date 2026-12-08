@@ -1,0 +1,14 @@
+{
+  "system": "friendship",
+  "requiresStanding": "friendly",
+  "durationDays": 30,
+  "risk": 1,
+  "factors": {
+    "peace": 4,
+    "prestige": 2,
+    "security": 1
+  },
+  "signOpinion": 10,
+  "breakOpinion": -40,
+  "breakTrust": -35
+}

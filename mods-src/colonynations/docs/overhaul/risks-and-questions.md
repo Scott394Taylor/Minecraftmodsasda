@@ -82,6 +82,19 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V73 | Famine relief acts when a simulated town's food stock is below one day's need: famine x need from a reserve (Reserve Rice, food created: a simplification of a stored reserve), or drawn from the faction capital's stock up to what it holds (Open the Storehouses); the capital never relieves itself. | this thread (Phase 4 part 2) | 7.2 |
 | D-V74 | A `price` term multiplies every resource's price; for food it multiplies with `food_price`; both stay inside 06's floor and ceiling. | this thread (Phase 4 part 2) | 7.2 |
 | D-V75 | Timber and ore terms add (or take) term x the day's output of that resource, after the day's economy, with the day's morale and Public Order factors, between 0 and the storage cap, instead of changing 06's production table. | this thread (Phase 4 part 2) | 7.2 |
+| D-V76 | Two clocks: decay, recovery and the AI's denouncement review run once per overhaul day (game time, paused with the game); treaties, denouncements, casus belli claims and a grievance's day count Colony Nations' days, as the 01 records beside them. | this thread (Phase 5 part 1) | 8.8 |
+| D-V77 | After a gap in overhaul days (a `/time set`, a long unloaded stretch) at most 30 days of decay and recovery are caught up at once. | this thread (Phase 5 part 1) | 8.8 |
+| D-V78 | Reliability migrates once: every standing faction is rated at its first day under the rule (60 + 2 x kept - 15 x broken from 01's counters); a break is rated before 01 counts it, so it is never charged twice. | this thread (Phase 5 part 1) | 8.8 |
+| D-V79 | Declared friendship is a treaty in 01's data (30 days, `system: friendship`), not a config key `friendshipDays`; `denounceDays` and `earlyBreakDays` are config. | this thread (Phase 5 part 1) | 8.8 |
+| D-V80 | The rules' refusals (Oath-breaker, no friendship, denounced) apply to new treaties only, never to a renewal, so an AI never breaks a running alliance because of them. "An alliance (any kind)" is 01's alliance and defensive pact until part 3's alliance types; military access and confederation join with part 3. | this thread (Phase 5 part 1) | 8.8 |
+| D-V81 | An AI that would declare without a casus belli first denounces (when it may) and waits 10 days, so its wars carry notice; an AI also denounces the faction it holds its highest grievance (40 or more) against on its 10-day review, one at a time, once per pair in 60 days. A player may declare a surprise war and pays its costs (spec 6.3). | this thread (Phase 5 part 1) | 8.8 |
+| D-V82 | A denouncement withdraws open borders through 01's withdraw (no Reliability cost) and holds opinion -20 while it runs; delegations, embassies and military access join with parts 2 and 3. | this thread (Phase 5 part 1) | 8.8 |
+| D-V83 | Third parties see grievances as one FIXED opinion modifier per relation, replaced each day and lasting 5 days, weight 1 / 0.5 / 0 from 01's standing (Friendly or bound by an alliance, defensive pact or vassal treaty / otherwise / Hostile, at war or never met). | this thread (Phase 5 part 1) | 8.8 |
+| D-V84 | `grievances` (J 0.9, 10 days, renewed while G >= 60) and `formal_war` (J 0.6, no longer than its denouncement) are 01 casus belli with no source, granted by this module only; a victim at G >= 60 pays no Reliability for its declaration. | this thread (Phase 5 part 1) | 8.4, 8.8 |
+| D-V85 | A treaty break costs Reliability once per pair per day, so a declaration that breaks several treaties at once costs one break plus the war's own terms. | this thread (Phase 5 part 1) | 8.8 |
+| D-V86 | Claimed region, loot, raze, broken and refused promises have grievance rules but no trigger until their mechanics exist (provisional claims 3.2, Phase 7, part 2). | this thread (Phase 5 part 1) | 8.8 |
+| D-V87 | Until visibility (part 2), any faction met shows its Reliability and grievances on the leader page and to the commands. | this thread (Phase 5 part 1) | 8.8 |
+| D-V88 | Phase 5 in three parts: 1 Reliability, grievances, friendship, denouncement; 2 visibility, agendas, promises; 3 new treaties, alliance types, willingness and counter-offers. | this thread (Phase 5 part 1) | 8.8 |
 
 ## Risks
 
@@ -142,6 +155,13 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V53 | The AI's weights for the new keys are game numbers; levies weigh by people, so large provinces may favour them. | `DecreesPart2Test` runs every government's AI once; Phase 8 soak. |
 | R-V54 | Part 2's timber, ore, defence, famine and resettlement terms change simulated towns only; a real colony gets only the money, price, Allegiance, happiness and garrison terms. | In-game check for Scott. |
 | R-V55 | Reserve Rice creates food in a famine (D-V73), so a Shogunate province never starves while it is in force. | Phase 8 soak. |
+| R-V56 | Every faction starts at Reliability 60, which adds V_rel +3 to every AI deal, so AI factions sign slightly more than 01 alone; a broken treaty swings it to -4.5 (Doubtful 35). Unmeasured. | Phase 8 soak; the sizes are in `Reliability` (design numbers). |
+| R-V57 | V_griev lowers an AI's value of its running treaties with a faction that wronged it; below 01's break threshold (-10) an opportunistic AI breaks them (renewals are exempt from refusals, not from values). Intended (grievances sour deals), unmeasured. | Phase 8 soak. |
+| R-V58 | The AI's notice (D-V81) adds denouncements, and with them `formal_war` claims; AI wars may become more justified and so more frequent. | Phase 8 soak counts denouncements and wars; `aiDenounces` false switches it off. |
+| R-V59 | Alliances and defensive pacts now need a friendship first; the AI reaches it through its ordinary proposal loop (by value), so fewer alliances may form early. | Phase 8 soak. |
+| R-V60 | With 01's default truce (60 days) a declaration within 30 days after a peace is refused by 01 anyway, so the -20 applies only where `truceDays` is set below 30. | Documented; kept as designed. |
+| R-V61 | The rules are off on the GameTest server for the other GameTests and in the faction soaks; only `OverhaulDiplomacyTest` and `OverhaulDiplomacyGameTests` run them. | Phase 8 soak runs them on. |
+| R-V62 | The leader page, the chat news and the player's Denounce action are unseen in game. | In-game check for Scott. |
 
 ## Questions for Scott
 

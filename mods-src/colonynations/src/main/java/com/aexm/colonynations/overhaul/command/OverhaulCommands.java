@@ -53,6 +53,7 @@ import java.util.Locale;
  * Phase 3 part 4: {@code governor} (the caller's faction's governors), {@code governor appoint <seat> province|settlement
  * <specialisation>} and {@code governor dismiss province|settlement} for the caller's faction's settlement nearest them or
  * its province (design 6.2; its Sovereign or a Lord).
+ * Phase 5 part 1: {@code diplomacy ...} (Reliability, grievances, friendships and denouncements; {@link DiplomacyCommands}).
  * Phase 4: {@code decree} (the decrees in force in the province of the caller's faction's settlement nearest them, its slots,
  * and what it may issue), {@code decree issue <id>} and {@code decree revoke <id>} there (design 7.1; its Sovereign or a Lord).
  * Registered under the existing root by its own listener (Brigadier merges the
@@ -100,6 +101,7 @@ public final class OverhaulCommands
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
                             .map(svc -> List.copyOf(svc.content().decrees.keySet())).orElse(List.of()), b))
                         .executes(c -> decree(c, false)))))
+            .then(DiplomacyCommands.node())
             .then(Commands.literal("migrate").executes(c -> migrate(c, false))
                 .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }

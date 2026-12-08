@@ -40,6 +40,8 @@ public final class OverhaulRecord
     public Map<String, com.aexm.colonynations.overhaul.decree.DecreeRecord> decrees = new LinkedHashMap<>();
     /** Phase 4 (design 7.1): a revoked decree's key -> the overhaul day from which it may be issued there again. */
     public Map<String, Long> decreeCooldowns = new LinkedHashMap<>();
+    /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
+    public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
     public void repair()
     {
@@ -84,5 +86,7 @@ public final class OverhaulRecord
         decrees.values().forEach(com.aexm.colonynations.overhaul.decree.DecreeRecord::repair);
         if (decreeCooldowns == null) decreeCooldowns = new LinkedHashMap<>();
         decreeCooldowns.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
+        diplomacy.repair();
     }
 }

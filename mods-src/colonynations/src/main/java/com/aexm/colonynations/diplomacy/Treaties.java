@@ -100,6 +100,15 @@ public final class Treaties
     }
 
     /** Modifier reason of a running treaty: "colonynations.modifier.treaty|&lt;type&gt;". */
+    /**
+     * Whether {@code def} may be put forward at all: 01's treaties always; a module's own treaty (spec 10's declared
+     * friendship, {@code TreatyDef.system}) only while its system runs.
+     */
+    public static boolean offered(final TreatyDef def)
+    {
+        return def != null && (def.system == null || com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.offers(def.system));
+    }
+
     public static String signReason(final String type)
     {
         return SIGN_REASON + "|" + type;
@@ -220,6 +229,9 @@ public final class Treaties
         final double trust = def == null ? -25 : def.breakTrust;
         Relations.addModifier(r, new OpinionModifier(breakReason(t.type), opinion, day, day + BREAK_DECAY_DAYS, OpinionModifier.Mode.DECAY));
         Relations.agreementBroken(r, trust);
+        // Spec 10 Phase 5 (docs/overhaul/design.md 8.3, 8.4): Reliability and the victim's grievance; nothing while off.
+        // Before the counter, so a faction first rated here migrates from the counters as they stood (D-V78).
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.treatyBroken(state, content, t, breaker, day);
         final Nation n = state.nation(breaker);
         if (n != null)
         {
@@ -315,6 +327,8 @@ public final class Treaties
     private static void kept(final WorldState state, final Relation r, final Treaty t)
     {
         Relations.agreementKept(r);
+        // Spec 10 Phase 5 (docs/overhaul/design.md 8.3): a treaty kept to its end or renewed, Reliability +2 each side.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.treatyKept(state, t);
         for (final String id : new String[] {t.a, t.b})
         {
             final Nation n = state.nation(id);

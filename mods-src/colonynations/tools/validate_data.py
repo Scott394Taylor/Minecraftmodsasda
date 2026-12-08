@@ -38,6 +38,7 @@ FOLDERS = {
     "region_gen": "region_gen", "settlement_tiers": "settlement_tier",
     "governor_offices": "governor_office",
     "decrees": "decree",
+    "grievance_rules": "grievance_rule",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -279,6 +280,31 @@ def governor_checks(mod_dir, data, lang, need):
             need(f"\n- {v} " in basis, f"governor_offices {gid}: Historical Basis 22.8 lists no source {v}")
             need(re.search(rf"\b{v}\b", note) is not None, f"governor_offices {gid}: the note does not name its source {v}")
         need(not o["departure"] or note.startswith("A departure"), f"governor_offices {gid}: a departure's note must say so first")
+
+
+def grievance_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 5 part 1 (docs/overhaul/design.md 8.4 and 8.5): one grievance rule per transgression the code knows
+    (overhaul/diplomacy/Grievances.java), each with a lang name; only treaty_break has an early multiplier; the two casus
+    belli the module grants exist with no incident source; declared friendship is a friendship-system treaty."""
+    src = open(os.path.join(mod_dir, "src", "main", "java", "com", "aexm", "colonynations", "overhaul", "diplomacy",
+                            "Grievances.java"), encoding="utf-8").read()
+    head = src.split("CASUS_BELLI =")[0]
+    known = set(re.findall(r'public static final String [A-Z_]+ = "([a-z_]+)";', head))
+    rules = data.get("grievance_rules", {})
+    need(set(rules) == known, f"grievance_rules: {sorted(rules)} must be exactly the transgressions of Grievances.java {sorted(known)}")
+    for gid, g in rules.items():
+        need(f"colonynations.overhaul.grievance.{gid}" in lang, f"grievance_rules {gid}: no lang name")
+        need(g.get("early", 1) == 1 or gid == "treaty_break", f"grievance_rules {gid}: only treaty_break has an early multiplier")
+    need(rules.get("capital_occupied", {}).get("continues") and rules.get("forced_conversion", {}).get("continues"),
+         "grievance_rules: capital_occupied and forced_conversion continue (design 8.4)")
+    for cid in ("formal_war", "grievances"):
+        cb = data["casus_belli"].get(cid)
+        need(cb is not None, f"casus_belli {cid}: missing (granted by overhaul/diplomacy)")
+        need(cb is None or cb["sources"] == [], f"casus_belli {cid}: granted by overhaul/diplomacy only, needs no source")
+    friendship = data["treaties"].get("declared_friendship", {})
+    need(friendship.get("system") == "friendship", "treaty declared_friendship: needs system friendship (DiplomacyRules.FRIENDSHIP)")
+    for tid, t in data["treaties"].items():
+        need(t.get("system") in (None, "friendship"), f"treaty {tid}: unknown system {t.get('system')}")
 
 
 def decree_checks(mod_dir, data, lang, need):
@@ -1134,6 +1160,7 @@ def main(mod_dir):
     tier_checks(data, lang, need)
     governor_checks(mod_dir, data, lang, need)
     decree_checks(mod_dir, data, lang, need)
+    grievance_checks(mod_dir, data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
