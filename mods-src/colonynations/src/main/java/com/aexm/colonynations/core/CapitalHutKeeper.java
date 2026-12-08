@@ -115,6 +115,8 @@ public final class CapitalHutKeeper
         final Boolean kitTest = com.aexm.colonynations.capital.CapitalKit.testOn;
         com.aexm.colonynations.capital.CapitalKit.enabled = CapitalHuts.enabled && (kitTest != null ? kitTest
             : com.aexm.colonynations.capital.CapitalKit.DEFAULT_ON && (!NationsConfig.loaded() || NationsConfig.CAPITAL_AI_KIT.get()));
+        com.aexm.colonynations.capital.LeaderCitizen.enabled = com.aexm.colonynations.capital.CapitalKit.enabled
+            && (!NationsConfig.loaded() || NationsConfig.CAPITAL_AI_LEADER.get());
         CapitalHuts.upkeepGraceDays = NationsConfig.loaded() ? NationsConfig.CAPITAL_HUT_GRACE.get() : 7;
         treasuryStorage(CapitalHuts.enabled);
     }
@@ -253,6 +255,8 @@ public final class CapitalHutKeeper
         CapitalHutDay.tick(svc);
         // Phase 5 part 2: core huts admitted or taken down one tick after they entered a colony.
         CoreHutKeeper.tick(svc);
+        // Design 15.26: an AI faction's leader is a citizen of its capital, in the Palace and the leader seat.
+        CapitalLeaderKeeper.tick(svc);
     }
 
     // ------------------------------------------------------------------------------------------------ preview

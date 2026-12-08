@@ -62,6 +62,14 @@ public final class CapitalRecord
      */
     public String takenCapital;
     public String takenWar;
+    /**
+     * Design 15.26 (Scott, 2026-12-08): an AI faction's leader as a citizen of its capital. The settlement whose colony the
+     * citizen lives in, the citizen's UUID, and the name it had before it took the leader's name (given back when the
+     * capital moves away). Null = none chosen yet. Additive.
+     */
+    public String leaderSettlement;
+    public String leaderCitizen;
+    public String leaderBornName;
 
     /** One core building (design 7.1, 7.3). */
     public static final class Core
