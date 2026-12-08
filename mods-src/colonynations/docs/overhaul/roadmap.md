@@ -1,0 +1,44 @@
+# Settlement and Diplomacy Overhaul (spec 10): roadmap
+
+2026-12-08. Phases follow spec 10 deliverable 9. Each code phase is one or more PRs from branch
+`claude/project-thread-8q7wme`, merged by this thread once every check is green (Scott, 2026-12-08 08:38Z). Each code
+PR takes the next free minor version on `main` when it merges `main` before its final CI (the shared rule of the
+faction threads) and messages the Outposts, Economy, Religion, Capitals and Realm Ledger threads before merging. Phase
+0 is docs only and changes no version. Every phase keeps its switch off-able (Rule 8) and leaves the world loadable
+with the switch off.
+
+| Phase | Content | Depends on | Exit criteria |
+|---|---|---|---|
+| 0 | Ground truth, design with formulas and worked examples, Historical Basis section 22, risks and questions, migration plan, this roadmap; Single-Player Audit answers for the Ledger | none | This PR merged; Scott's answers on the two conflicts recorded (done: D-V17, D-V18) |
+| 1 | Regions and provinces: parcel cache, site choice, region growth, provinces, saved store, worker thread, map lines on Xaero and the schematic map, region ownership, founding guard "region already settled", `/colonynations overhaul region`, perf counters | 03 sync and highlighters | GameTests "region generation is deterministic and loads no chunks" and "region generation runs off the main thread and gives identical results across reloads"; unit tests for the worked examples of design 1.1; no tick over 5 ms from the module in the GameTest |
+| 2 | Culture borders and chunk purchase; overflow chunks; the culture writer fills `TerritoryMap` so 03's consumers keep working; migration from 03 (design 15); D-V17 at the Outposts thread's call sites (told first) | Phase 1; Economy treasury debit (R-V8) | GameTests "borders never leave their region", "colony claims sit inside borders", "migration keeps every owned chunk"; worked examples of 2.2 and 2.3 as unit tests |
+| 3 | Site tiers and hut caps (05's method), `playerSettlementCaps`, Allegiance with Free Cities, Public Order with rebellion, governors | Phase 2; 05 `HutCap`, 01 council seats | GameTests "the building cap is enforced per tier", "Allegiance collapse creates a Free City"; worked examples of 4 and 5 as unit tests |
+| 4 | Provincial Decrees: shared pool and the 13 governments' decrees from `tools/textgen/overhaul.py` with `basis-overhaul V<n>` citations; validator `decree_checks` (Rule 9 and Rule 1) | Phase 3 | GameTest "decrees unlock only with the whole province"; validator green |
+| 5 | Diplomacy: visibility, agendas, grievances and casus belli, friendship and denouncement, promises, Reliability, new treaties and alliance types, the deal screen's willingness and counter-offers; AI use | Phase 4; 01 diplomacy and war, 04 `Intel`, 06 valuation table (R-V9) | GameTest "Reliability falls after breaking a pact"; "grievance timers freeze while paused and resume exactly after save and reload" (game-time part, R-V12); worked examples of 8 as unit tests |
+| 6 | Minor factions (world generation 1 per 6 regions), envoy tokens, suzerains, levies, Coalition Crises; Polis and Merchant Republic minor-faction fit checked (Historical Basis 22.5) | Phase 5 | GameTest "the suzerain needs at least 3 envoys and the most envoys"; crisis worked example as a unit test |
+| 7 | Sieges (timer, harbour and blockade, siege works) and capture choices (Occupy, Loot, Sack, Raze with refugees, Liberate, Subjugate) | Phase 6; 01 war, 05 `OutpostFates`, 08 capital rules (Capitals thread asked before changing `Factions.nextCapital`) | GameTests "a harbour doubles the siege timer unless blockaded", "raze is refused against player colonies by default", "raze leaves refugees, not deaths", "siege timers freeze while paused and resume exactly after save and reload" (game-time part) |
+| 8 | Grand Council (optional, default off), balance pass, the soak, completion report | Phases 1 to 7 | Soak run and reported (below); risks and questions updated; in-game check list for Scott |
+
+## UI
+
+Spec 10 builds no screen of its own. Each phase registers its pages with the Realm Ledger (design 16) once the Ledger's
+registry exists (Ledger Phase 2; the Phase 1 book shell merged as PR #131); until then the phase's numbers are readable through
+`/colonynations overhaul ...` commands. The siege tracker and the after-capture decision card use the Ledger's
+tracker and decision-card blocks (Ledger roadmap Phase 4).
+
+## Soak test (deliverable 7)
+
+200 in-game days, 12 AI factions and 6 minor factions, in a single-player world: the integrated server with a client
+connected, on Scott's MineColonies Addons Test instance (Scott's rule), with a backup first. A pure soak in the unit
+tests (as `FactionSoakTest` and `OutpostSoakTest` do) runs the same rules on every CI run without a client. Report:
+regions settled, provinces completed, Free Cities formed, treaties, grievances, wars, crises, server tick time and
+client frame time (design 13.3).
+
+## In-game checks for Scott (collected as phases land)
+
+- Region and province lines on Xaero's World Map and Minimap, and names on the schematic map (Phase 1).
+- Region generation speed on the pack's real generator (Phase 1; R-V3).
+- A 16th hut in a minor settlement is refused, also after switching `PLACE_HUTS` back on (Phase 3).
+- Timers stop while the pause menu or a Ledger page that pauses is open (Phases 5 and 7; R-V12).
+- A forced raid on an AI town under siege with the player inside (Phase 7).
+- Loot's effect on a real AI colony (Phase 7; R-V13).
