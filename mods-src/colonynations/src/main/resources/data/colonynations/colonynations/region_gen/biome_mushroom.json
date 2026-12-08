@@ -1,0 +1,13 @@
+{
+  "type": "biome",
+  "priority": 30,
+  "tags": [
+    "c:is_mushroom"
+  ],
+  "habitability": 0.3,
+  "farmland": 0.1,
+  "timber": 0.0,
+  "stone": 0.2,
+  "ore": 0.1,
+  "fish": 0.6
+}

@@ -1,0 +1,15 @@
+{
+  "type": "biome",
+  "priority": 80,
+  "tags": [
+    "c:is_forest",
+    "minecraft:is_forest",
+    "c:is_birch_forest"
+  ],
+  "habitability": 0.8,
+  "farmland": 0.4,
+  "timber": 1.0,
+  "stone": 0.4,
+  "ore": 0.3,
+  "fish": 0.6
+}

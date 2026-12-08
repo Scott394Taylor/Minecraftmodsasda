@@ -1,0 +1,13 @@
+{
+  "type": "biome",
+  "priority": 65,
+  "tags": [
+    "c:is_savanna"
+  ],
+  "habitability": 0.7,
+  "farmland": 0.6,
+  "timber": 0.4,
+  "stone": 0.3,
+  "ore": 0.2,
+  "fish": 0.5
+}

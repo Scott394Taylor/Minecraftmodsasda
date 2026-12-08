@@ -1,0 +1,13 @@
+{
+  "type": "biome",
+  "priority": 50,
+  "tags": [
+    "c:is_swamp"
+  ],
+  "habitability": 0.4,
+  "farmland": 0.3,
+  "timber": 0.6,
+  "stone": 0.1,
+  "ore": 0.1,
+  "fish": 0.7
+}

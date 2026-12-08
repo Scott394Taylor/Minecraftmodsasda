@@ -1,0 +1,15 @@
+{
+  "type": "biome",
+  "priority": 35,
+  "tags": [
+    "c:is_icy",
+    "c:is_snowy_plains",
+    "c:is_aquatic_icy"
+  ],
+  "habitability": 0.2,
+  "farmland": 0.05,
+  "timber": 0.1,
+  "stone": 0.3,
+  "ore": 0.2,
+  "fish": 0.4
+}

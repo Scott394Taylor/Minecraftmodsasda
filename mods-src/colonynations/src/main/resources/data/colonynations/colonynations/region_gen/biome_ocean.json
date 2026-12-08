@@ -1,0 +1,16 @@
+{
+  "type": "biome",
+  "priority": 10,
+  "tags": [
+    "c:is_ocean",
+    "minecraft:is_ocean",
+    "c:is_deep_ocean",
+    "c:is_shallow_ocean"
+  ],
+  "habitability": 0.0,
+  "farmland": 0.0,
+  "timber": 0.0,
+  "stone": 0.0,
+  "ore": 0.0,
+  "fish": 0.8
+}

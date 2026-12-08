@@ -1,0 +1,8 @@
+{
+  "type": "weights",
+  "flat": 0.35,
+  "water": 0.25,
+  "biome": 0.2,
+  "resources": 0.2,
+  "roughnessFull": 8.0
+}
