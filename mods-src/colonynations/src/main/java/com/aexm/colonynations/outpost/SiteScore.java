@@ -85,9 +85,20 @@ public final class SiteScore
      */
     public static Result score(final OutpostRulesDef.Sites p, final Terms t, final double eWorks, final double eMarshal)
     {
-        final double works = p.resource * eWorks * t.r() + p.link * eWorks * t.l();
+        return score(p, t, eWorks, eMarshal, 1.0);
+    }
+
+    /**
+     * Same, with the road-link weight wL multiplied by {@code linkWeight}, in the numerator and the denominator: the
+     * government's outpost form (Phase 5b, design 12.1: the Shogunate's sekisho x 2, the Sultanate's derbend x 1.5; game
+     * balance).
+     */
+    public static Result score(final OutpostRulesDef.Sites p, final Terms t, final double eWorks, final double eMarshal, final double linkWeight)
+    {
+        final double wl = p.link * Math.max(0, linkWeight);
+        final double works = p.resource * eWorks * t.r() + wl * eWorks * t.l();
         final double marshal = p.border * eMarshal * t.b() + p.defense * eMarshal * t.d();
-        final double den = (p.resource + p.link) * eWorks + (p.border + p.defense) * eMarshal;
+        final double den = (p.resource + wl) * eWorks + (p.border + p.defense) * eMarshal;
         final double score = den <= 0 ? 0 : (works + marshal) / den;
         return new Result(score, works, marshal, works > marshal ? "resource" : "defense");
     }

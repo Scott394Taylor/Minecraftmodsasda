@@ -48,7 +48,7 @@ public final class AiSites
     /** Why a faction does not look today ({@link #gate}); null when it does. */
     public enum Skip
     {
-        OFF, NOT_AI, ENDED, NO_CAPITAL, LIMIT, FUNDS, NO_HOME;
+        OFF, NOT_AI, ENDED, FORM, NO_CAPITAL, LIMIT, FUNDS, NO_HOME;
 
         public String id()
         {
@@ -74,6 +74,11 @@ public final class AiSites
         if (n.ended())
         {
             return Skip.ENDED;
+        }
+        // Phase 5b (design 12.1, D-O22): a datapack may set a government's form to allowsOutposts false.
+        if (!content.outpostForm(n.government).allowsOutposts)
+        {
+            return Skip.FORM;
         }
         final Settlement capital = state.settlement(n.capital);
         if (capital == null || capital.state == SettlementState.RUIN || !n.id.equals(capital.nation))
@@ -260,6 +265,7 @@ public final class AiSites
     {
         private final WorldState state;
         private final OutpostRulesDef rules;
+        private final com.aexm.colonynations.data.OutpostFormDef form;
         private final Nation n;
         private final String dimension;
         private final TerritoryEngine e;
@@ -280,6 +286,7 @@ public final class AiSites
         {
             this.state = state;
             this.rules = content.outpostRules();
+            this.form = content.outpostForm(n.government);
             this.n = n;
             this.dimension = dimension;
             this.e = e;
@@ -382,7 +389,8 @@ public final class AiSites
                 final String owner = e.map.ownerAt(x, z);
                 return owner == null || owner.equals(n.id) || e.map.contested(x, z) || Outposts.mayEnter(state, rules, n.id, owner, day);
             };
-            return new SiteSearch.Context(rings, homes, roads, need(state, n), foreign, Math.max(0, set.footprintChunks()), filter);
+            return new SiteSearch.Context(rings, homes, roads, need(state, n), foreign, Math.max(0, set.footprintChunks()), filter,
+                form.bonus.link, form.bonus.coastal);
         }
     }
 

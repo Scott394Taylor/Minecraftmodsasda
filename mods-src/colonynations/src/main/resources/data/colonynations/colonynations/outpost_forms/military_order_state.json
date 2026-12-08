@@ -1,0 +1,17 @@
+{
+  "form": "convent_castle",
+  "fit": "supported",
+  "basis": [
+    "basis-outposts O1",
+    "basis-outposts O3",
+    "basis-outposts O4"
+  ],
+  "buildings": [
+    "cn_temple"
+  ],
+  "bonus": {
+    "garrison": 1.5
+  },
+  "allowsOutposts": true,
+  "available": true
+}

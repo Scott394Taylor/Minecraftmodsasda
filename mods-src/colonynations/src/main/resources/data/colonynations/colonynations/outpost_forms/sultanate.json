@@ -1,0 +1,14 @@
+{
+  "form": "palanka",
+  "fit": "supported",
+  "basis": [
+    "basis-outposts O26",
+    "basis-outposts O27"
+  ],
+  "buildings": [],
+  "bonus": {
+    "link": 1.5
+  },
+  "allowsOutposts": true,
+  "available": true
+}

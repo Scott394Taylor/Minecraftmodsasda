@@ -1339,6 +1339,7 @@ public final class GovernmentService
         rows.add(Row.line(Component.translatable("colonynations.gov.outposts.count", String.valueOf(held.size()),
             String.valueOf(Outposts.maxOutposts(set, Outposts.full(state(), self).size()))), NationsViewPayload.HEADER));
         rows.add(Row.line(Component.translatable("colonynations.gov.outposts.note")));
+        formRows(content(), self.government, rows);
         for (final Settlement o : held)
         {
             final OutpostRecord r = Outposts.record(state(), o);
@@ -1460,10 +1461,29 @@ public final class GovernmentService
         final int pieces = com.aexm.colonynations.outpost.wall.WallBuild.todo(p, next).size();
         final double after = com.aexm.colonynations.outpost.wall.WallBuild.rating(content().outpostRules(), next,
             next >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p),
-            com.aexm.colonynations.outpost.WallDay.guards(o, r), o.morale, r.readiness < 0 ? 1 : r.readiness);
+            com.aexm.colonynations.outpost.WallDay.guards(o, r), o.morale, r.readiness < 0 ? 1 : r.readiness,
+            content().outpostForm(self.government).bonus.garrison);
         rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(next)),
             String.valueOf(fee), String.valueOf(pieces), fmt2(after)), prefix + "outpost_wall:" + o.id,
             Component.translatable("colonynations.gov.outposts.wall.raise")));
+    }
+
+    /**
+     * Outposts Phase 5b (design 12.1, 13): the codex of the government's outpost form, a header and {@code Forms.codex}'s
+     * lines (form and fit, sources, what the sources document, game effects). Shared with the Outpost window.
+     */
+    static void formRows(final Content content, final String government, final List<Row> rows)
+    {
+        rows.add(Row.line(Component.translatable(com.aexm.colonynations.outpost.Forms.HEADER), NationsViewPayload.HEADER));
+        for (final com.aexm.colonynations.outpost.Forms.Line l : com.aexm.colonynations.outpost.Forms.codex(content, government))
+        {
+            final Object[] args = new Object[l.args().size()];
+            for (int i = 0; i < args.length; i++)
+            {
+                args[i] = l.argsAreKeys() ? Component.translatable(l.args().get(i)) : l.args().get(i);
+            }
+            rows.add(Row.line(Component.translatable(l.key(), args), l.warn() ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        }
     }
 
     /** Ticks a player has to press "Confirm" after "Abandon" (Phase 5a part 3). */

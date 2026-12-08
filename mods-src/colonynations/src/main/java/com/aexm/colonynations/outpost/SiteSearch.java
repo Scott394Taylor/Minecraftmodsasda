@@ -60,8 +60,14 @@ public final class SiteSearch
      * and 4 on the hub chunk; the full check runs on the best sites only).
      */
     public record Context(List<Home> rings, List<Home> homes, Set<Long> roads, Map<String, Double> need, List<Foreign> foreign, int footprint,
-                          Filter filter)
+                          Filter filter, double linkWeight, boolean coastal)
     {
+        /** No outpost form (Phase 4): link weight 1, not coastal. */
+        public Context(final List<Home> rings, final List<Home> homes, final Set<Long> roads, final Map<String, Double> need,
+                       final List<Foreign> foreign, final int footprint, final Filter filter)
+        {
+            this(rings, homes, roads, need, foreign, footprint, filter, 1.0, false);
+        }
     }
 
     public interface Filter
@@ -342,7 +348,29 @@ public final class SiteSearch
                 return;
             }
             scored++;
-            found.add(new Candidate(x, z, home, t, SiteScore.score(p, t, eWorks, eMarshal)));
+            SiteScore.Result r = SiteScore.score(p, t, eWorks, eMarshal, context.linkWeight());
+            // Phase 5b (design 12.1): a coastal form (longphort, port of call) prefers sites with water in the window.
+            if (context.coastal() && !water(terrain, x, z, Math.max(0, p.window)))
+            {
+                r = new SiteScore.Result(r.score() * p.inlandFactor, r.works(), r.marshal(), r.purpose());
+            }
+            found.add(new Candidate(x, z, home, t, r));
+        }
+
+        /** True when a sampled chunk within {@code radius} chunks of (x, z) is river, lake or ocean water. */
+        private static boolean water(final Terrain t, final int x, final int z, final int radius)
+        {
+            for (int dz = -radius; dz <= radius; dz++)
+            {
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    if (t.sampled(x + dx, z + dz) && t.water(x + dx, z + dz))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /** Points in the rings (after removing duplicates). */

@@ -1,0 +1,12 @@
+{
+  "form": "siege_castle",
+  "fit": "partial",
+  "basis": [
+    "basis-outposts O18",
+    "basis-outposts O19"
+  ],
+  "buildings": [],
+  "bonus": {},
+  "allowsOutposts": true,
+  "available": true
+}

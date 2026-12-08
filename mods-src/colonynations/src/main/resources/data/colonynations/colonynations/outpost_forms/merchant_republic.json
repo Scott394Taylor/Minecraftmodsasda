@@ -1,0 +1,17 @@
+{
+  "form": "port_of_call",
+  "fit": "corrected",
+  "basis": [
+    "basis-outposts O10",
+    "basis-outposts O11",
+    "basis-outposts O12"
+  ],
+  "buildings": [
+    "cn_market"
+  ],
+  "bonus": {
+    "coastal": true
+  },
+  "allowsOutposts": true,
+  "available": true
+}
