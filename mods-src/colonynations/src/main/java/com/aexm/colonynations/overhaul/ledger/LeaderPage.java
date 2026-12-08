@@ -275,6 +275,11 @@ public final class LeaderPage
     {
         out.add(LedgerBlock.styled(DiplomacyService.name(own), LedgerBlock.HEADER));
         reliability(out, state, own, "reliability_you");
+        if (com.aexm.colonynations.overhaul.diplomacy.Crises.settings.enabled())
+        {
+            // Phase 6 part 4 (design 10.3): the crises page, from the reader's own leader page.
+            out.add(LedgerBlock.link(Component.translatable(KEY + "crises_link"), CrisisPage.link()));
+        }
         final List<Nation> met = new ArrayList<>();
         for (final Relation r : state.relations.values())
         {

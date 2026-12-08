@@ -145,6 +145,9 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V135 | A "prices" bonus (merchant republic's large bonus) lowers prices at that minor faction's markets only, like the 1-envoy 5 %, not at every market. | this thread (Phase 6 part 3), reading of the lang "lower prices at its market" | 9.7 |
 | D-V136 | An "emeralds" bonus is paid every 10 overhaul days on the token grant day as trade income created by the minor faction's trade (not taken from its treasury, which may be empty). | this thread (Phase 6 part 3), game choice | 9.7 |
 | D-V137 | Resource access = the suzerain buys the template's resource at the minor town's own price (base x market, without relation, agreement and third-party factors) when that is lower. | this thread (Phase 6 part 3), reading of spec "resource access" | 9.7 |
+| D-V138 | A crisis starts on the day a trigger condition first holds (edge, `crisisWatch`); a condition dropped because the limit was reached or a crisis already runs against T does not start one later while it still holds. | this thread (Phase 6 part 4) | 10.3 |
+| D-V139 | Coalition members fight only in wars already running against the target (as allies); a crisis declares no war. A runaway crisis is therefore usually won by T unless members are already at war with it. | this thread (Phase 6 part 4), reading of spec 6.7 "joining" | 10.3 |
+| D-V140 | The player picks a side on the Ledger crises page (not a pop-up card); the crisis chat line goes to every player, with T named only when their faction has heard of it. | this thread (Phase 6 part 4) | 10.3 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -236,6 +239,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V85 | AI factions with Influence 75+ gain 3 to 4 tokens every 10 days and place them all, so the strongest AI near a minor faction is usually its suzerain within a few weeks; a player competes with Influence alone. | Phase 8 soak; `TOKEN_CAP`, `aiEnvoys`. |
 | R-V86 | The levy's strength (a few guards) is small against a faction's host; it matters only between small factions. | Phase 8 soak. |
 | R-V87 | Envoy bonuses from several minor factions add up (an AI suzerain of three holy lordships has +9 Legitimacy target); with AI placement (R-V85) the strongest AI gains the most. | Phase 8 soak; template amounts in `tools/textgen/overhaul.py`. |
+| R-V88 | Crises never declare wars (D-V139), so most coalitions only matter when a war against T already runs; runaway crises will mostly end in T's favour. Measure in the Phase 8 soak. | Phase 8 soak; join threshold and goals in `crises/` data. |
+| R-V89 | The holy-city trigger reads 08's Great Temple core records only; a temple built by 07 alone (no capital core) never starts a crisis. | if Scott wants it, add 07's temples as holy sites. |
 
 ## Questions for Scott
 

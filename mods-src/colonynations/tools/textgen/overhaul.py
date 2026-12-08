@@ -548,6 +548,8 @@ GRIEVANCE_RULES = {
     "loot": dict(value=25),
     "raze": dict(value=50),
     "forced_conversion": dict(value=20, continues=True),
+    # Phase 6 part 4 (design 10.3): a target that lost a Coalition Crisis, held by each winner.
+    "crisis_lost": dict(value=20),
 }
 
 GRIEVANCE_NAMES = {
@@ -555,6 +557,7 @@ GRIEVANCE_NAMES = {
     "broken_promise": "broke a promise to us", "refused_promise": "refused us a promise", "treaty_break": "broke a treaty with us",
     "claimed_region": "settled in a region we claim", "capital_occupied": "occupies our capital", "loot": "looted a settlement of ours",
     "raze": "razed a settlement of ours", "forced_conversion": "converted a settlement of ours by force",
+    "crisis_lost": "lost a crisis to our coalition",
 }
 
 _LEADER = "colonynations.overhaul.ledger.leader."
@@ -1060,6 +1063,71 @@ DIPLOMACY_LANG.update({
 })
 
 
+
+# Spec 10 Phase 6 part 4 (design 10.1 and 10.3): Coalition Crisis types (data crises/). Game design (corrected spec: Rule 1
+# does not apply to spec 10). trigger: what starts it (overhaul/diplomacy/Crises); goal: the coalition's (free the
+# settlement, take one of the target's settlements, or that or a peace won against it); days: then the target has held
+# out and wins. agendas: holders find the crisis their business (agendaFit 1). Rewards: design 10.1.
+CRISES = {
+    "capital_taken": dict(trigger="capital", goal="free", days=40, agendas=["honour_bound", "homeland_defense"]),
+    "settlement_razed": dict(trigger="raze", goal="take", days=60, agendas=["honour_bound", "homeland_defense", "civic_prestige"]),
+    "holy_city_taken": dict(trigger="holy_city", goal="free", days=40, agendas=["zealot", "faith_propagation"]),
+    "runaway_power": dict(trigger="runaway", goal="take_or_peace", days=80, agendas=["hegemony", "schemer"]),
+}
+_CRISIS = "colonynations.overhaul.crisis."
+CRISIS_LANG = {
+    _CRISIS + "type.capital_taken": "A capital taken",
+    _CRISIS + "type.settlement_razed": "A settlement razed",
+    _CRISIS + "type.holy_city_taken": "A holy city taken",
+    _CRISIS + "type.runaway_power": "A power out of all measure",
+    _CRISIS + "goal.free": "free %1$s from %2$s within %3$s days",
+    _CRISIS + "goal.take": "take one of %2$s's settlements within %3$s days",
+    _CRISIS + "goal.take_or_peace": "take one of %2$s's settlements or win a peace from it within %3$s days",
+    _CRISIS + "side.coalition": "the coalition",
+    _CRISIS + "side.target": "%1$s's side",
+    _CRISIS + "side.none": "neither side",
+    _CRISIS + "started": "Coalition Crisis: %1$s. %2$s is the target; the coalition must %3$s.",
+    _CRISIS + "won.coalition": "Coalition Crisis over: the coalition against %1$s won (%2$s).",
+    _CRISIS + "won.target": "Coalition Crisis over: %1$s held out against the coalition (%2$s).",
+    _CRISIS + "modifier.won": "We won a crisis together",
+    _CRISIS + "modifier.lost": "Beat us in a crisis",
+    _CRISIS + "verdict.ok": "Done.",
+    _CRISIS + "verdict.off": "Coalition Crises are switched off in this world.",
+    _CRISIS + "verdict.unknown": "There is no such crisis running.",
+    _CRISIS + "verdict.involved": "Your faction is the target or the victim of this crisis; its side is fixed.",
+    _CRISIS + "verdict.not_bound": "Only an ally or a client of the target can take its side.",
+    _CRISIS + "verdict.chosen": "Your faction has already chosen a side in this crisis.",
+    "colonynations.overhaul.ledger.crises.title": "Coalition Crises",
+    "colonynations.overhaul.ledger.crises.off": "Coalition Crises are switched off in this world.",
+    "colonynations.overhaul.ledger.crises.no_faction": "Found or join a faction to take part in crises.",
+    "colonynations.overhaul.ledger.crises.none": "No crisis is running. Taking a capital or a holy city, razing a town or a power out of all measure starts one.",
+    "colonynations.overhaul.ledger.crises.head": "%1$s (day %2$s)",
+    "colonynations.overhaul.ledger.crises.goal": "The coalition must %1$s; at day %2$s %3$s has held out.",
+    "colonynations.overhaul.ledger.crises.coalition": "Coalition: %1$s",
+    "colonynations.overhaul.ledger.crises.supporters": "With %1$s: %2$s",
+    "colonynations.overhaul.ledger.crises.nobody": "nobody yet",
+    "colonynations.overhaul.ledger.crises.you": "you",
+    "colonynations.overhaul.ledger.crises.yours": "Your faction: %1$s.",
+    "colonynations.overhaul.ledger.crises.undecided": "Your faction has not chosen a side.",
+    "colonynations.overhaul.ledger.crises.join": "Join the coalition (winners: +%1$s Influence, +%2$s opinion with each other, +%3$s Reliability; losers -%4$s Influence and -%5$s opinion with each winner)",
+    "colonynations.overhaul.ledger.crises.join_button": "Join coalition",
+    "colonynations.overhaul.ledger.crises.support": "Take %1$s's side (you are its ally or client)",
+    "colonynations.overhaul.ledger.crises.support_button": "Take its side",
+    "colonynations.overhaul.ledger.crises.out": "Stay out (no reward, no penalty)",
+    "colonynations.overhaul.ledger.crises.out_button": "Stay out",
+    "colonynations.overhaul.ledger.crises.past": "Last crises",
+    "colonynations.overhaul.ledger.crises.past_line": "%1$s against %2$s: %3$s (day %4$s)",
+    "colonynations.overhaul.ledger.crises.won_coalition": "the coalition won",
+    "colonynations.overhaul.ledger.crises.won_target": "the target held out",
+    "colonynations.overhaul.ledger.leader.crises_link": "Coalition Crises",
+    "colonynations.command.overhaul.crises_none": "No Coalition Crisis running or remembered.",
+    "colonynations.command.overhaul.crisis_line": "%1$s %2$s: target %3$s, victim %4$s, day %5$s..%6$s, coalition %7$s, with the target %8$s, %9$s",
+    "colonynations.command.overhaul.crisis_running": "running",
+    "colonynations.command.overhaul.crisis_started": "Started crisis %1$s.",
+    "colonynations.command.overhaul.crisis_refused": "No crisis started: switched off, unknown type, a crisis already runs against that faction, or the limit is reached.",
+}
+DIPLOMACY_LANG.update(CRISIS_LANG)
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
@@ -1084,6 +1152,8 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "agendas", aid + ".json"), a)
     for mid, m in MINOR_FACTIONS.items():
         write_json(os.path.join(data, "minor_factions", mid + ".json"), m)
+    for cid, c in CRISES.items():
+        write_json(os.path.join(data, "crises", cid + ".json"), c)
     lang.update(LANG)
     lang.update(DECREE_LANG)
     lang.update(DIPLOMACY_LANG)

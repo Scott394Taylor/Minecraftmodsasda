@@ -49,6 +49,8 @@ public final class DiplomacyService
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings testConfederation;
     /** GameTest hook: envoy settings instead of the config (null in play). */
     public static volatile com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings testEnvoys;
+    /** GameTest hook: crisis settings instead of the config (null in play). */
+    public static volatile com.aexm.colonynations.overhaul.diplomacy.Crises.Settings testCrises;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -73,13 +75,15 @@ public final class DiplomacyService
             : OverhaulConfig.confederationSettings();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.livePeople = x -> livePeople(svc, x);
         com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = testEnvoys != null ? testEnvoys : OverhaulConfig.envoySettings();
+        com.aexm.colonynations.overhaul.diplomacy.Crises.settings = testCrises != null ? testCrises : OverhaulConfig.crisisSettings();
         final WorldState state = svc.state();
         // Part 3d: absorbed towns become the player's once they have a colony, whatever the switches say now.
         settleAbsorbed(svc);
         if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types()
             && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any()
             && !com.aexm.colonynations.overhaul.diplomacy.Confederation.settings.enabled()
-            && !com.aexm.colonynations.overhaul.order.MinorEnvoys.settings.enabled())
+            && !com.aexm.colonynations.overhaul.order.MinorEnvoys.settings.enabled()
+            && !com.aexm.colonynations.overhaul.diplomacy.Crises.settings.enabled())
         {
             if (wasOn)
             {
@@ -286,6 +290,63 @@ public final class DiplomacyService
         {
             tell(svc, n);
         }
+        for (final com.aexm.colonynations.overhaul.diplomacy.Crises.News n : rec.drainCrisisNews())
+        {
+            tell(svc, n);
+        }
+    }
+
+    /** The coalition's goal of crisis {@code c} as a phrase ("free X from Y within 40 days"). */
+    public static Component crisisGoal(final WorldState state, final com.aexm.colonynations.data.Content content,
+        final com.aexm.colonynations.overhaul.diplomacy.Crisis c)
+    {
+        final com.aexm.colonynations.data.CrisisDef def = content == null ? null : content.crises.get(c.type);
+        final String goal = def == null ? "take" : def.goal;
+        final com.aexm.colonynations.settlement.Settlement s = c.settlement == null ? null : state.settlement(c.settlement);
+        final Nation t = state.nation(c.target);
+        return Component.translatable("colonynations.overhaul.crisis.goal." + goal, s == null ? "?" : s.name, t == null ? c.target : t.name,
+            Math.max(0, c.endDay - c.startDay));
+    }
+
+    /**
+     * Crisis news (design 10.3) go to every player: a crisis is the whole world's business. Each reader sees the target's
+     * name only when their faction has heard of it (the Ledger's discovery rule), else "Unknown faction".
+     */
+    private static void tell(final NationsService svc, final com.aexm.colonynations.overhaul.diplomacy.Crises.News news)
+    {
+        final WorldState state = svc.state();
+        final com.aexm.colonynations.overhaul.diplomacy.Crisis c =
+            com.aexm.colonynations.overhaul.diplomacy.Crises.get(state, news.crisis());
+        if (c == null)
+        {
+            return;
+        }
+        final Component type = Component.translatable("colonynations.overhaul.crisis.type." + c.type);
+        if (!news.resolved())
+        {
+            NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.CrisisStartedEvent(c.id, c.type, c.target, c.victim,
+                java.util.List.copyOf(c.coalition)));
+        }
+        else
+        {
+            NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.CrisisResolvedEvent(c.id, c.type, c.target, c.winner,
+                java.util.List.copyOf(com.aexm.colonynations.overhaul.diplomacy.Crises.winners(c))));
+        }
+        final Nation target = state.nation(c.target);
+        ColonyNations.LOGGER.info("[colonynations] overhaul: crisis {} {} {} against {}", c.id, news.resolved() ? "ended" : "started", c.type,
+            target == null ? c.target : target.name);
+        final Component goal = news.resolved() ? null : crisisGoal(state, svc.content(), c);
+        final String side = com.aexm.colonynations.overhaul.diplomacy.Crisis.COALITION.equals(c.winner) ? "coalition" : "target";
+        for (final ServerPlayer pl : svc.server().getPlayerList().getPlayers())
+        {
+            final String uuid = pl.getStringUUID();
+            final Component name = com.aexm.colonynations.overhaul.ledger.CrisisPage.shown(state, c.target,
+                com.aexm.colonynations.faction.Factions.factionOf(state, uuid), uuid);
+            final Component line = news.resolved()
+                ? Component.translatable("colonynations.overhaul.crisis.won." + side, name, type)
+                : Component.translatable("colonynations.overhaul.crisis.started", type, name, goal);
+            pl.sendSystemMessage(line.copy().withStyle(ChatFormatting.GOLD));
+        }
     }
 
     /** Promise news (design 8.10) go to the members of both factions only. */
@@ -359,6 +420,8 @@ public final class DiplomacyService
         com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings.off();
         testConfederation = null;
         testEnvoys = null;
+        testCrises = null;
+        com.aexm.colonynations.overhaul.diplomacy.Crises.settings = com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.off();
         com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.drain();

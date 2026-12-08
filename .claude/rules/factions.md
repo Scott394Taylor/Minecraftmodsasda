@@ -2042,3 +2042,10 @@ paths:
   "prices") and `ownResource` (suzerain) used in `TradeService.terms`/`personTerms`; `Market.Terms` gained component
   `own` (old constructors keep null; `withOwn`). Leader page rows `envoy_offers`, `envoy_yours`.
   `OverhaulEnvoyBonusTest` (5).
+- Spec 10 Phase 6 part 4 (0.147.0-overhaul24 provisional; overhaul design 10.3, D-V138..D-V140, R-V88/89): Coalition
+  Crises. Data `crises/` (4), pure `overhaul/diplomacy/Crises` + `Crisis` (`DiplomacyRecord.crises`, `crisisWatch`,
+  `crisisSeq`, transient `crisisNews`), run by `DiplomacyDay` after envoys; `Crises.razed` is Phase 7's hook. Ledger
+  page `diplomacy/crises` (`CrisisPage`, actions `join_|support_|out_<id>`), API `CrisisStartedEvent`,
+  `CrisisResolvedEvent`, config `overhaul.crises.enabled|maxCrises`, hook `DiplomacyService.testCrises`, commands
+  `overhaul crises [start <trigger> <target> [victim]]`. `OverhaulCrisesTest` (8), GameTest `OverhaulCrisisGameTests`
+  (X 960000). Phase 6 complete.

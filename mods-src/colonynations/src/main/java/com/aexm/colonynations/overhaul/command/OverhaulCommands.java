@@ -85,6 +85,11 @@ public final class OverhaulCommands
                     .then(Commands.argument("faction", StringArgumentType.word())
                         .then(Commands.argument("minor", StringArgumentType.word())
                             .executes(c -> envoy(c, true))))))
+            .then(Commands.literal("crises").executes(OverhaulCommands::crises)
+                .then(Commands.literal("start")
+                    .then(Commands.argument("trigger", StringArgumentType.word())
+                        .then(Commands.argument("target", StringArgumentType.word()).executes(c -> startCrisis(c, false))
+                            .then(Commands.argument("victim", StringArgumentType.word()).executes(c -> startCrisis(c, true)))))))
             .then(Commands.literal("governor").executes(OverhaulCommands::governors)
                 .then(Commands.literal("appoint")
                     .then(Commands.argument("seat", StringArgumentType.word())
@@ -504,6 +509,60 @@ public final class OverhaulCommands
             }
             say(ctx, "minor_sites", dim, chosen, store.regions().size(), set.perRegions(), settled);
         }
+        return 1;
+    }
+
+    /** Coalition Crises (design 10.3): every running and remembered crisis with its sides. */
+    private static int crises(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final java.util.List<com.aexm.colonynations.overhaul.diplomacy.Crisis> all = svc.state().overhaul.diplomacy.crises;
+        if (all.isEmpty())
+        {
+            say(ctx, "crises_none");
+            return 1;
+        }
+        for (final com.aexm.colonynations.overhaul.diplomacy.Crisis c : all)
+        {
+            final Object status = c.running() ? Component.translatable("colonynations.command.overhaul.crisis_running")
+                : Component.translatable("colonynations.overhaul.ledger.crises."
+                    + (com.aexm.colonynations.overhaul.diplomacy.Crisis.COALITION.equals(c.winner) ? "won_coalition" : "won_target"));
+            say(ctx, "crisis_line", c.id, c.type, c.target, c.victim == null ? "-" : c.victim, c.startDay, c.endDay,
+                c.coalition.isEmpty() ? "-" : String.join(", ", c.coalition), c.supporters.isEmpty() ? "-" : String.join(", ", c.supporters),
+                status);
+        }
+        return 1;
+    }
+
+    /**
+     * Admin: starts a crisis of trigger capital, raze, holy_city or runaway against a faction; the victim's capital is the
+     * settlement a "free" goal is about.
+     */
+    private static int startCrisis(final CommandContext<CommandSourceStack> ctx, final boolean withVictim)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final String trigger = StringArgumentType.getString(ctx, "trigger");
+        final String target = StringArgumentType.getString(ctx, "target");
+        final String victim = withVictim ? StringArgumentType.getString(ctx, "victim") : null;
+        final Nation v = victim == null ? null : state.nation(victim);
+        final com.aexm.colonynations.overhaul.diplomacy.Crisis c = com.aexm.colonynations.overhaul.diplomacy.Crises.start(state, svc.content(),
+            trigger, target, victim, v == null ? null : v.capital, state.day);
+        if (c == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.crisis_refused"));
+            return 0;
+        }
+        svc.markDirty();
+        say(ctx, "crisis_started", c.id);
         return 1;
     }
 

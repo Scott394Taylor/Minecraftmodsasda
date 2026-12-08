@@ -1,0 +1,10 @@
+{
+  "trigger": "raze",
+  "goal": "take",
+  "days": 60,
+  "agendas": [
+    "honour_bound",
+    "homeland_defense",
+    "civic_prestige"
+  ]
+}
