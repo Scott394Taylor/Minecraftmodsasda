@@ -1729,7 +1729,10 @@ paths:
   `LedgerPages.left` when the book changes chapter, shows its own page, closes (`closed(ServerPlayer)`) or the player
   logs out. `LedgerTracking.unread`/`sendUnread` (`LedgerUnreadPayload`, on change, once a second); client contents
   "N new", ribbon dot + hover "(N new)", server cover status line `unread_since`. GameTest `LedgerUnreadGameTests`.
-  Phase 5 complete.
+  Phase 5 complete. Merged as PR #156 (0.128.0).
+- Ledger Phase 6 part 1 (0.130.0-ledger6a, provisional; design 22, R-L26): GameTest `LedgerPerfGameTests` (40 met
+  factions; every page < 32 KB and < 50 ms x runner factor), `docs/ledger/ux-test-plan.md` (U1-U7 with GameTests and
+  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1909,7 +1912,7 @@ paths:
   `OverhaulApi` queries, config `[overhaul.diplomacy]`; GameTest server property
   `colonynations.overhaul.diplomacyRules=false`. `OverhaulDiplomacyTest` (8; design 8.4's 42.15 corrected to 42.11);
   GameTest `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000). D-V76..D-V88, R-V56..R-V62.
-- Spec 10 Phase 5 part 2a (0.130.0-overhaul13; overhaul design 8.9): visibility levels and leader agendas. Pure
+- Spec 10 Phase 5 part 2a (0.131.0-overhaul13; overhaul design 8.9): visibility levels and leader agendas. Pure
   `overhaul/diplomacy/Visibility` (static volatile `settings`, levels 0..4 per pair both ways, `intel`/`intelFor` feed
   04's band through `ThreatDay` and the new `Perception.level(def, Intel base, treaties, spy)`; `exchange` delegation 5 /
   embassy 15 (Envoy Hall both sides, `DiplomacyRecord.envoyHalls` counted by the server), AI answers by opinion, AI pays
