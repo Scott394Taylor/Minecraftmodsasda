@@ -30,6 +30,11 @@ public final class OrderRecord
      */
     public String province;
     public boolean provinceSeat;
+    /**
+     * The settlement's region lies by water: an island, or a region with a wet parcel (a lake, a river, the sea), written
+     * by {@code Governors.keys} with the province (spec 10 Phase 4 part 2, decrees' {@code _water} scope).
+     */
+    public boolean water;
 
     public OrderRecord()
     {

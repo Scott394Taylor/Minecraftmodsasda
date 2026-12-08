@@ -1088,7 +1088,8 @@ towns' tax 0). With Authority 70 a third slot opens.
   Dec +10, villages pay no tax, 1 emerald). The other 15 (`afforestation`, `scutage`, `ship_levy`, `reserve_rice`,
   `open_the_storehouses`, `mitma_resettlement`, `cleruchy`, `athenian_standards`, `hosting`, `demand_tribute`,
   `pledge_an_amt`, `lease_the_urbura`, `war_levy_on_estates`, `border_reise`, `surgun_resettlement`) need mechanics that
-  do not exist yet (fleets in sieges, a food floor, settler groups, plunder, pledged income) and come in part 2 (D-V68).
+  do not exist yet (fleets in sieges, a food floor, settler groups, plunder, pledged income) and come in part 2 (D-V68;
+  built in 7.2).
   All sizes are game balance; the institution, its drawback and the correction are the historical part.
 - **Record** (`overhaul/decree/DecreeRecord` in `OverhaulRecord.decrees`, keyed `<dimension|province|faction>#<decree>`;
   revokes in `OverhaulRecord.decreeCooldowns` with the day they end; additive, record version 1, schema 2): faction,
@@ -1140,6 +1141,66 @@ towns' tax 0). With Authority 70 a third slot opens.
   with half the province held Tax Collection is refused; with the whole province it is issued, Influence 50 -> 40, tax
   x 1.25 in both towns; the next day Public Order carries its -10; when region B falls neutral the decree ends as lost
   and issuing is refused again.
+
+### 7.2 As built (Phase 4 part 2, 0.124.0-overhaul11 provisional): the 15 later decrees
+
+- **Data**: 15 more `decrees/<id>.json` (39 in all; every one of the 13 governments now has two or three), same schema
+  and validator, with the new keys and scopes below; the schema's `target` gains `largest` and `smallest`, and a
+  decree's `status` may be `thesis` (a source that is a thesis, labeled in the note: Lease the Urbura). Each note names
+  its sources and says what the game does; a `gameCost` note carries `UNVERIFIED`.
+
+  | Decree | Government | Effect | Drawback | Upkeep | Sources |
+  |---|---|---|---|---|---|
+  | `afforestation` | Monarchy | timber output +20% | Allegiance -5 | 1 emerald a day | V5, V6 |
+  | `scutage` | Monarchy | levy 0.5 | guards' weight x 0.75; Legitimacy -5 when issued below Stability 50 | 1 Influence / 10 days | Monarchy S4, S6 |
+  | `ship_levy` (corrected) | Jarldom | defence +0.25 in towns by water | food -0.15 day a day | 1 emerald | V11, Jarldom S2 |
+  | `reserve_rice` | Shogunate | famine relief 3 days | food price x 1.2 | 1 emerald | X33 |
+  | `open_the_storehouses` (corrected) | Sapa Empire | famine relief 3 days | drawn from the faction capital's food | 1 Influence / 10 days | V31, Sapa S1 |
+  | `mitma_resettlement` | Sapa Empire | Allegiance +10 in towns once captured | happiness -1 there | 2 emeralds | Sapa S4, V32 |
+  | `cleruchy` | Polis | growth +20%, guards' weight x 1.5 | Allegiance -10 | 2 emeralds | E3, V37 |
+  | `athenian_standards` | Polis | every price x 0.95 | Allegiance -5 (game cost) | 1 emerald | V36 |
+  | `hosting` | Clan Chiefdom | guards' weight x 2 for 10 days | food -1 day a day | 1 emerald | V47, V46 |
+  | `demand_tribute` | Holy Lordship | levy 0.5 | Allegiance -5 (game cost) | 1 Influence / 10 days | V56, V59, V60 |
+  | `pledge_an_amt` | Ecclesiastical Principality | pledge 10 (target: largest town) | the pledged town pays no tax | 1 Influence / 30 days | V61, V65 |
+  | `lease_the_urbura` (thesis) | Mining Free Town | rent 2 emeralds a day | ore output -20% | 1 Influence / 10 days | V70, Mining S3 |
+  | `war_levy_on_estates` | Military Order State | levy 1.0 | Allegiance -10, rebel band chance x 2 | 1 Influence / 10 days | V77, V78 |
+  | `border_reise` | Military Order State | Legitimacy +3, plunder 2, for 10 days | guards' weight x 0.5 (game cost) | 1 emerald | V74 |
+  | `surgun_resettlement` | Sultanate | migrate 0.1 to the smallest town for 30 days; it pays no tax | happiness -1 | 1 emerald | V82, V83, V84 |
+
+  The fleet parts (the leiðangr's ships at war, the cleruchy's fleet base) wait for sieges (Phase 7): until then the
+  Ship Levy is a defence term by water (D-V69). All sizes are game balance.
+- **New keys** (`Decrees`; read where the part 1 keys are): `output_wood`, `output_ore` (`WorldSim`, after the day's
+  economy and food: the day's timber or ore output x morale factor x Public Order's output factor x the term is added
+  to or taken from the stock, between 0 and the storage cap; D-V75); `defence` (added to the town's own building
+  defence in `WorldSim`, beside the governors' Military term); `famine` and `famine_from_capital` (`Decrees.feed`: a
+  simulated town whose food stock is below one day's need gets famine x need, from a reserve, or, while a
+  `famine_from_capital` term is in force, drawn from the faction capital's stock up to what it holds; the capital gets
+  nothing from itself; D-V73); `price` (`OverhaulHooks.priceFactor`: every resource x (1 + price), food also x (1 +
+  food_price), still inside 06's floor and ceiling in `MarketDay`; D-V74); `levy` and `rent` (each day with the upkeep:
+  a levy is 06's `Taxes.townLine`, levy emeralds per 10 people from each of the faction's towns in the province, from
+  the town's purse, up to what it holds, player settlements skipped, with the economy off the treasury gains it as
+  before 06; a rent comes from outside, `Category.TAX`; D-V70); `pledge`, `plunder` and `migrate` (once, when issued):
+  a pledge pays pledge x the target's people / 10 from outside (`Category.OTHER`), kept in `DecreeRecord.lump` and paid
+  back through `Treasury.upkeep` when the decree is revoked, lapses, expires or its government changes, but not when
+  the province is lost or the faction is gone (D-V71); plunder pays plunder x the people of the faction's towns in the
+  province / 10 (`Category.PLUNDER`); a resettlement moves floor(migrate x people) of each of the faction's other
+  simulated (abstract, not a player's) towns in the province to the target, at least one person staying, and only when
+  the target is simulated too (D-V72).
+- **New scopes and targets**: `_conquered` reaches a town once captured (`OrderRecord.captured` >= 0), `_water` a town
+  whose region is an island or has a wet parcel (its fish sum above 0; `Governors.water`, written to the new
+  `OrderRecord.water` by `Governors.keys`); target `largest` is the faction's town in the province with the most people
+  that is not its faction capital, `smallest` its simulated town there with the fewest (ties: the first id).
+- **AI**: `score` weighs the new keys (timber, ore and prices 30, defence 20 while Public Order is below 0 else 10, a
+  levy 2 per 10 people of the province, rent 2, famine 1, pledge and plunder 0.5, migrate 20; a famine drawn from the
+  capital and any price rise count as costs): game numbers (R-V53). `OrderService` shows the conquered and water scopes
+  and the target's kind in the decree lines.
+- **Record**: `DecreeRecord.lump` and `OrderRecord.water` are additive (record version 1, schema 2; a damaged lump
+  repairs to 0).
+- **Tests**: `DecreesPart2Test` (11: the 15 decrees and their governments, levy and rent, a pledge paid back on revoke
+  and lapse but kept when the province is lost, plunder once, resettlement and its limits, famine relief from a reserve
+  and from the capital, prices on every resource, conquered and water scopes, timber and ore through `WorldSim.catchUp`,
+  every government's AI on its council day, the lump through a save round trip); `DecreesTest` now counts 39 decrees.
+  No new GameTest: every part 2 term acts in pure code that `DecreeGameTests`' server path already runs.
 
 ---
 

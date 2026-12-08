@@ -1,0 +1,21 @@
+{
+  "effects": {
+    "famine": 3
+  },
+  "drawbacks": {
+    "food_price": 0.2
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "shogunate",
+  "status": "confirmed",
+  "sources": [
+    "X33"
+  ]
+}

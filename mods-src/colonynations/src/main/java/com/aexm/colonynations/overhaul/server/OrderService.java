@@ -199,7 +199,7 @@ public final class OrderService
             if (k.endsWith(Decrees.TARGET))
             {
                 k = k.substring(0, k.length() - Decrees.TARGET.length());
-                scope = Decrees.TEMPLE.equals(target) ? "temple" : "seat";
+                scope = target == null ? "seat" : target;
             }
             else if (k.endsWith(Decrees.MINORITY))
             {
@@ -211,6 +211,16 @@ public final class OrderService
                 k = k.substring(0, k.length() - Decrees.VILLAGE.length());
                 scope = "village";
             }
+            else if (k.endsWith(Decrees.CONQUERED))
+            {
+                k = k.substring(0, k.length() - Decrees.CONQUERED.length());
+                scope = "conquered";
+            }
+            else if (k.endsWith(Decrees.WATER))
+            {
+                k = k.substring(0, k.length() - Decrees.WATER.length());
+                scope = "water";
+            }
             if (!Decrees.KEYS.contains(k))
             {
                 continue;
@@ -218,7 +228,8 @@ public final class OrderService
             final double v = e.getValue();
             final boolean factor = switch (k)
             {
-                case Decrees.TAX, Decrees.OUTPUT, Decrees.GROWTH, Decrees.BUILD, Decrees.GARRISON, Decrees.FOOD_PRICE, Decrees.REBELLION -> true;
+                case Decrees.TAX, Decrees.OUTPUT, Decrees.GROWTH, Decrees.BUILD, Decrees.GARRISON, Decrees.FOOD_PRICE, Decrees.REBELLION,
+                     Decrees.OUTPUT_WOOD, Decrees.OUTPUT_ORE, Decrees.PRICE -> true;
                 default -> false;
             };
             final String amount = factor ? "x " + String.format(java.util.Locale.ROOT, "%.2f", Math.max(0, 1 + v))

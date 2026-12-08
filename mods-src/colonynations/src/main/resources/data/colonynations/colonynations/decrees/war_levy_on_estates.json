@@ -1,0 +1,23 @@
+{
+  "effects": {
+    "levy": 1.0
+  },
+  "drawbacks": {
+    "allegiance": -10,
+    "rebellion": 1.0
+  },
+  "upkeep": {
+    "emeralds": 0,
+    "perPeople": 0,
+    "influence": 1,
+    "influenceEvery": 10
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "military_order_state",
+  "status": "confirmed",
+  "sources": [
+    "V77",
+    "V78"
+  ]
+}

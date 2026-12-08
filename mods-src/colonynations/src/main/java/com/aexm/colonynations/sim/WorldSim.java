@@ -103,7 +103,12 @@ public final class WorldSim
         final double ownDefence = Institutions.town(content, nation, s, "defence", state.day)
             // Spec 10 governors (docs/overhaul/design.md 6.2): Military x 1.20 on the town's building defence.
             + com.aexm.colonynations.overhaul.order.Governors.MILITARY
-                * com.aexm.colonynations.overhaul.order.Governors.share(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.MILITARY);
+                * com.aexm.colonynations.overhaul.order.Governors.share(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.MILITARY)
+            // Provincial Decrees part 2 (design 7.2): defence terms (the Ship Levy +0.25 by water).
+            + com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.DEFENCE);
+        // Provincial Decrees part 2 (design 7.2): timber and ore output terms (Afforestation +0.20, Lease the Urbura -0.20).
+        final double woodTerm = com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.OUTPUT_WOOD);
+        final double oreTerm = com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.OUTPUT_ORE);
         // Government Phase 7 (design section 23.3): captives at documented work add to the capital's output of one resource.
         final com.aexm.colonynations.settlement.Resource work = com.aexm.colonynations.war.Captives.work(content, nation);
         final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);
@@ -118,11 +123,28 @@ public final class WorldSim
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
-            // Provincial Decrees (design 7.1): food days added (Grain Distribution) or drawn (Veitsla, Mit'a Turn).
+            // Provincial Decrees (design 7.1): food days added (Grain Distribution) or drawn (Veitsla, Mit'a Turn); part 2
+            // (7.2): famine relief (Reserve Rice, Open the Storehouses).
             if (!state.overhaul.decrees.isEmpty())
             {
                 com.aexm.colonynations.overhaul.decree.Decrees.feed(state, s, Economy.consumption(s).getOrDefault(
                     com.aexm.colonynations.settlement.Resource.FOOD, 0.0));
+            }
+            // Part 2 (design 7.2): the day's timber or ore output x (1 + term), added to or taken from the stock.
+            if (woodTerm != 0 || oreTerm != 0)
+            {
+                final java.util.Map<com.aexm.colonynations.settlement.Resource, Double> made = Economy.production(s, content, culture);
+                for (final com.aexm.colonynations.settlement.Resource r : java.util.List.of(com.aexm.colonynations.settlement.Resource.WOOD,
+                    com.aexm.colonynations.settlement.Resource.ORE))
+                {
+                    final double term = r == com.aexm.colonynations.settlement.Resource.WOOD ? woodTerm : oreTerm;
+                    if (term != 0)
+                    {
+                        final double add = made.getOrDefault(r, 0.0) * Economy.moraleFactor(s.morale) * orderFactor * term;
+                        s.setStock(r, com.aexm.colonynations.util.MathUtil.round2(
+                            Math.max(0, Math.min(Economy.storageCap(s), s.stock(r) + add))));
+                    }
+                }
             }
             s.defense = s.defense * (1 + ownDefence) + defense;
             // Outposts Phase 2b part 2 (docs/outposts/design.md 7.6 to 7.8): an AI outpost raises and builds its wall; its

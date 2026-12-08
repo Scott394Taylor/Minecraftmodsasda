@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "garrison": 1.0
+  },
+  "drawbacks": {
+    "food_days": -1
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 10,
+  "gameCost": false,
+  "government": "clan_chiefdom",
+  "status": "confirmed",
+  "sources": [
+    "V47",
+    "V46"
+  ]
+}

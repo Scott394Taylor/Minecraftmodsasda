@@ -24,6 +24,8 @@ public final class DecreeRecord
     public long influenceDue = -1;
     /** The one settlement its {@code _target} terms reach (null: none). */
     public String target;
+    /** Emeralds a pledge brought in when issued (Phase 4 part 2, {@code pledge}): paid back when it is revoked. */
+    public double lump;
     public Map<String, Double> terms = new LinkedHashMap<>();
 
     public boolean valid()
@@ -43,5 +45,6 @@ public final class DecreeRecord
         if (until < -1) until = -1;
         if (paid < -1) paid = -1;
         if (influenceDue < -1) influenceDue = -1;
+        if (!Double.isFinite(lump) || lump < 0) lump = 0;
     }
 }

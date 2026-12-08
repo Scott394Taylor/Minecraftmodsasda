@@ -1852,3 +1852,16 @@ paths:
   (`decreeNews`, `owners`, `decreeTerms`, `decreeUpkeep`), command `overhaul decree [issue|revoke <decree>]`, Ledger
   settlement page Issue/Revoke (D-V62). Config `overhaul.decrees`. `DecreesTest` (13); GameTest `DecreeGameTests`
   (batch `colonynations_decree`, X 900000). D-V60..D-V68, R-V48..R-V51. Part 2: the 15 decrees needing new mechanics.
+- Spec 10 Phase 4 part 2 (0.124.0-overhaul11 provisional; overhaul design 7.2): the 15 later decrees (39 in all, every
+  government 2 or 3; `afforestation`, `scutage`, `ship_levy`, `reserve_rice`, `open_the_storehouses`,
+  `mitma_resettlement`, `cleruchy`, `athenian_standards`, `hosting`, `demand_tribute`, `pledge_an_amt`,
+  `lease_the_urbura` (status `thesis`), `war_levy_on_estates`, `border_reise`, `surgun_resettlement`). New keys in
+  `Decrees`: `output_wood`/`output_ore` (`WorldSim` adds term x the day's output after the economy, D-V75), `defence`
+  (`WorldSim` own defence), `famine`/`famine_from_capital` (`Decrees.feed` -> `relieve`, D-V73), `price` (every resource
+  in `OverhaulHooks.priceFactor`, food x `food_price` too, D-V74; `MarketDay` comment updated), `levy` (06's
+  `Taxes.townLine` from town purses, D-V70) and `rent` (`Category.TAX`) in `Decrees.income` each day, `pledge`
+  (`DecreeRecord.lump`, `Category.OTHER`, repaid by `Treasury.upkeep` on revoke/lapse/expiry/government change, not
+  LOST/GONE, D-V71), `plunder` (`Category.PLUNDER`) and `migrate` (simulated towns only, D-V72) once in `Decrees.once`.
+  Scopes `_conquered` (`OrderRecord.captured` >= 0) and `_water` (`OrderRecord.water` from `Governors.water`: island or
+  fish sum > 0); `Decrees.SCOPES`; targets `largest` (not the faction capital) and `smallest` (simulated). Fleets wait
+  for Phase 7 (D-V69). `DecreesPart2Test` (11); no new GameTest. D-V69..D-V75, R-V52..R-V55.

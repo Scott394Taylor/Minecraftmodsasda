@@ -242,8 +242,23 @@ public final class Governors
     // ------------------------------------------------------------------------------------------------ the day
 
     /**
+     * Whether {@code s}'s region lies by water (decrees' {@code _water} scope, design 7.2): an island region, or one with
+     * any wet parcel (its fish sum above 0: a lake, a river or the sea, region generation 1.1).
+     */
+    public static boolean water(final RegionStore store, final Settlement s)
+    {
+        final com.aexm.colonynations.overhaul.region.RegionRecord r = store == null ? null : store.regionAt(s.x >> 4, s.z >> 4);
+        if (r == null)
+        {
+            return false;
+        }
+        final int fish = java.util.Arrays.asList(com.aexm.colonynations.overhaul.region.CellResult.RESOURCES).indexOf("fish");
+        return r.island || fish >= 0 && r.sums[fish] > 0;
+    }
+
+    /**
      * Writes each counted settlement's province key and whether it is a capital there ({@code OrderRecord.province},
-     * {@code provinceSeat}) from the region stores; with none (regions off, pure tests) every key is null.
+     * {@code provinceSeat}, {@code water}) from the region stores; with none (regions off, pure tests) every key is null.
      */
     public static void keys(final WorldState state, final RegionRules.Stores stores)
     {
@@ -259,6 +274,7 @@ public final class Governors
             rec.province = key.startsWith("s|") ? null : key;
             final SiteTiers.Tier t = rec.province == null ? null : SiteTiers.of(state, s, store);
             rec.provinceSeat = t == SiteTiers.Tier.FACTION_CAPITAL || t == SiteTiers.Tier.PROVINCE_CAPITAL;
+            rec.water = water(store, s);
         }
     }
 
