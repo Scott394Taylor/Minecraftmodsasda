@@ -112,7 +112,7 @@ public final class Decrees
     public static final double AUTHORITY_PER_SLOT = 34;
     /** Food days a decree tops a town up to. */
     public static final double FOOD_DAYS_MAX = 10;
-    /** {@code legitimacy_unstable} applies below this Stability (the estates' consent, Historical Basis 22.2). */
+    /** {@code legitimacy_unstable} applies below this Stability. */
     public static final double UNSTABLE = 50;
     /** An AI faction issues a decree only when its score passes this (game balance). */
     public static final double AI_MIN_SCORE = 3;

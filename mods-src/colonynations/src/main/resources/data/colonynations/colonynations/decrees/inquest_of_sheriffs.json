@@ -12,11 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 30,
-  "gameCost": false,
-  "government": "monarchy",
-  "status": "confirmed",
-  "sources": [
-    "V1",
-    "V2"
-  ]
+  "government": "monarchy"
 }

@@ -298,7 +298,7 @@ public final class OrderService
         return Component.translatable("colonynations.overhaul.governor.target.province", p == null || p.name == null ? k.length > 1 ? k[1] : "?" : p.name);
     }
 
-    /** The faction's governor office name (governor_offices/, Historical Basis 22.1), or "Governor" without one. */
+    /** The faction's governor office name (governor_offices/), or "Governor" without one. */
     public static Component office(final com.aexm.colonynations.data.Content content, final Nation n)
     {
         final com.aexm.colonynations.data.GovernorOfficeDef d = n == null || n.government == null || content == null ? null

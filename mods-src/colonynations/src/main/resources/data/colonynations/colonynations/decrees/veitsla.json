@@ -12,10 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 10,
-  "gameCost": false,
-  "government": "jarldom",
-  "status": "confirmed",
-  "sources": [
-    "X54"
-  ]
+  "government": "jarldom"
 }

@@ -12,6 +12,5 @@
     "influence": 1,
     "influenceEvery": 5
   },
-  "durationDays": 0,
-  "gameCost": false
+  "durationDays": 0
 }

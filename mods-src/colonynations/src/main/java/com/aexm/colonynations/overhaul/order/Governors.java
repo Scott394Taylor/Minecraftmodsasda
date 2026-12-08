@@ -36,7 +36,7 @@ import java.util.TreeMap;
  * Every governor adds {@code Allegiance.GOVERNOR_TERM} (+10) where it governs. Each costs {@code Settings.cost} emeralds a
  * day ({@code Treasury.upkeep}, {@code Category.UPKEEP}: an AI faction's treasury, a player's dues) while the Emerald
  * Economy is on, and its seat counts as vacant ({@code Council.VACANT}) while it governs. The office name comes from the
- * government ({@code governor_offices/}, Historical Basis 22.1). All numbers are game balance.
+ * government ({@code governor_offices/}). All numbers are game balance.
  */
 public final class Governors
 {

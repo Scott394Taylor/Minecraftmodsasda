@@ -1,11 +1,11 @@
 # Settlement and Diplomacy Overhaul (spec 10): design
 
-Spec: `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, under `00_Shared_Project_Rules.md` (Rule 1
-outranks everything). Phase 0, 2026-12-08: this is the plan, not yet code. Numbers marked "starting value" are this
+Spec: `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md` (the corrected version Scott sent on 2026-12-08
+at 17:36Z; see 0.1), under `00_Shared_Project_Rules.md`, except Rule 1, from which this module is exempt. Phase 0, 2026-12-08: this is the plan, not yet code. Numbers marked "starting value" are this
 project's own tuning (Rule 11: nothing here copies a number from either series the spec names) and every one is a
 config key. Decisions are numbered D-V, risks R-V, questions for Scott Q-V ([risks-and-questions.md](risks-and-questions.md)).
-Facts with `MC:`, `CN:` and `NF` citations are in [ground-truth.md](ground-truth.md); historical claims in
-[historical-basis.md](historical-basis.md) (Historical Basis section 22).
+Facts with `MC:`, `CN:` and `NF` citations are in [ground-truth.md](ground-truth.md). Since the corrected spec (0.1)
+this module makes no historical claims; the Historical Basis section 22 it had is withdrawn.
 
 Contents: 0 scope and names; 1 regions and provinces; 2 culture borders and buying chunks; 3 settlement tiers and caps;
 4 Allegiance; 5 Public Order; 6 governors; 7 Provincial Decrees; 8 diplomacy; 9 minor factions and envoys; 10 Coalition
@@ -46,6 +46,26 @@ API; 15 migration from the territory model; 16 pages in the Realm Ledger; 17 how
   `razePlayerColonies` (default false), `aiPace` (`slow|normal|fast`, default `normal`)). A system that is off leaves
   today's behaviour in place: with `regions` off, 03's influence model keeps running (D-V1: 03's code is kept as the
   off path, not deleted).
+
+### 0.1 The corrected spec (2026-12-08, D-V112; built in 0.137.0-overhaul16)
+
+Scott's first upload of spec 10 (07:50Z) was an outdated version; at 17:36Z he sent the correct one. Phases 0 to 5 part
+2a were built from the first. The differences, and what they changed:
+- **Rule 1 does not apply to this module** (the author's note in the spec): no historical-accuracy requirement, no
+  Historical Basis citations, no `UNVERIFIED` history labels, no presentation limits. Governors, decrees, casus belli,
+  capture choices and minor factions are plain game design in datapack. The adults-only romance rule stays, and when
+  this module hands results to another module (captives to 01), that module applies its own rules to its own mechanics.
+- **What changed in the built parts:** the governor offices and decrees keep their names, effects, drawbacks and
+  upkeep; their `sources`, `status`, `gameCost` and `departure` fields, their codex notes and the validator checks
+  that required them are removed, and `docs/overhaul/historical-basis.md` is deleted. Where sections 6 and 7 below
+  still speak of documented offices, sources or labels, they describe how the content was first chosen, not a rule.
+- **Capture choices (section 12, Phase 7, not built yet):** razing kills the population by default (world setting
+  `razeOutcome`: `casualties` or `refugees`); sacking kills part of it; Loot, Sack and Subjugate take captives,
+  Liberate frees them, Raze kills them; Sack is for factions with the Raiding and Tribute goal or governments flagged
+  `canSack` in datapack.
+- **Agendas** (8.2): the public agenda is fixed and visible and comes from the government type and the faction's goal
+  (part 2a already draws it from 02's goals, whose weights differ by government). Casus belli of a government and minor
+  factions' institutions are datapack game design (8.4, 9).
 
 ---
 
@@ -760,7 +780,8 @@ casus belli (reconquest, section 8.4).
 
 ### 4.3 As built (Phase 3 part 2, 0.118.0-overhaul7): Allegiance and Free Cities
 
-- **Clock** (`overhaul/OverhaulClock`, D-V15): the overworld's game time / 24000, set by `RegionService.tick` each tick;
+- **Clock** (`overhaul/OverhaulClock`, D-V15, D-V113): the overworld's day time / 24000 (game time until D-V113), set by
+  `RegionService.tick` each tick;
   -1 before the first tick. The day's update runs once when the clock passes `OverhaulRecord.orderDay`.
 - **Who has an Allegiance** (`OrderDay.counts`): a standing settlement of a living faction that is not an outpost (05
   keeps its own supply, morale and surrender rules, D-V40). Saved per settlement in `OverhaulRecord.orders`
@@ -925,7 +946,7 @@ towns do.
 - **Who.** A council member (01's council seats) or a named citizen of the faction's towns is appointed to a province
   (works in its province capital) or to one settlement. AI factions appoint the best-skilled free councillor on their
   council day (`Ministries.councilDay`). One governor per province and one per settlement at most.
-- **Office name and the specialisations it may take come from the government** (Rule 1, Historical Basis 22.1). The
+- **Office name and the specialisations it may take come from the government** (chosen under Rule 1 before the corrected spec, 0.1). The
   table there gives each government's documented office (for example the Ottoman sancakbeyi, the Teutonic Komtur, the
   Egyptian nomarch, the English sheriff) and the two specialisations its documented powers support. Where the model had
   no appointed governor (Clan Chiefdom's hereditary sub-kings, Athens' overseers in allied cities, Kutna Hora's royal
@@ -949,7 +970,7 @@ towns do.
 
 ### 6.3 As built (Phase 3 part 4, 0.120.0-overhaul8): governors
 
-- **Offices** (Rule 1, Historical Basis 22.1): data `governor_offices/<government>.json` (13, from
+- **Offices** (chosen under Rule 1 before the corrected spec, 0.1; sources and departures removed): data `governor_offices/<government>.json` (13, from
   `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`; schema `governor_office.schema.json`; `data/GovernorOfficeDef` in
   `Content.governorOffices`): the office (lang `colonynations.overhaul.governor.office.<office>`), the two
   specialisations its documented powers support, `departure` (Polis, Clan Chiefdom, Mining Free Town: no appointed
@@ -1029,7 +1050,7 @@ towns do.
 | Encourage Faith | 07 devotion +5; culture +1 a day per settlement | 1 Influence every 5 days | Dec -5 in settlements where the state religion is a minority |
 | Public Works | construction speed x 1.2; unlocks walls for minor settlements | 3 emeralds a day | Tax income x 0.9 |
 
-**Government-specific decrees** (Rule 1: only the institution its model documents, with the documented cost; text in
+**Government-specific decrees** (chosen under Rule 1 before the corrected spec, 0.1: only the institution its model documents, with the documented cost; text in
 Historical Basis 22.2; a decree whose cost is `UNVERIFIED` gets a labeled game cost or is left out until sourced):
 
 | Government | Decrees (id: game effect; documented drawback) |
@@ -1057,13 +1078,13 @@ towns' tax 0). With Authority 70 a third slot opens.
 
 ### 7.1 As built (Phase 4 part 1, 0.123.0-overhaul10 provisional): Provincial Decrees
 
-- **Data** (Rule 1 and Rule 9): `decrees/<id>.json` (24 in part 1, from `tools/textgen/overhaul.py` `DECREES`; schema
+- **Data** (Rule 9; Rule 1 until the corrected spec, 0.1): `decrees/<id>.json` (24 in part 1, from `tools/textgen/overhaul.py` `DECREES`; schema
   `decree.schema.json`; `data/DecreeDef` in `Content.decrees`): `government` (none = the shared pool), `effects` and
   `drawbacks` (key to amount; a key may carry a scope: `_target`, `_minority`, `_village`), `upkeep` (`emeralds` a day,
   one more emerald a day per `perPeople` people of the faction's towns in the province, `influence` every
   `influenceEvery` days), `durationDays` (0 = until revoked), `target` (`seat` or `temple`), and for a government's
   decree `status` (confirmed or corrected), `sources` (Historical Basis 22.2 and 22.8 ids) and a codex note
-  (`colonynations.overhaul.decree.note.<id>`) that names each source. Validator `decree_checks`: the six shared decrees
+  (`colonynations.overhaul.decree.note.<id>`) that names each source (all three removed with the corrected spec, 0.1). Validator `decree_checks`: the six shared decrees
   exist and carry no government, sources or status; every decree has an upkeep and a drawback (Rule 9); every decree a
   lang name; a `_target` term needs a target; no key is both effect and drawback; a government's decree has a known
   government, a status, sources listed in 22.8 or named in 22.2, a note naming each source, and `UNVERIFIED` in the
@@ -1285,12 +1306,10 @@ J 0.9 in 01's declaration formula) and its declaration costs it no Reliability (
 Friendly with A, holds -0.2 x 63.08 = **-12.6** toward B. After 20 quiet days G = 63.08 x 0.98^20 = **42.11** (the first
 text said 42.15, an arithmetic slip found by the Phase 5 unit test).
 
-**Casus belli** (01's `casus_belli/`, extended; Rule 1 for the historical ones): formal war (after a denouncement has
+**Casus belli** (01's `casus_belli/`, extended; plain game design since 0.1): formal war (after a denouncement has
 run 10 days), joint war (an ally's casus belli), broken promise, reconquest (a settlement lost within 365 days, or
-lost to rebellion 4.2), liberation (8.9 / 12), protect an ally or vassal, `grievances` (above), and each government's
-documented justifications (Historical Basis 22.4; for example the Military Order State's crusading wars against pagan
-neighbours, authorised by papal grants of 1226 and 1234, weakened against a converted target after 1387 as the sources
-record). A surprise war (none of these) is allowed at G 60 and Reliability -25 (spec 6.3).
+lost to rebellion 4.2), liberation (8.9 / 12), protect an ally or vassal, `grievances` (above), and government- or goal-specific casus
+belli defined in datapack (for example holy war for factions with 02's Faith Propagation goal). A surprise war (none of these) is allowed at G 60 and Reliability -25 (spec 6.3).
 
 ### 8.5 Declared friendship and denouncement
 
@@ -1597,12 +1616,10 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   regions whose site is a minor settlement site (never a province capital site), get a minor-faction town, planned
   lazily like other AI towns (explored check, site screen, founding as today; docs 17). These are in addition to the
   regular AI towns of the planning squares.
-- **Institutions (Rule 1):** a minor faction takes a culture from the biome (as `Founding` does), and a government only
-  from those whose model fits a single independent polity (Historical Basis 22.5): Mining Free Town (a royal mining
-  town, labeled: it answered to a crown), Clan Chiefdom (a single lordship, labeled: its seat was a tower house, not a
-  town), Holy Lordship (a city-state, debated); Polis and Merchant Republic as city-states only where 22.5 confirms
-  them (Phase 6 checks; until then not offered). Military Order State, Sultanate and Ecclesiastical Principality are
-  never minor factions. A Free City (4.2) keeps the culture and religion it had and takes one of these governments.
+- **Institutions (datapack game design, 0.1):** a minor faction takes a culture from the biome (as `Founding` does), a
+  government from the list its `minor_factions/` templates allow (starting list: Mining Free Town, Clan Chiefdom, Holy
+  Lordship, Polis and Merchant Republic; Military Order State, Sultanate and Ecclesiastical Principality not offered),
+  and a religion from 07. A Free City (4.2) keeps the culture and religion it had and takes one of these governments.
 - **Unique bonus:** each template in `minor_factions/` names a bonus from its government's documented economy (for
   example a mining town's ore and emeralds) and a resource the suzerain may buy at its own price.
 
@@ -1719,37 +1736,41 @@ pause does and saves and reloads the record; the real pause is an in-game check,
 ## 12. Capture choices
 
 Offered to the capturer when a siege ends in capture (a decision card for Scott in the Ledger's War chapter, spec 8;
-chosen by an AI from its agenda, government and goal). Availability per government is data (`capture_options/<gov>.json`),
-following Historical Basis 22.3:
+chosen by an AI from its agenda, government and goal). Choices and their availability are data (`capture_options/`),
+game design (0.1). Defaults, from the corrected spec's table:
 
 | Choice | Effect (starting values) | Availability |
 |---|---|---|
 | Occupy | the settlement changes hands intact; O conquest term (5.1); Allegiance starts at 40; captives held there released | all |
-| Loot and Occupy | as Occupy, plus the capturer takes 30% of the town's stock and purse (06; Scott's share delivered as emeralds); AI simulated town: every building -1 level (min 1); REAL AI colony: its stores emptied by 50% where chunks are loaded (no level change until `ISchematicProvider#setBuildingLevel` side effects are known, R-V13); Scott's colony (only if capture is allowed): stores only, no block damage; extra Conq -20; G 25 to the owner; opinion -20 | all |
-| Sack | loot as above, then leave: the town stays with its owner, buildings -1 level (AI), O -40 there; G 30 | only governments with "Sack yes" in 22.3: Jarldom, Military Order State, Sultanate, Holy Lordship; labeled: Pharaonic Throne (one royal praise text), Polis (raids on land, not towns), Clan Chiefdom (cattle raiding and harrying, no towns) |
-| Raze | the settlement becomes ruins; its region becomes neutral; people become refugees (below); G 50 to the owner, third parties as 8.4; a Coalition Crisis trigger | all, against AI towns; never against Scott's colonies by default (`razePlayerColonies` false) |
-| Liberate | the settlement goes to its original owner, a faction that no longer exists, which is restored with it (a new `Nation` with the old id, name and government); opinion of it +40 toward the liberator | only if the original owner was destroyed (ended) |
-| Subjugate | the owner becomes a client state (vassal treaty, 04) of the capturer and keeps the settlement | only if it is the owner's last settlement |
+| Loot and Occupy | as Occupy, plus the capturer takes 30% of the town's stock and purse (06; Scott's share delivered as emeralds); AI simulated town: every building -1 level (min 1); REAL AI colony: its stores emptied by 50% where chunks are loaded (no level change until `ISchematicProvider#setBuildingLevel` side effects are known, R-V13); Scott's colony (only if capture is allowed): stores only, no block damage; extra Conq -20; G 25 to the owner; opinion -20; captives taken | all |
+| Sack | loot as above, then leave: the town stays with its owner, buildings -1 level (AI), part of the population killed (starting value 30%), O -40 there; G 30; captives taken | factions with 02's Raiding and Tribute goal, or governments flagged `canSack` in datapack |
+| Raze | the settlement is burned and left as ruins; its population is killed (`razeOutcome` `casualties`, the default) or becomes refugees (`refugees`, below); captives held there killed; its region becomes neutral; G 50 to the owner, third parties as 8.4; a Coalition Crisis trigger | all, against AI towns; never against Scott's colonies by default (`razePlayerColonies` false) |
+| Liberate | the settlement goes to its original owner, a faction that no longer exists, which is restored with it (a new `Nation` with the old id, name and government); captives freed; opinion of it +40 toward the liberator | only if the original owner was destroyed (ended) |
+| Subjugate | the owner becomes a client state (vassal treaty, 04) of the capturer and keeps the settlement; captives taken | only if it is the owner's last settlement |
 
-**Labeled departure (spec 7.2, Rule 1 presentation limits).** In the strategy series razing and sacking kill the
-population. Here nobody dies: the people of a razed settlement become refugees; a sacked one keeps its people.
+**Raze outcome** (world setting `razeOutcome`, D-V112): `casualties` (the default, as in the strategy series) or
+`refugees`. Deaths: a simulated town's population goes to 0; in a REAL colony the citizens are removed (Phase 7 decides
+how, through MineColonies' API, and records it in the ground truth first). Ruins: Removal's RUINS mode, so every
+container stays where it was (ground truth item 6; never `deleteColony` with `canDestroy`, never REMOVE). The region
+stops counting a ruin as its settlement (D-V14), so it is neutral although MineColonies keeps the ruin's claims (the
+claims protect the ruin's blocks).
 
-**Refugees.** A razed settlement's population is shared among settlements within 128 chunks of factions that are not the
-razer and not at war with the razed settlement's owner, weighted by 1 / (1 + distance / 16), each receiving at most 25%
-of its own population; the rest goes to the nearest such settlement. Each receiver gets O -10 for 20 days and the people
-(simulated: population; REAL: citizens moved with `core/OutpostFates.leave`'s method, `OutpostColonies.moveAll`, or added
-as simulated population when the receiver is simulated). Ruins: Removal's RUINS mode, after the people left, so no
-citizen dies and every container stays where it was (ground truth item 6; never `deleteColony` with `canDestroy`, never
-REMOVE, which drops inventories and loses unloaded citizens). The region stops counting a ruin as its settlement (D-V14),
-so it is neutral although MineColonies keeps the ruin's claims (the claims protect the ruin's blocks).
+**Refugees** (with `razeOutcome` `refugees`). A razed settlement's population is shared among settlements within 128
+chunks of factions that are not the razer and not at war with the razed settlement's owner, weighted by
+1 / (1 + distance / 16), each receiving at most 25% of its own population; the rest goes to the nearest such settlement.
+Each receiver gets O -10 for 20 days and the people (simulated: population; REAL: citizens moved with
+`core/OutpostFates.leave`'s method, `OutpostColonies.moveAll`, or added as simulated population when the receiver is
+simulated).
 
-*Worked example.* A razed town of 40: receivers A (60 people, 10 chunks away, weight 1/(1 + 10/16) = 0.615) and B (20
-people, 40 chunks away, weight 1/(1 + 40/16) = 0.286). Uncapped shares are 40 x 0.615/0.901 = 27.3 and 40 x 0.286/0.901
-= 12.7. The caps are 25% of each receiver's own population: A 15, B 5. So A takes 15 and B takes 5, and the 20 left over
-go to the nearest receiver, A. Result: A gets 35 and B gets 5, and both get O -10 for 20 days.
+*Worked example (refugees).* A razed town of 40: receivers A (60 people, 10 chunks away, weight 1/(1 + 10/16) = 0.615)
+and B (20 people, 40 chunks away, weight 1/(1 + 40/16) = 0.286). Uncapped shares are 40 x 0.615/0.901 = 27.3 and
+40 x 0.286/0.901 = 12.7. The caps are 25% of each receiver's own population: A 15, B 5. So A takes 15 and B takes 5, and
+the 20 left over go to the nearest receiver, A. Result: A gets 35 and B gets 5, and both get O -10 for 20 days.
 
-**Captives** follow 01's captive rules only: taken only by governments whose model documents it (Historical Basis
-"Captive labour" table), never as items, never in courtship.
+**Captives** are the captured defenders and part of the population. The capturer keeps, ransoms or exchanges them
+through the deal screen (8.11). Kept captives use 01's captive mechanics (`war/Captives`) where it provides them,
+otherwise they are released after a set time; 01 applies its own rules to its own mechanics (for example its
+courtship exclusion and Colony Relations' veto).
 
 ---
 
@@ -1765,7 +1786,10 @@ Facts (ground truth item 8, which reuses the Realm Ledger's ground truth section
   (code survey 8). So today a slept night counts as a day in every Colony Nations system.
 
 Spec 10's default is the other way round: "daily systems count elapsed total ticks, so a skipped night does not count".
-The Realm Ledger thread asked Scott the same question for the whole project (spec 09's Q-L1; Q-V5 here).
+The Realm Ledger thread asked Scott the same question for the whole project (spec 09's Q-L1; Q-V5 here). **Answered
+2026-12-08 17:35Z: a slept night is a day** (D-V113): from then on the overhaul day is the overworld's day time / 24,000,
+the same count as Colony Nations' day, and the two clocks agree (R-V14 closed). The design below is the record of the
+first version.
 
 **Design (D-V15).**
 - Every spec 10 deadline (siege end, friendship and denouncement ends, a promise's due date, cooldowns) is saved as an
@@ -1890,13 +1914,13 @@ generated from a new `tools/textgen/overhaul.py` (never hand-edited):
 | `region_gen/` | suitability weights, biome weights, resource values, name lists | weights sum to 1; every biome tag known |
 | `settlement_tiers/` | the four site tiers, hut caps, walls | caps >= 0 |
 | `culture_sources/` | culture per day by source (2.2) | numbers >= 0 |
-| `decrees/` | shared pool and government decrees (7) | Rule 9: at least one benefit and one cost; government decrees cite `basis-<gov> S<n>` or carry `UNVERIFIED` |
-| `agendas/` | leader agendas (8.2) | Rule 9; government agendas cite the Historical Basis |
+| `decrees/` | shared pool and government decrees (7) | Rule 9: at least one benefit and one cost; a government decree names a known government |
+| `agendas/` | leader agendas (8.2) | known conditions; lang text |
 | `grievance_rules/` | grievance events and weights (8.4) | decay in (0, 1] |
 | `treaties/` | exists (01); spec 10 adds treaty types (8.6) | Rule 9 for new types |
-| `minor_factions/` | minor faction templates (9) | government must be one of the eligible ones (Historical Basis 22.5) |
+| `minor_factions/` | minor faction templates (9) | known government, culture and bonus |
 | `crises/` | Coalition Crisis types (10) | rewards and costs both present |
-| `capture_options/` | per government (12) | Sack only for governments listed in Historical Basis 22.3 |
+| `capture_options/` | choices and availability (12) | every choice has an effect and a cost (Rule 9); `canSack` names known governments |
 
 All player-facing text uses translation keys in the generated `en_us.json` (Rule 7).
 

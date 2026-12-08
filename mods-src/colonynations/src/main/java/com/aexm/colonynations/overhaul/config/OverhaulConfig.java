@@ -239,8 +239,8 @@ public final class OverhaulConfig
         b.pop();
         b.push("decrees");
         DECREES = b.comment("Provincial Decrees (design 7): a faction that owns every region of a province issues decrees there, 1 +",
-                "Authority / 34 at a time, each with an upkeep and a drawback (shared ones, and your government's own from the",
-                "Historical Basis). Needs Allegiance. Off: no decree acts or costs; those in force stay saved.")
+                "Authority / 34 at a time, each with an upkeep and a drawback (shared ones, and your government's own).",
+                "Needs Allegiance. Off: no decree acts or costs; those in force stay saved.")
             .define("enabled", true);
         DECREES_AI = b.comment("AI factions issue decrees on their council day (every 10 game days), at most one a council day.")
             .define("aiIssues", true);

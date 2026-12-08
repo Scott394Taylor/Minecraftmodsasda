@@ -12,11 +12,5 @@
     "influenceEvery": 10
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "shogunate",
-  "status": "confirmed",
-  "sources": [
-    "V20",
-    "Shogunate S2"
-  ]
+  "government": "shogunate"
 }

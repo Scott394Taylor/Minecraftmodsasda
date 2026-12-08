@@ -30,7 +30,7 @@ import java.util.Set;
  * Leader agendas (spec 10 section 6.2; docs/overhaul/design.md 8.2 and 8.9), Phase 5 part 2. Pure.
  * <ul>
  *   <li>Public agenda: the agenda ({@code agendas/}, kind public) of the AI faction's primary goal (02). 02's goals
- *       data already weighs each goal by the governments' documented aims (Historical Basis section 14), so the agenda
+ *       data already weighs each goal by government, so the agenda
  *       follows them; the conditions themselves are this project's game rules.</li>
  *   <li>Hidden agenda: drawn once per leader from the pool (kind hidden) with weight 1 + the leader's traits' weights,
  *       from the leader's seed (a new leader draws again). Game mechanics, no historical claim. Known to a faction at an

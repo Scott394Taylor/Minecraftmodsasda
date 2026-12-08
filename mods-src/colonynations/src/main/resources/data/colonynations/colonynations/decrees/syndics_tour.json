@@ -12,10 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": true,
-  "government": "merchant_republic",
-  "status": "confirmed",
-  "sources": [
-    "V44"
-  ]
+  "government": "merchant_republic"
 }

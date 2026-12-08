@@ -447,12 +447,6 @@ public final class OverhaulCommands
         }
         final java.util.Map<String, GovernorRecord> mine = Governors.of(state, n.id);
         say(ctx, "governor_head", n.name, mine.size());
-        final com.aexm.colonynations.data.GovernorOfficeDef office = n.government == null ? null : svc.content().governorOffices.get(n.government);
-        if (office != null && office.departure)
-        {
-            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.overhaul.governor.departure",
-                OrderService.office(svc.content(), n)), false);
-        }
         for (final GovernorRecord g : mine.values())
         {
             say(ctx, "governor_row", OrderService.targetName(state, g.target), g.name, Component.translatable("colonynations.ministry." + g.seat),

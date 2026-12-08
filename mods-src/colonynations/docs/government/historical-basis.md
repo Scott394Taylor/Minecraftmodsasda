@@ -1473,10 +1473,10 @@ also flag a correction to this file for a later edit: the article linked as Holy
 not Fash et al.'s (`notes/capitals/history-japan-americas.md`, "Corrections to the Historical Basis sources").
 
 <a id="basis-overhaul"></a>
-## 22. Settlement and Diplomacy Overhaul: governors, decrees, capture, casus belli, minor factions (spec 10)
+## 22. Settlement and Diplomacy Overhaul (spec 10): withdrawn
 
-Spec 10 asks Rule 1 questions for governors, Provincial Decrees, casus belli, minor factions and what follows a capture,
-for all 13 governments. Section 22 is kept in its own file because of its length (sources V1-V89, opened and read on
-2026-12-08): [`../overhaul/historical-basis.md`](../overhaul/historical-basis.md). The overhaul datapack will cite
-`basis-overhaul V<n>` or the sections here. Its section 22.6 flags a correction to this file for a later edit: Sapa
-S2 names the inspector "tokoyrikoq", but V29 gives toqrikoq as the provincial governor, separate from the inspector.
+Section 22 (sources V1-V89, in `docs/overhaul/historical-basis.md`) was written for the first upload of spec 10. The
+corrected spec Scott sent on 2026-12-08 at 17:36Z exempts that module from Rule 1, so it makes no historical claims and
+the section and its file are withdrawn (overhaul design 0.1, D-V112; the file stays in the repository's history). It
+flagged a correction to this file that still stands: Sapa S2 names the inspector "tokoyrikoq", but the withdrawn
+section's source V29 gives toqrikoq as the provincial governor, separate from the inspector.

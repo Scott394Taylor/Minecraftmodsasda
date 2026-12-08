@@ -3,10 +3,5 @@
   "specialisations": [
     "military",
     "order"
-  ],
-  "departure": false,
-  "sources": [
-    "V79",
-    "V81"
   ]
 }

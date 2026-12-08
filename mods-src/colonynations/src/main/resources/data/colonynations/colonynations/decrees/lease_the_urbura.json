@@ -12,11 +12,5 @@
     "influenceEvery": 10
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "mining_free_town",
-  "status": "thesis",
-  "sources": [
-    "V70",
-    "Mining S3"
-  ]
+  "government": "mining_free_town"
 }
