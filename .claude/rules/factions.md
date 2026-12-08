@@ -1656,8 +1656,10 @@ paths:
   colonyId, dim, "gov:<page>[:<entity>]")` on the faction's capital colony if the player manages it, else the first managed
   colony (D-L22); bookmark page buttons -> links (`linkFor`), other "gov:" buttons -> actions, non-"gov:" actions ignored.
   Also war/captives, settlements/outposts, economy/treasury, economy/markets. War cover = `Wars.wars` with enemy named only
-  via `FactionDirectory.mayView`; Settlements cover = panel Settlements tab. Part 2 (D-L23): hut window/Locate building,
-  capital + Core Buildings pages, SP-12 controls. GameTest `LedgerTownHallGameTests` (X 720000).
+  via `FactionDirectory.mayView`; Settlements cover = panel Settlements tab. GameTest `LedgerTownHallGameTests` (X 720000).
+  PR #137 merged (0.109.0). Part 2 (0.110.0-ledger3a2, provisional): `settlements/capital` = panel tab `CoreViews.TAB`
+  (panel "capital" buttons -> that link); SP-12 review: no op-only player control in these chapters (D-L24); hut window and
+  Locate building moved to Phase 3c.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1695,7 +1697,7 @@ paths:
   D-V22, D-V23, R-V17 (Xaero edges on a transparent centre `UNVERIFIED`), R-V18, R-V19 (needs Territory on for names
   and owners). `RegionLayerTest` (7); `RegionGameTests` checks the layer the server would send. The founding guard
   "region already settled" moved to Phase 2 with D-V17.
-- Spec 10 Phase 2 part 1 (0.110.0-overhaul3; overhaul design 1.6): where a new settlement may stand.
+- Spec 10 Phase 2 part 1 (0.111.0-overhaul3; overhaul design 1.6): where a new settlement may stand.
   Pure `overhaul/region/RegionRules` (verdict UNKNOWN / NO_REGION = caller's old rule; SETTLED; FIRST; ADJACENT;
   OUTPOST; NOT_ADJACENT) and `RegionStore.neighbours`; `RegionService` sets `RegionRules.stores` while `overhaul.regions`
   is on. One branch each in `Founding.joinable`, `ExpansionBorderGuard.refusal` (any real player refused in a settled

@@ -40,6 +40,8 @@ import java.util.Map;
 public final class TownHallPages
 {
     public static final String MODULE = "townhall";
+    /** II. Settlements' capital page: the Faction panel's capital page (Capitals: the capital, its Core Buildings, Demolish). */
+    public static final String CAPITAL = "capital";
 
     /** Ledger page (chapter/page) -> the Government bookmark's page id. Entity pages: appoint (seat) and confirm (government). */
     static final Map<String, String> GOV = new LinkedHashMap<>();
@@ -73,6 +75,9 @@ public final class TownHallPages
         }
         LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.WAR, LinkId.COVER, null, MODULE, TownHallPages::war));
         LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.SETTLEMENTS, LinkId.COVER, null, MODULE, c -> FactionPages.realm(c, "settlements")));
+        // Phase 3a part 2: the capital page, reached from the capital's row on the Settlements pages.
+        LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.SETTLEMENTS, CAPITAL, LinkId.COVER, MODULE,
+            c -> FactionPages.realm(c, com.aexm.colonynations.core.CoreViews.TAB)));
     }
 
     // ------------------------------------------------------------------------------------------------ Government

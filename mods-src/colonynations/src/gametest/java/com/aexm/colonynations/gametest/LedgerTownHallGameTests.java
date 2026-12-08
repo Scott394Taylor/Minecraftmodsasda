@@ -43,6 +43,7 @@ import java.util.Set;
  *   <li>The Government cover is the Town Hall's Government page with its menu as links to Ledger pages.</li>
  *   <li>War's cover lists both wars; the met enemy is named and linked to its Talks page, the unmet one is not named.</li>
  *   <li>A Government page runs only "gov:" actions: any other request sent through it is ignored.</li>
+ *   <li>The capital page (Settlements) shows the Capitals core buildings view.</li>
  *   <li>A player without a faction gets the "no faction" line, not another faction's pages.</li>
  * </ol>
  * Everything added is removed again. Lines starting with {@code [colonynations-test] ledger townhall} tell what happened.
@@ -213,6 +214,11 @@ public final class LedgerTownHallGameTests
             final PageSnapshot forged = page(level, player, LinkId.cover(Chapter.GOVERNMENT), "gift:" + met.id + ":64");
             check(state.relations.size() == relationsBefore && text(forged).equals(text(gov)), "a non-Government action ran through a Government page");
             note("a forged non-gov action was ignored");
+
+            // 4b. Phase 3a part 2: the capital page (Capitals' core buildings view) is reached from II. Settlements.
+            final String cap = text(page(level, player, new LinkId(Chapter.SETTLEMENTS, "capital", ""), ""));
+            check(cap.contains("colonynations.core.") && !cap.contains("colonynations.panel.not_met"), "the capital page: " + cap);
+            note("capital page shows the core buildings view");
 
             // 5. A player without a faction.
             final String none = text(page(level, stranger, LinkId.cover(Chapter.GOVERNMENT), ""));
