@@ -519,3 +519,29 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
 - **Tests**: `TrackersTest` (2); GameTest `LedgerDecisionsGameTests.ledgerTrackersPinSurviveReloadAndEnd`: Pin from
   Today, the tracker's countdown and link, Today lists it, the pin survives a save and reload, a sixth pin is
   refused, and the tracker ends and unpins itself when the event is answered.
+
+## 19. As built: Phase 5 part 1, XII. Codex (0.126.0-ledger5a, provisional)
+
+- **Pages** (`ledger/pages/CodexPages`, module "codex"): the Codex cover, "Forms of government" (`codex/governments`,
+  one row per government with its model and period), a government's article (`codex/government/<id>`), "Religious
+  traditions" (`codex/faiths`) and a tradition's article (`codex/faith/<id>`).
+- **Built from the modules' own data and texts** (Rule 1, D-L42): a government article shows its model and period,
+  ruler title, strengths, weaknesses and institutions with each institution's source label (`GovernmentDef.Institution
+  .source`), all existing lang keys of Government v2; a tradition article shows its generic name, its Codex note (the
+  Religion module's `codex` key) and its type. The Ledger writes no historical text of its own.
+- **Sources**: every article ends with its source ids: the module's Historical Basis anchor (`GovernmentDef.basis`,
+  `TraditionDef.basis`) and, for governments, `<anchor> S<n>` per institution, with the appendix file
+  (`docs/government/historical-basis.md`, `docs/religion/historical-basis.md`). An entry without an anchor is not listed
+  and its article says "No such article". `tools/validate_data.py` (`codex_checks`) fails the build when a
+  government or tradition misses one of the texts the article uses, or a tradition's anchor is missing from its
+  appendix (governments' anchors and institution sources were already checked by `government_checks`).
+- **Links**: the player's own government's article links to the Government chapter's basis page; the traditions list
+  links to the Faith chapter's codex page.
+- **UX task** (roadmap Phase 5 exit) "Open the Historical Basis for the Jarldom": contents, Codex, Forms of government,
+  Jarldom = three clicks from the table of contents.
+- **Not built yet** (Phase 5 later parts): search and the A-Z index; Codex entries registered by other modules
+  (spec 10's regions, outpost forms and core buildings have their notes in their own pages); per-chapter unread marks
+  and cover status lines (D-L41).
+- **Tests**: GameTest `LedgerCodexGameTests.ledgerCodexJarldomInThreeClicks`: the three clicks, the Jarldom article's
+  model, the Thing and `basis-jarldom`; at least 22 articles, every one with a source; the Norse faith's article and
+  its source.

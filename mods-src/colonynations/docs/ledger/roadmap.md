@@ -128,6 +128,10 @@ except per-chapter unread marks and cover status lines, moved to Phase 5 (D-L41)
 
 ## Phase 5: Codex, search, index
 
+Status: part 1 built in 0.126.0-ledger5a (provisional), design section 19: XII. Codex with an article per
+government form and per religious tradition, each with its sources; the Jarldom UX task in three clicks. Next: search
+and the A-Z index, then the Phase 4 leftovers (D-L41).
+
 - XII. Codex: each module's Historical Basis text and sources as articles; a Codex entry with a historical claim must
   carry its source ids (validator, Rule 1).
 - Search over pages, entities and Codex articles, results by chapter; a compact index sent by the server and updated by
