@@ -45,6 +45,10 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L26 | IMC contract as built: chapters Logistics and People only; provider `BiFunction<ServerPlayer, Map<String, String>, List<Map<String, Object>>>` (design 3 said `Function<ServerPlayer, ...>`; the second argument carries the link's entity, the pressed action, the day and the faction, which a page needs to answer a button) | Ours (Phase 3b) | design 13 |
 | D-L27 | Territory names, counts and links a neighbour only when the player or their faction has met it (the map layer's own rule, D-T8); borders with factions not met are counted together; capital distance is not shown | Ours (Phase 3b) | design 13 |
 | D-L28 | A bookmark button that opens a page the book does not have yet is shown as plain text, not as a button that does nothing; such pages arrive with their chapters (events and the Nations ledger: Chronicle, Phase 4) | Ours (Phase 3b) | design 13 |
+| D-L29 | The Town Hall bookmark windows link to the book by a first row added on the server, only on the window's request path and only while the book is on; the window opens the book on the client (`book:` prefix). Reason: the server knows the page and whether the book is on; the windows need no client-side knowledge of the book | Ours (Phase 3c) | design 14 |
+| D-L30 | Chapter keys exist for all 15 chapters, unbound by default (spec 7), each opening its chapter's cover | Spec 09 section 7 | design 14 |
+| D-L31 | The Capitals news "Show" link opens the book at the faction's Diplomacy Settlements page (the panel only with the book off), so the panel is not a second way in while the book is on | Ours (Phase 3c) | design 14 |
+| D-L32 | Phase 3c in two parts: part 1 links and keys; part 2 the hut window in range and "Locate building" (D-L2) | Ours (Phase 3c) | roadmap |
 
 ## Risks (R-L)
 

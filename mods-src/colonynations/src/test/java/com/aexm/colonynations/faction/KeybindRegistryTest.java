@@ -20,6 +20,17 @@ class KeybindRegistryTest
     }
 
     @Test
+    void everyLedgerChapterHasAKeyThatIsUnboundByDefault()
+    {
+        for (final com.aexm.colonynations.ledger.book.Chapter c : com.aexm.colonynations.ledger.book.Chapter.values())
+        {
+            final KeybindRegistry.Entry e = KeybindRegistry.entry("key.colonynations.ledger." + c.id());
+            assertNotNull(e, c.id());
+            assertEquals(KeybindRegistry.UNBOUND, e.defaultKey(), "spec 09 section 7: chapter keys are unbound by default");
+        }
+    }
+
+    @Test
     void inHouseKeysDoNotConflictWithEachOther()
     {
         assertTrue(KeybindRegistry.internalConflicts().isEmpty(), KeybindRegistry.internalConflicts().toString());

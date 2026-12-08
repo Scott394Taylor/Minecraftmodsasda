@@ -1670,6 +1670,15 @@ paths:
   `ledger/imc/LedgerImc` + pure `ImcContract` (method `ledger_register`, chapters logistics/people only, BiFunction
   provider with entity/action/day/faction, D-L26); Logistics/People local covers say installed-but-not-connected or not
   installed. `LedgerApi.removeForTest`. GameTest `LedgerChaptersGameTests` (X 728000), pure `ImcContractTest`.
+- Ledger Phase 3b merged as PR #139 (0.112.0). Phase 3c part 1 (0.114.0-ledger3c, provisional; design 14, checklist
+  `docs/ledger/migration.md`): `ledger/pages/TownHallLinks` maps a Town Hall request to its book page (gov ->
+  TownHallPages, rel -> Faith, out -> settlements/outposts, trade/project actions -> economy, else Nations routes or
+  diplomacy/cover) and `DiplomacyService.handle` (window path only, never the book's own `view()` calls) prepends a row
+  "Open this page in the Realm Ledger" with action `book:<link>` while `ledger.enabled`; `WindowNations` closes and calls
+  `LedgerClient.openAt(link)` (D-L29). Chapter hotkeys `key.colonynations.ledger.<chapter>` (15, unbound by default,
+  `KeybindRegistry.UNBOUND` skipped by `internalConflicts`, D-L30). `ClientPayloads.onOpenFactionPanel` (Capitals "Show")
+  opens diplomacy/faction or settlements in the book, falls back to the panel when off (D-L31). Realm/faction settlement
+  rows link to `settlements/settlement/<id>` only when spec 10 registered that page (D-L32).
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
