@@ -299,6 +299,8 @@ public final class EconomyService
         // Part 2 (design 20.9): player colonies' taxes, unless War 'N Taxes taxes them (D-E7).
         com.aexm.colonynations.economy.tax.Taxes.playerTaxes = !warNTaxes();
         com.aexm.colonynations.economy.tax.Taxes.dawn(state, svc.content(), state.day);
+        // Phase 4b part 3 (design 5.3, 20.13): emerald-poor factions for today's AI choices, R_near measured again.
+        EmeraldCountryService.politicsDawn(svc);
         deliver(svc, state.day);
         for (final String f : r.writtenOff())
         {

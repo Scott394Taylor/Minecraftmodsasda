@@ -233,7 +233,8 @@ public final class Wars
 
     /** Why the attacker values a war: every input of the declaration formula, for the log and the tests. */
     public record Plan(String attacker, String target, String casusBelli, String goal, double value, double justification, double p,
-                       double warSupport, double aggression, double gap, double weariness, double penalties, double strategy, double score)
+                       double warSupport, double aggression, double gap, double weariness, double penalties, double strategy, double emerald,
+                       double score)
     {
     }
 
@@ -650,11 +651,15 @@ public final class Wars
             final TreatyDef def = content.treaties.get(t.type);
             pen += TREATY_PENALTY * Math.abs(def == null ? -30 : def.breakOpinion);
         }
-        final double v = g == null ? 0 : g.value;
+        // Emerald Economy Phase 4b part 3 (economy design 5.3): an emerald-poor attacker values conquest x 1.15
+        final double v = (g == null ? 0 : g.value) * com.aexm.colonynations.economy.geo.EmeraldPolitics.conquestFactor(state, a, goal);
         // Balance of Power Phase 3b (docs/power/design.md section 13.2): the attacker's strategy toward the target and power transition.
         final double strat = com.aexm.colonynations.power.strategy.StrategyEffects.warTerm(state, content, a, d);
-        final double score = v * p * j * (ws / 100.0) * agg - gap - wear - pen + strat;
-        return new Plan(a.id, d.id, cb, goal, v, j, MathUtil.round2(p), ws, agg, MathUtil.round2(gap), wear, pen, strat, MathUtil.round2(score));
+        // Emerald Economy Phase 4b part 3: conquest of emerald country the attacker lacks, + 2
+        final double emerald = com.aexm.colonynations.economy.geo.EmeraldPolitics.contestedBonus(state, a, d, goal);
+        final double score = v * p * j * (ws / 100.0) * agg - gap - wear - pen + strat + emerald;
+        return new Plan(a.id, d.id, cb, goal, v, j, MathUtil.round2(p), ws, agg, MathUtil.round2(gap), wear, pen, strat, emerald,
+            MathUtil.round2(score));
     }
 
     /** {@code a}'s best plan against {@code d}: every casus belli it holds (and none) with every goal it allows. */

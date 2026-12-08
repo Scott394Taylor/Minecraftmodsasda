@@ -231,7 +231,9 @@ public final class AiDiplomacy
     static boolean tributeFits(final WorldState state, final Content content, final String x, final String y)
     {
         final String lord = Subordination.stronger(state, content, x, y);
-        return Subordination.enabled && Subordination.bandwagons(state, lord.equals(x) ? y : x, lord);
+        // Emerald Economy Phase 4b part 3 (economy design 5.3): an emerald-poor proposer that is the stronger asks for tribute
+        return Subordination.enabled && (Subordination.bandwagons(state, lord.equals(x) ? y : x, lord)
+            || com.aexm.colonynations.economy.geo.EmeraldPolitics.asksTribute(state, x, lord));
     }
 
     /** Command: {@code n} takes a decision today, as on its normal decision day. */

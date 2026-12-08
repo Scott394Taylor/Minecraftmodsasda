@@ -279,3 +279,22 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   Government page shows (`jizyaToday`) can be below the formula's sum. Not a bug, but the Sultanate's income now depends
   on its towns' money.
 
+## Added in Phase 4b part 3
+
+- **D-E36 R_near is sampled on a 4-chunk grid within 24 chunks of a faction's towns.** Design 5.3 said "within its
+  expansion reach". Built: 24 chunks (Territory design 3.1: a capital at Stability 60 reaches about 29), one point in
+  16 chunks, only the capital's dimension, held land from the territory map or, without it, the towns' own squares.
+  Game choices.
+- **D-E37 "Casus belli weight +2 for conquest" is read as D + 2.** Government design 18.4 has no weight per casus belli,
+  so the 2 is added to the plan's D for goals that take a settlement. The attacker must hold no emerald country at all.
+- **D-E38 Emerald-poor is income below upkeep over the books' 30 days.** Design 5.3 said "income below upkeep for 30
+  days". Built as the 30-day sums, upkeep being building, council and armament upkeep, coin wages, janissary pay and
+  hired companies. "Trade goal x1.25" is the `propose_trade` action weight, "raid and conquest goals x1.15" the `raid`
+  weight and the value of war goals that take a settlement, and "asks for tribute treaties more often" lets a poor
+  faction put tribute forward as the stronger side without the bandwagon condition (D-P39).
+- **R-E37 The emerald-poor rules change little so far.** In the soak few factions were ever poor (8 to 36 of 2,000
+  faction-days a seed) and nothing else changed. Once players drain AI purses (R-E35) more factions may be poor; Phase
+  5's soak measures it.
+- **R-E38 The border pressure term is not built yet.** Design 5.3's contested ground for Territory (03) waits for part 4;
+  the war side (04) is built.
+

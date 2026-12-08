@@ -1236,3 +1236,48 @@ taken, the small purse's 0.004 rounds to 0, booked destroyed, no drift; rate 0 t
 and leaves purses alone), `MarketTest` (no refill by default; the refill pinned on still gives 41 and 64). `SultanateTest`
 runs with the economy off (the pre-06 jizya numbers). Pure suite 827 of 827 for 4a part 2 to 4b part 2 together on top of
 0.90.0 (sandbox 2026-12-08).
+
+### 20.13 Phase 4b part 3 (emeralds in AI choices: Mineral Wealth, conquest, emerald-poor factions)
+
+Code: pure `economy/geo/EmeraldPolitics`, hooks `Goals.goalHook` and `Goals.actionHook` (with `Goals.resetHooks`), a new
+`Wars.Plan` component `emerald` (before `score`), one condition in `AiDiplomacy.tributeFits`, `EconomyRecord.near` and
+`EconomyRecord.poor`, server `core/EmeraldCountryService` (`sampleNear`, `nearNow`, `politicsDawn`), config
+`economy.geography.politics` (default true). Spec 06 section 2.3: "Emerald-rich regions raise the Mineral Wealth goal
+weight (02) and become contested ground (03, 04). Emerald-poor factions must trade, raid, or conquer to stay solvent."
+
+- **Mineral Wealth** (5.3, D-E36). An AI faction's R_near is the share of emerald country among sample points it does
+  not hold: one point in every 4 x 4 chunks (multiples of 4) within 24 chunks (Euclidean) of its towns in its capital's
+  dimension. Held means owned by it on the territory map when the Territory module runs, else inside one of its towns'
+  9 x 9 squares. Each point's biome is read from the biome source at y 256, as richness is (no chunk loaded), 9 points a
+  tick after the towns' richness, and kept in memory for the server's run; every dawn each AI faction is measured again,
+  one at a time, and R_near is saved (`EconomyRecord.near`). The goal score of Mineral Wealth is multiplied by
+  `1 + 0.5 x R_near` (the factor shows as `emerald_country` in `/colonynations goals`); goals are chosen again at the
+  usual review (every 30 days) or on a change of ruler, government or capital.
+- **Conquest of emerald country** (5.3, D-E37). A war plan whose goal takes a settlement (border settlement, capture of
+  the capital) gets D + 2 (Government design 18.4) when the target has a standing town with richness above 0 and the
+  attacker has none. Shown as `Plan.emerald`.
+- **Emerald-poor factions** (5.3, D-E38). Each dawn after taxes, an AI faction is emerald-poor when, over the last 30
+  days of its books, its income (money in less money paid to other factions, as Balance of Power reads it) is below its
+  upkeep (categories `upkeep`, `wages`, `janissaries`, `companies`); not before the ledger covers 30 days. While it is:
+  the `propose_trade` action weight x 1.25 (so it proposes treaties more often), `raid` x 1.15, the value V of a war
+  goal that takes a settlement x 1.15, and it puts a tribute treaty forward to a weaker faction as the lord even when the
+  weaker one does not bandwagon toward it (the other side still decides). The log says when a faction becomes or stops
+  being emerald-poor.
+- **Not built in this part:** the border pressure term of design 5.3 (`0.25 x the emerald share of the shared border
+  chunks`, Territory design 10). It needs the biome of each border chunk inside the territory's adjacency count, so it
+  is part 4 (roadmap).
+
+Soak (`FactionSoakTest.twoHundredDaysWithAndWithoutEmeraldPolitics`, 200 days, events on, no purse refill, soak
+richness): with the rules on, factions were emerald-poor on 18, 8 and 36 of 2,000 faction-days (seeds 1, 2, 3); wars,
+treaties (36, 25, 49), raids, hostile pairs, the lowest Stability, the money supply on day 200 (1,593.55, 1,480.10,
+1,577.05) and treasuries were the same with the rules off. No faction was bankrupt. Mineral Wealth is not exercised by
+the soak (no world to sample).
+
+Tests: `EmeraldPoliticsTest` (4: x1.2 at R_near 0.4 on Mineral Wealth only, listed as a factor, off with the switch;
+13 grid points within 8 chunks, 9 of them the town's own, 0.25 with one emerald point, NaN while a point is unknown;
++2 for border settlement and capture of the capital only, not when the attacker has its own, carried by `Wars.plan`;
+income 30 against upkeep 60 over 30 days makes a faction poor, trade x1.25, raid x1.15 through `Goals.action`, V x1.15
+in `Wars.plan`, tribute asked only as the stronger, nothing before 30 days of books, players never poor). GameTest
+`EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks` also reads R_near far away with `nearNow` (in 0..1, no chunk
+loaded, time logged). Pure suite 831 of 831 (sandbox 2026-12-08, on top of PR #112's 4b part 2).
+
