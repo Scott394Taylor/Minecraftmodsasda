@@ -53,6 +53,8 @@ neoForge {
             type = 'gameTestServer'
             sourceSet = sourceSets.gametest
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // Capitals Phase 7 (design 15.22): no capital pack is generated for other tests' colonies; CapitalGenGameTests asks itself
+            systemProperty 'colonynations.capitalgen.autoScan', 'false'
             jvmArgument '-Xmx4G'
         }
     }

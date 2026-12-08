@@ -45,7 +45,7 @@ part 2, 0.87.0-outposts5a2: real outposts change hands and are abandoned) merged
 GameTests); `main` is 0.87.0-outposts5a2 at that merge. PR #108 (Outposts Phase 5a part 3, 0.89.0-outposts5a3: the
 player's charter and abandon buttons, and real outposts chartered; 0.88.0 went to Economy PR #106, merge bf528e3)
 merged as 08b8952 (CI green, 50 of 50 GameTests, run 47945802553); `main` is 0.89.0-outposts5a3 at that merge (Capitals
-PR #107, merge 13975fe, did not change the version). Outposts Phase 5b part 1 (0.91.0-outposts5b1, provisional: 0.90.0 went to Economy PR #109, merge 0be1207, and Capitals PR #110 also wants 0.91.0, so the first green merge keeps it; government outpost
+PR #107, merge 13975fe, did not change the version). Outposts Phase 5b part 1 (0.92.0-outposts5b1,after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; government outpost
 forms, their game effects, `allowsOutposts` and the codex) is built on the branch, PR pending. Next in this thread:
 Outposts Phase 5b parts 2 and 3. Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on

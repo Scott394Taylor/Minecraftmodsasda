@@ -133,6 +133,8 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue CAPITAL_REPLACE_COST;
     public static final ModConfigSpec.IntValue CAPITAL_REPLACE_COOLDOWN;
     public static final ModConfigSpec.IntValue CAPITAL_CORE_REVIEW;
+    public static final ModConfigSpec.BooleanValue CAPITAL_GEN_RUNTIME;
+    public static final ModConfigSpec.IntValue CAPITAL_GEN_ATTEMPTS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -981,6 +983,15 @@ public final class NationsConfig
             .defineInRange("replaceCooldownDays", 20, 0, 3650);
         CAPITAL_CORE_REVIEW = b.comment("Days between an AI faction's core building reviews (design 7.4: the council review day, 10).")
             .defineInRange("coreReviewDays", 10, 1, 365);
+        b.push("gen");
+        CAPITAL_GEN_RUNTIME = b.comment("Phase 7 (design 8.6, 15.22): when a player faction's capital colony uses a style pack with no shipped capital",
+                "theme (the shipped ones: Medieval Oak, Nordic Spruce, Minecolonies Original), a pack \"Colony Nations Capitals: <style pack>\"",
+                "is generated from that pack's materials on a background thread and written to <game folder>/blueprints/; it is reused",
+                "until the style pack or the generator changes. Off: nothing is generated; packs already written stay.")
+            .define("runtime", true);
+        CAPITAL_GEN_ATTEMPTS = b.comment("Attempts per building and form before the shipped Minecolonies Original blueprints are used instead",
+                "(one log line each; design 8.4, 8.6).").defineInRange("maxAttempts", 5, 1, 20);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
@@ -1240,6 +1251,16 @@ public final class NationsConfig
     {
         return loaded() ? new com.aexm.colonynations.capital.Mitma.Settings(CAPITAL_MITMA.get(), CAPITAL_MITMA_SHARE.get())
             : com.aexm.colonynations.capital.Mitma.Settings.defaults();
+    }
+
+    /** Capitals Phase 7 (design 15.22): runtime capital packs; defaults while the config is not loaded. */
+    public static com.aexm.colonynations.core.CapitalGenService.Settings capitalGenSettings()
+    {
+        if (!SPEC.isLoaded())
+        {
+            return com.aexm.colonynations.core.CapitalGenService.Settings.defaults();
+        }
+        return new com.aexm.colonynations.core.CapitalGenService.Settings(CAPITAL_GEN_RUNTIME.get(), CAPITAL_GEN_ATTEMPTS.get());
     }
 
     public static com.aexm.colonynations.capital.Capitals.Settings capitalSettings()

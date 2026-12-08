@@ -1039,7 +1039,7 @@ paths:
   R-O66 (charter paid in emerald items, not Economy's player treasury), R-O67 (MineColonies' Town Hall still shows the
   FakePlayer as owner), R-O68 (pending "Abandon" kept in memory only, forgotten at a restart). In game for Scott:
   "Charter" on an outpost held 10 days with 100 emeralds, then a 4th hut; "Abandon", then "Confirm".
-- Outposts Phase 5b part 1 (0.91.0-outposts5b1, provisional: 0.90.0 went to Economy PR #109, merge 0be1207, and Capitals PR #110 also wants 0.91.0, so the first green merge keeps it; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
+- Outposts Phase 5b part 1 (0.92.0-outposts5b1,after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
   5faec1a, then merge f5feeba of main 13975fe (Capitals PR #107, tests and docs, no version bump); PR pending):
   government outpost forms, their game effects, `allowsOutposts` and the codex; as-built notes in outposts design 12.1
   (and 7.8, 8.4, 9.1, 10.3, 11.3, 13, 14, 18; in-game check 13 in 18.1). Phase 5b is now three parts (D-O102): part 2
@@ -1074,7 +1074,7 @@ paths:
   column; every effect line starts "Game effect:". Validator `outpost_form_checks` (after `wall_style_checks`; its first
   run caught the Military Order note missing O4, fixed); `OUTPOST_FAILURES` gains "form". 43 lang keys (4,866 ->
   4,909). Tests: `TestContent.with(folder, id, json)`; `outpost/FormsTest` (9); related classes 53 tests pass; pure
-  suite 817 of 817 (sandbox 2026-12-08, before merging main 13975fe) and 818 of 818 after it and 821 of 821 after merging main 0be1207 (Economy PR #109); no new GameTest. R-O69 ("by water" = any sampled
+  suite 817 of 817 (sandbox 2026-12-08, before merging main 13975fe) and 818 of 818 after it and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110); no new GameTest. R-O69 ("by water" = any sampled
   water chunk within 3 chunks, a game number), R-O70 (codex rows and form huts unseen in game; AI Merchant Republic
   outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
   outpost; a market in a Merchant Republic outpost.
@@ -1448,7 +1448,24 @@ paths:
   captured AI; at dawn before `GovernmentDay.run`: `Capitals.refresh`, clear `GovState.capital`, `CoreDay.run` with
   economy on). Test `twoHundredDaysWithCapitalsOn`: forced `capture_capital` wars day 31 plus `Cession.atUltimatum`
   captures day 120 (no AI war reaches score 60). Asserts slots <= 3 and only in the own capital, records follow capitals,
-  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Next: part 2
-  (Java port of `tools/capitalgen` in `capital/gen/`, runtime generation).
+  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Merged as PR
+  #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2 (0.91.0-capitals7; capitals design 15.21 to 15.23, D-C75 to D-C80,
+  R-C70 to R-C73): pure `capital/gen/` (GenRandom, GenBlock, GenModel, GenPart, GenShell, GenGrammar, GenBlocks,
+  GenLayout, GenValidate, GenNbt, CapitalGenerator, GenPalette, GenPack) reads `src/main/resources/capitalgen/*.json`
+  written by `gen_capitals.py` (`--check` covers them and `tools/capitalgen/palette_vector.json`); Python arithmetic
+  reproduced (floor mod/div, `GenRandom.pythonSum`, half-even rounding); `CapitalGeneratorTest` 930 of 930 byte for
+  byte, `GenPackTest` (vector, write/reuse/fallback, shipped sources). `core/CapitalGenService`: one daemon thread for
+  the game; wanted = player capitals' `IColony#getStructurePack()` minus `GenPack.SHIPPED`, "Colony Nations*" and
+  0-hut packs (`GenPack.refusal`), every 1200 ticks from tick 200 (off when system property
+  `colonynations.capitalgen.autoScan=false`, set for the GameTest run in build.gradle); writes
+  `FMLPaths.GAMEDIR/blueprints/colonynations_capitals_<slug>_<6hex>/` via scratch `colonynations/capitalgen/`; registers
+  with `StructurePacks.discoverPackAtPath(dir, false, mods, false, Constants.LOCAL)` on the thread; server thread only
+  drains (logs, `BlueprintGeneratedEvent` per building and form, at most `STEPS_PER_TICK` 8 a tick; final status
+  after the last event), `worstTickNanos`. GameTests waiting on a background thread must sleep a little each tick
+  (the GameTest server runs ticks back to back). `NationsService` tick and `clear()`
+  call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
+  is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
+  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

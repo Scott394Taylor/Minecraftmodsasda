@@ -173,9 +173,88 @@ def canonical(rel, data):
     return data
 
 
+RUNTIME_DIR = "src/main/resources/capitalgen"
+PART_FIELDS = ("name", "level", "kind", "x", "z", "w", "d", "y", "storeys", "storey_h", "roof", "door", "windows", "arcade",
+               "pattern", "living", "jamb", "eaves", "dome_ratio", "colonnade", "crest", "gate", "wall_h", "items", "well")
+
+
+def forms_json():
+    """Phase 7 (design 15.21): every archetype's parts, materials and basis, the huts' needs and the generator's
+    constants, for the Java port (capital/gen) to generate the same buildings at runtime. Parts are as built, before the
+    generator shifts them into the level-5 frame; `eaves` is the value the Part constructor settled on."""
+    import huts as H
+    forms = {}
+    for (form, hut) in sorted(archetypes.FORMS):
+        f = archetypes.FORMS[(form, hut)]
+        parts = []
+        for p in archetypes.parts(form, hut):
+            parts.append({k: getattr(p, k) for k in PART_FIELDS})
+        forms[form + "|" + hut] = {"form": form, "hut": hut, "basis": f["basis"], "materials": dict(f.get("materials", {})),
+                                   "parts": parts}
+    huts = {}
+    for hut in H.HUTS:
+        h = H.HUTS[hut]
+        huts[hut] = {"workers": h["workers"], "work": [H.work_block(hut, i) for i in range(3)], "beds": h["beds"],
+                     "racks": h["racks"], "plots": [list(x) for x in h["plots"]], "budget": h["budget"],
+                     "bed": H.BED.get(hut, "minecraft:white_bed"), "core": H.is_core(hut)}
+    data = {
+        "note": "Capital building archetypes for the Java generator (capital/gen). Written by tools/capitalgen/gen_capitals.py "
+                "from archetypes.py and huts.py; do not edit by hand.",
+        "generator": GENERATOR_VERSION,
+        "packVersion": generate.PACK_VERSION,
+        "maxAttempts": generate.MAX_ATTEMPTS,
+        "rack": H.RACK,
+        "huts": huts,
+        "forms": forms,
+    }
+    return (json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+
+
+VECTOR_FILES = ("capitals_medievaloak/capitals/feasthall/default/cn_feast_hall1.blueprint",
+                "capitals_medievaloak/capitals/feasthall/default/cn_feast_hall3.blueprint",
+                "capitals_nordic/capitals/palace/default/cn_palace2.blueprint",
+                "capitals_original/core/observatory/default/cn_observatory1.blueprint")
+
+
+def palette_vector(bps):
+    """Phase 7 (design 15.22): a shared test vector for the Java palette reader (capital/gen/GenPalette). Three of our own
+    blueprints with the hut block renamed into MineColonies' namespace (so they count as hut blueprints) and one left
+    as it is (not a hut, skipped), read by palette.extract_files."""
+    import palette
+    files = []
+    for i, key in enumerate(VECTOR_FILES):
+        root = nbt.read(bps[key][0])
+        hut = i < 3
+        if hut:
+            for entry in root["palette"]:
+                if entry["Name"].startswith("colonynations:blockhut"):
+                    entry["Name"] = "minecolonies:" + entry["Name"].split(":", 1)[1]
+        files.append((f"v{i}/{key.rsplit('/', 1)[1]}", nbt.raw_bytes(root)))
+    data = {
+        "note": "Shared test vector for tools/capitalgen/palette.py and capital/gen/GenPalette.java: palette.extract_files over "
+                "the files listed (hut block renamed to minecolonies: in the first three). Written by gen_capitals.py; do not "
+                "edit by hand.",
+        "files": [{"key": k, "rel": rel, "renamed": i < 3} for i, (k, (rel, _b)) in enumerate(zip(VECTOR_FILES, files))],
+        "palette": palette.extract_files("Vector Pack", "vector", files),
+    }
+    return (json.dumps(data, indent=1) + "\n").encode("utf-8")
+
+
+def runtime_files():
+    """{path: bytes} the Java generator reads from the jar: forms.json, the attested block list and the three themes'
+    palettes (the GameTest compares the Java palette extraction with them)."""
+    out = {RUNTIME_DIR + "/forms.json": forms_json()}
+    for name in ["attested.json"] + [t + ".json" for t in sorted(generate.THEMES)]:
+        with open(os.path.join(HERE, "palettes", name), "rb") as fh:
+            out[RUNTIME_DIR + "/" + name] = fh.read()
+    return out
+
+
 def outputs():
     bps = blueprints()
-    files = {"tools/capitalgen/vectors.json": vectors(), "tools/capitalgen/digests.json": digests(bps)}
+    files = {"tools/capitalgen/vectors.json": vectors(), "tools/capitalgen/digests.json": digests(bps),
+             "tools/capitalgen/palette_vector.json": palette_vector(bps)}
+    files.update(runtime_files())
     for rel, data in packs(bps).items():
         files[PACKS_DIR + "/" + rel] = data
     return files
