@@ -20,6 +20,7 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.overhaul.diplomacy.Agendas;
 import com.aexm.colonynations.overhaul.diplomacy.Deals;
+import com.aexm.colonynations.overhaul.diplomacy.Pacts;
 import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.persist.WorldState;
 import net.minecraft.network.chat.Component;
@@ -44,6 +45,7 @@ public final class DealPage
     private static final String MODULE = "overhaul";
     private static final String KEY = "colonynations.overhaul.ledger.deal.";
     private static final String PROPOSE = "propose_";
+    private static final String RECURRING = "r";
     private static final String ACCEPT = "accept_";
 
     private DealPage()
@@ -180,13 +182,16 @@ public final class DealPage
             final String rest = action.substring(PROPOSE.length());
             final int us = rest.lastIndexOf('_');
             final TreatyDef def = us < 0 ? null : content.treaties.get(rest.substring(0, us));
-            final int pay = us < 0 ? -1 : parse(rest.substring(us + 1));
-            if (def == null || !offered(def) || !payable(own, pay))
+            final String amount = us < 0 ? "" : rest.substring(us + 1);
+            // Part 3b2 (design 8.13): "<pay>r" pays <pay> emeralds Pacts.INSTALLMENTS times, one every Pacts.EVERY days.
+            final boolean recurring = amount.endsWith(RECURRING);
+            final int pay = us < 0 ? -1 : parse(recurring ? amount.substring(0, amount.length() - RECURRING.length()) : amount);
+            if (def == null || !offered(def) || !(recurring ? payableRecurring(own, pay) : payable(own, pay)))
             {
                 return Component.translatable("colonynations.diplomacy.not_now");
             }
             return c.service().diplomacy().proposeDeal(c.uuid(), c.player() == null ? null : c.player().getGameProfile().getName(), own,
-                other, def, pay);
+                other, def, pay, recurring ? Pacts.INSTALLMENTS : 1);
         }
         return Component.empty();
     }
@@ -210,6 +215,12 @@ public final class DealPage
             }
         }
         return false;
+    }
+
+    /** One of {@link Deals#OFFERS} paid {@link Pacts#INSTALLMENTS} times, the sum within the cap, while recurring payments are on. */
+    static boolean payableRecurring(final Nation own, final int pay)
+    {
+        return pay > 0 && Pacts.recurring() && payable(own, pay) && Deals.installments(pay, Pacts.INSTALLMENTS) > 1;
     }
 
     private static int parse(final String s)
@@ -346,6 +357,23 @@ public final class DealPage
                 : pay == 0 ? Component.translatable(KEY + "offer_none", pct(d.willingness(), show))
                 : Component.translatable(KEY + "offer", String.valueOf(pay), pct(d.willingness(), show));
             out.add(send && !cooldown ? new LedgerBlock(line, LedgerBlock.PLAIN, PROPOSE + def.id + "_" + pay, "", Component.translatable(KEY + "send"))
+                : LedgerBlock.styled(line, LedgerBlock.PLAIN));
+        }
+        // Part 3b2 (design 8.13): the same offers paid in installments, valued at Pacts.RECURRING_WEIGHT of their sum.
+        for (final int pay : pays)
+        {
+            if (!payableRecurring(own, pay))
+            {
+                continue;
+            }
+            final Deals.Deal d = Deals.judge(state, content, other, own, res, pay, Pacts.INSTALLMENTS, day);
+            final String n = String.valueOf(Pacts.INSTALLMENTS);
+            final String every = String.valueOf(Pacts.EVERY);
+            final Component line = show == Show.NOTHING
+                ? Component.translatable(KEY + "offer_recurring_hidden", String.valueOf(pay), n, every)
+                : Component.translatable(KEY + "offer_recurring", String.valueOf(pay), n, every, pct(d.willingness(), show));
+            out.add(send && !cooldown
+                ? new LedgerBlock(line, LedgerBlock.PLAIN, PROPOSE + def.id + "_" + pay + RECURRING, "", Component.translatable(KEY + "send"))
                 : LedgerBlock.styled(line, LedgerBlock.PLAIN));
         }
     }

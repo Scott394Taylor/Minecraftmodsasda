@@ -39,6 +39,10 @@ public final class DiplomacyRecord
     public List<Deals.Counter> counters = new ArrayList<>();
     /** Military Alliances' types and the day their level began, by {@code Relation.key} (Phase 5 part 3b). */
     public Map<String, Alliances.Bond> bonds = new LinkedHashMap<>();
+    /** Part 3b2: recurring payments of signed deals. */
+    public List<Pacts.Plan> plans = new ArrayList<>();
+    /** Part 3b2: open requests for help in a war (War Coordination). */
+    public List<Pacts.Request> help = new ArrayList<>();
     /** The last overhaul day whose daily run ran (-1: never). */
     public long day = -1;
     /** Grievances added since the server last posted them as events (memory only, not saved). */
@@ -94,6 +98,11 @@ public final class DiplomacyRecord
         if (bonds == null) bonds = new LinkedHashMap<>();
         bonds.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getValue().valid()
             || !e.getKey().equals(com.aexm.colonynations.diplomacy.Relation.key(e.getValue().a, e.getValue().b)));
+        if (plans == null) plans = new ArrayList<>();
+        plans.removeIf(x -> x == null || !x.valid());
+        if (help == null) help = new ArrayList<>();
+        help.removeIf(x -> x == null || !x.valid());
+        help.forEach(Pacts.Request::repair);
         if (day < -1) day = -1;
         if (added == null) added = new ArrayList<>();
         if (breaks == null) breaks = new LinkedHashMap<>();

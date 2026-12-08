@@ -35,6 +35,8 @@ public final class Envoy
     public String treatyId;
     /** Currency amount for GIFT. */
     public int amount;
+    /** PROPOSE with a payment (spec 10 part 3b2, overhaul design 8.13): how many times {@link #amount} is paid; 0 or 1 = once. */
+    public int installments;
     public long sentDay;
     /** Day it reaches the other nation's capital. */
     public long arriveDay;

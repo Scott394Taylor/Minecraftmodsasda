@@ -1641,7 +1641,43 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   treaties, reach from a partner's town but never the target's, a save round trip, off is neutral). No GameTest: the
   hooks are one line each in 01, 02, 05 and 07 code that their own GameTests run with the rules off (R-V75).
 - **Not in this part**: war coordination, client states sharing wars and relations, and recurring payments (part
-  3b2); confederation (part 3c).
+  3b2, section 8.13); confederation (part 3c).
+
+### 8.13 As built (Phase 5 part 3b2, 0.140.0-overhaul18 provisional): client states, war coordination, recurring payments
+
+- **Switches**: `[overhaul.diplomacy]` gains `clientRelations`, `warCoordination` and `recurringPayments` (all true),
+  with the master switch (`OverhaulConfig.pactSettings`, `Pacts.Settings`). Off: no modifier (existing ones removed the
+  next day), no request, no plan paid; saved plans and requests stay until their day passes. The GameTest server has
+  them off with the other diplomacy rules.
+- **Client states share relations** (D-V118, `Pacts.clients`, once a day in `DiplomacyDay`): a vassal treaty's client
+  takes half its lord's opinion of every faction both have met, as one fixed modifier "Our overlord's friends and
+  foes" (clamped -50..50, the lord's own share of its own lord left out, so chains do not echo). Sharing wars needs no
+  new code: 04's vassal treaty includes the alliance, so an AI client already joins its lord's wars (`Wars.allies`).
+- **War coordination** (D-V119, `Pacts.ask`, `engagement`, `target`, `day`): the attacker or defender of a running war
+  asks its allies on that side for help against one enemy town (the weakest standing free town, or the capital). AI
+  allies answer at once: yes with opinion of the asker 0 or more and the asker's Reliability Fair or better; a player's
+  ally is not automated (shown as "decides in person"). At the next engagement of that war (`Wars.engage`) each yes adds
+  the other half of that ally's strength (the half 01 does not count, times the military alliance factor) to the
+  asker's side, and the attacker's siege goes to the named town while it stands. A request is spent by one engagement
+  and kept 10 days, so a side asks at most once in 10 days. An AI side with allies and a chance below 0.5 asks by itself
+  on the day. The leader page of an ally shows the open request or the two buttons (Sovereign or a Lord).
+- **Recurring payments** (D-V120, `Pacts.start`, `payDue`; deal page and `Deals.installments`): a deal's payment may be
+  offered 5 times, one every 10 days, from the signing day. The AI values it at 0.8 x the sum (`Pacts.worth`), so 10
+  emeralds 5 times counts as 40 now; the sum stays within `maxPayment` (100). Each payment goes through `Treasury.pay`
+  (category GIFT): an AI pays from its treasury, a player's faction owes a due paid by action. A plan ends when paid
+  out, when the treaty no longer runs between the two, or when a side has ended. A counter-offer is asked as one
+  payment. AI-to-AI deals still pay once.
+- **Ledger**: deal page rows "Offer n emeralds 5 times, every 10 days: willingness w"; leader page rows for plans
+  ("You pay ... payments left") and help requests.
+- **Commands** (op): `diplomacy deal <proposer> <ai> <treaty> <payment> recurring`, `diplomacy plans <faction>`,
+  `diplomacy request <from> <war> [target]`.
+- **Saved** in `DiplomacyRecord` (additive): `plans` (payer, payee, treaty, amount, left, next) and `help` (war, from,
+  target, day, accepted, refused, used); invalid entries dropped on load. `Envoy.installments` (0 or 1 = once).
+- **Tests**: `OverhaulPactsTest` (12: half the lord's opinion and its removal, met factions only, worth and
+  installments, a plan paid every 10 days, a plan ended with its treaty, a player's plan as dues, a request boosting one
+  engagement and naming the target, refusal below opinion 0, request checks, a losing AI asking, a save round trip,
+  off is neutral). No GameTest (R-V77).
+- **Not in this part**: confederation (part 3c).
 
 ## 9. Minor factions, envoys and suzerains
 
