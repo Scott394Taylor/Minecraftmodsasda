@@ -15,11 +15,11 @@
         </box>
     </list>
     <!-- Phase 5 part 2: search the index (Enter or the button opens index/search/<words>, design section 20). -->
-    <input id="find" pos="16 204" size="112 12" maxlength="32"/>
-    <button id="findgo" pos="131 202" size="41 15" label="$(colonynations.ledger.index.find)" textscale="0.6" color="black"
+    <input id="find" tooltip="$(colonynations.ledger.tip.find)" pos="16 204" size="112 12" maxlength="32"/>
+    <button id="findgo" tooltip="$(colonynations.ledger.tip.find)" pos="131 202" size="41 15" label="$(colonynations.ledger.index.find)" textscale="0.6" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="back" pos="16 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_left.png"/>
-    <button id="contents" pos="70 219" size="48 15" label="$(colonynations.ledger.contents)" textscale="0.6" color="black"
+    <button id="back" tooltip="$(colonynations.ledger.tip.back)" pos="16 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_left.png"/>
+    <button id="contents" tooltip="$(colonynations.ledger.tip.contents)" pos="70 219" size="48 15" label="$(colonynations.ledger.contents)" textscale="0.6" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="fwd" pos="154 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_right.png"/>
+    <button id="fwd" tooltip="$(colonynations.ledger.tip.fwd)" pos="154 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_right.png"/>
 </window>

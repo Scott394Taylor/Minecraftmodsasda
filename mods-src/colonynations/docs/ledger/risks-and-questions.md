@@ -62,6 +62,10 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L43 | Search matches names as the world stores them and translated titles (chapters, Codex articles) by their id's words, because the server cannot translate; a reader in another language finds names but not those titles | Ours (Phase 5) | design 20 |
 | D-L44 | The index is built per request on the server from what the Faction panel shows the reader (a faction heard of by name only; its leader and settlements once met), not sent to the client and kept by difference off the main thread as the roadmap first said: nothing about an unknown faction can reach the client, and a small save needs no cache | Ours (Phase 5), from the discovery rule | design 20, roadmap |
 | D-L45 | "Since you last looked" per chapter counts the chapter's alerts raised after the player last left the chapter (moving to another chapter, the book's own pages, closing, logging out); staying in a chapter changes nothing, so its cover keeps saying what was new on arrival | Ours (Phase 5), from D-L41 | design 21 |
+| D-L46 | Good and bad lines carry a text mark ("+ " and "! ") in every palette, not only in the colourblind one: the spec's "never color alone" (5.2) is a rule, not an option | Ours (Phase 6), spec 5.2 | design 23 |
+| D-L47 | Keyboard reach: Up and Down walk only the open page's rows with a button and Enter presses the chosen one; Tab enters and leaves the search box; the spread's contents list is reached through Left and Right, not walked | Ours (Phase 6), spec 5.3 | design 23 |
+| D-L48 | A button label too wide for its button (a longer translation) is drawn smaller, down to scale 0.45, instead of growing the button: the book's layout stays the same in every language | Ours (Phase 6) | design 23 |
+| D-L49 | The pseudo-locale is a resource pack that overrides en_us.json rather than a new language entry: it needs no language registration in the mod (whether a mod's pack.mcmeta can add a language is not checked) and leaves the shipped jar unchanged | Ours (Phase 6), Rule 7 | design 23 |
 
 ## Risks (R-L)
 
@@ -93,6 +97,9 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L24 | The index is built on the server thread for each Index page and each search; on a world with many known factions and settlements it may cost more than the spec's budget | Low / low | Built only for an open Index page (rebuilt with it every 10 ticks, like any open page, R-L18); measured in Phase 6; a per-day cache can be added if it shows | 5 |
 | R-L25 | The ribbon dots, the contents' "new" counts and the cover status lines are unseen in game; a chapter's count only covers alerts (other news of a chapter shows in the Chronicle) | Low / low | In-game check: get an alert in War, see the dot and "1 new", open War, leave it, see them go | 5 |
 | R-L26 | The client budgets (book open under 100 ms, under 5 ms of Ledger work per frame) are not measured: the CI server draws no window | Medium / low | In-game check on Scott's PC (F3 frame time while turning pages; open time by eye against the key press); the server side is measured (design 22) | 6 |
+| R-L27 | The Diplomacy cover lists every known faction on one page: 40 factions took 21,723 bytes, so about 60 (a straight-line estimate) would reach the 32 KB limit and be trimmed (the last ones cut, with a line saying so) | Low / low | The Index and search reach every faction; if a world gets there, split the cover by letter or by standing | 6 |
+| R-L28 | The overflow check uses glyph widths estimated from memory of Minecraft's default font (UNVERIFIED): a label it passes may still overflow in game, or one it flags may fit | Low / low | Labels shrink to fit by the font's real width in game (D-L48), so the estimate only orders the risk; in-game check with the pseudo pack (ux-test-plan.md) | 6 |
+| R-L29 | Text size, the palette, the keyboard row marker, the tooltips and shrunk labels are unseen in game | Medium / low | In-game checks in ux-test-plan.md; all are client display only and switch back from Settings | 6 |
 
 ## Open questions for Scott (Q-L)
 
