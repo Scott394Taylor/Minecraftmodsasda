@@ -230,10 +230,11 @@ public final class OutpostWallWorks
         return true;
     }
 
+    /** The style to build, check and paste the outpost's wall in: pinned once a piece stands (Phase 5b part 2, D-O105). */
     private static WallStyleDef style(final NationsService svc, final Settlement s)
     {
         final Nation n = svc.state().nation(s.nation);
-        return WallDay.style(svc.content(), n);
+        return WallDay.pin(svc.content(), n, Outposts.record(svc.state(), s));
     }
 
     private static BlockPos anchor(final WallPlan p, final int i)

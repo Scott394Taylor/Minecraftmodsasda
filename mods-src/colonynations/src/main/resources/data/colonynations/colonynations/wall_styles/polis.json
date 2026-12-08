@@ -1,0 +1,58 @@
+{
+  "pack": "Colony Nations Walls",
+  "government": "polis",
+  "basis": [
+    "basis-outposts O25"
+  ],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "polis/palisade/straight.blueprint",
+        "corner": "polis/palisade/corner.blueprint",
+        "inner_corner": "polis/palisade/inner_corner.blueprint",
+        "gate": "polis/palisade/gate.blueprint",
+        "slope1": "polis/palisade/slope1.blueprint",
+        "slope2": "polis/palisade/slope2.blueprint",
+        "slope3": "polis/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 6
+      },
+      "named": true
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "polis/stone/straight.blueprint",
+        "corner": "polis/stone/corner.blueprint",
+        "inner_corner": "polis/stone/inner_corner.blueprint",
+        "gate": "polis/stone/gate.blueprint",
+        "slope1": "polis/stone/slope1.blueprint",
+        "slope2": "polis/stone/slope2.blueprint",
+        "slope3": "polis/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 12
+      },
+      "named": true
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "polis/stone/straight.blueprint",
+        "corner": "polis/stone/corner.blueprint",
+        "inner_corner": "polis/stone/inner_corner.blueprint",
+        "gate": "polis/stone/gate.blueprint",
+        "slope1": "polis/stone/slope1.blueprint",
+        "slope2": "polis/stone/slope2.blueprint",
+        "slope3": "polis/stone/slope3.blueprint",
+        "tower": "polis/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 36
+      },
+      "named": true
+    }
+  ]
+}
