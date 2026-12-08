@@ -88,6 +88,8 @@ class FactionSoakTest
     static boolean emeraldPolitics = true;
     /** Emerald Economy Phase 4b part 5: taxes in kind and labour, the storehouse and rations (on in play). */
     static boolean storehouse = true;
+    /** Emerald Economy Phase 5 (design 18.2, 20.16): print one {@code [economy-day]} row a day (M, P, flows, cost). */
+    static boolean economyTrace = false;
 
     /**
      * Emerald Economy Phase 4b part 1 (design 5.2) in the soak, a soak choice (no world is sampled here): one town in four
@@ -345,6 +347,7 @@ class FactionSoakTest
             final long t0 = System.nanoTime();
             // Emerald Economy Phase 1a: the dawn step runs first, as in NationsService#newDay
             com.aexm.colonynations.economy.EconomyDay.dawn(state, day);
+            final long e1 = System.nanoTime();
             // Emerald Economy Phases 2a, 2b and 3a, as in EconomyService#onNewDay: exchange-mode changes, then each town's
             // prices and its household's purchasing power (the morale term WorldSim adds).
             com.aexm.colonynations.economy.mode.ExchangeModes.dawn(state, content, day);
@@ -383,9 +386,68 @@ class FactionSoakTest
             }
             // Phase 4b part 3: emerald-poor factions for today's AI choices, as in EconomyService#onNewDay.
             com.aexm.colonynations.economy.geo.EmeraldPolitics.dawn(state, day);
+            // Phase 5 (design 18.2): the cost of EconomyDay and of the whole economy dawn; day 1 has class loading.
+            final long e2 = System.nanoTime();
+            final double dayMs = (e1 - t0) / 1e6;
+            final double dawnMs = (e2 - t0) / 1e6;
+            if (day == 1)
+            {
+                econ.put("economy dawn day 1 ms", dawnMs);
+            }
+            else
+            {
+                econ.merge("EconomyDay worst ms", dayMs, Math::max);
+                econ.merge("economy dawn worst ms", dawnMs, Math::max);
+                econ.merge("economy dawn total ms", dawnMs, Double::sum);
+            }
+            // Phase 5 (design 4.4): the population-weighted price level after today's market day.
+            final double priceLevel = com.aexm.colonynations.economy.market.PriceLevel.mean(state.settlements.values(),
+                com.aexm.colonynations.economy.barter.Valuation.current());
+            if (Double.isNaN(priceLevel) || Double.isInfinite(priceLevel))
+            {
+                econ.merge("price level NaN days", 1.0, Double::sum);
+            }
+            else
+            {
+                econ.merge("price level min", priceLevel, Math::min);
+                econ.merge("price level max", priceLevel, Math::max);
+            }
             if (state.economy != null)
             {
                 econ.merge("emerald-poor faction-days", (double) state.economy.poor.size(), Double::sum);
+                // Sinks a day (design 4.2): today's change in everything destroyed, averaged over the first and the last
+                // ten days of the second half.
+                final double destroyedNow = com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.destroyed);
+                final double createdNow = com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.created);
+                final double sinkToday = destroyedNow - econ.getOrDefault("destroyed so far", 0.0);
+                final double sourceToday = createdNow - econ.getOrDefault("created so far", 0.0);
+                econ.put("destroyed so far", destroyedNow);
+                econ.put("created so far", createdNow);
+                if (day > days / 2 && day <= days / 2 + 10)
+                {
+                    econ.merge("sinks a day, early second half", sinkToday / 10, Double::sum);
+                    econ.merge("sources a day, early second half", sourceToday / 10, Double::sum);
+                }
+                if (day > days - 10)
+                {
+                    econ.merge("sinks a day, last ten days", sinkToday / 10, Double::sum);
+                    econ.merge("sources a day, last ten days", sourceToday / 10, Double::sum);
+                }
+                if (day == days / 2)
+                {
+                    econ.put("created day " + day, createdNow);
+                    econ.put("destroyed day " + day, destroyedNow);
+                }
+                if (economyTrace)
+                {
+                    System.out.printf("[economy-day] seed %d day %d: M %.2f, P %.4f, sources %.2f, sinks %.2f, EconomyDay %.3f ms, economy dawn %.3f ms%n",
+                        seed, day, com.aexm.colonynations.economy.treasury.MoneySupply.total(state), priceLevel, sourceToday, sinkToday, dayMs,
+                        dawnMs);
+                }
+            }
+            if (day == 1 || day == days || day == days / 2)
+            {
+                econ.put("price level day " + day, priceLevel);
             }
             if (state.economy != null)
             {
@@ -664,6 +726,63 @@ class FactionSoakTest
             econ.put("town income (refill)", state.economy.created.getOrDefault(com.aexm.colonynations.economy.treasury.Category.TOWN_INCOME.id(), 0.0));
             econ.put("created", com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.created));
             econ.put("destroyed", com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.destroyed));
+            econ.remove("created so far");
+            econ.remove("destroyed so far");
+            // Phase 5 (design 18.2): sources and sinks by category, and each government's treasury and 30-day income
+            for (final Map.Entry<String, Double> e : state.economy.created.entrySet())
+            {
+                econ.put("source " + e.getKey(), e.getValue());
+            }
+            for (final Map.Entry<String, Double> e : state.economy.destroyed.entrySet())
+            {
+                econ.put("sink " + e.getKey(), e.getValue());
+            }
+            if (economyTrace)
+            {
+                final Map<String, double[]> byGov = new TreeMap<>();
+                for (final Nation n : factions)
+                {
+                    if (state.nations.get(n.id) != n)
+                    {
+                        continue;
+                    }
+                    final double[] g = byGov.computeIfAbsent(n.government, k -> new double[3]);
+                    g[0] += n.treasury.getOrDefault(com.aexm.colonynations.economy.treasury.MoneyLedger.CURRENCY, 0.0);
+                    final double inc = com.aexm.colonynations.economy.EconomyDay.income(state, n, days);
+                    g[1] += Double.isNaN(inc) ? 0 : inc;
+                    g[2]++;
+                }
+                for (final Map.Entry<String, double[]> e : byGov.entrySet())
+                {
+                    econ.put("treasury " + e.getKey(), e.getValue()[0] / e.getValue()[2]);
+                    econ.put("income a day " + e.getKey(), e.getValue()[1] / e.getValue()[2]);
+                }
+                // which resources move P: each one's population-weighted price factor and the share of towns at the floor
+                final com.aexm.colonynations.data.PriceRulesDef pr = com.aexm.colonynations.economy.market.PriceFormula.rules(content, null);
+                for (final com.aexm.colonynations.settlement.Resource res : com.aexm.colonynations.settlement.Resource.values())
+                {
+                    double f = 0;
+                    double people = 0;
+                    double atFloor = 0;
+                    for (final Settlement s : state.settlements.values())
+                    {
+                        if (s.population <= 0 || s.state == com.aexm.colonynations.settlement.SettlementState.RUIN)
+                        {
+                            continue;
+                        }
+                        final Double x = s.priceFactor == null ? null : s.priceFactor.get(res.id());
+                        final double fx = x == null || x.isNaN() ? 1 : x;
+                        f += s.population * fx;
+                        atFloor += fx <= pr.floor + 1e-9 ? s.population : 0;
+                        people += s.population;
+                    }
+                    if (people > 0)
+                    {
+                        econ.put("price factor " + res.id(), f / people);
+                        econ.put("at the floor " + res.id(), atFloor / people);
+                    }
+                }
+            }
         }
         econ.put("bankrupt factions at the end", (double) factions.stream()
             .filter(n -> state.economy != null && state.economy.lastBankruptDay.getOrDefault(n.id, -1L) == days).count());
@@ -1366,6 +1485,52 @@ class FactionSoakTest
             }
         }
         assertTrue(collected > 0, "taxes in kind or labour were collected");
+    }
+
+    /**
+     * Emerald Economy Phase 5 (design 18.2, as built 20.16): the economy soak. 200 days, 10 AI factions, 3 seeds, government
+     * events, territory and Balance of Power on, every economy step at its default, the shipped valuation table. Prints one
+     * {@code [economy-day]} row a day and an {@code [economy-soak]} summary per seed. Asserted per seed: conservation every
+     * day (inside the run); no NaN price level; P within 0.5 to 2.0 every day; over days 101 to 200 the supply grows no
+     * faster than the sinks (D-E42: g_M = M(200)/M(100) - 1 at most g_K = K(200)/K(100) - 1, K the emeralds destroyed so
+     * far); the worst economy dawn under 20 ms.
+     */
+    @Test
+    void twoHundredDaysEconomySoak()
+    {
+        final Content content = content();
+        com.aexm.colonynations.economy.barter.Valuation.setCurrent(com.aexm.colonynations.economy.barter.Valuation.of(content));
+        economyTrace = true;
+        try
+        {
+            for (final long seed : new long[] {1, 2, 3})
+            {
+                final Report r = run(seed, 200, true, false, true, true, -1);
+                final Map<String, Double> e = r.econ();
+                final double m100 = e.get("supply day 100");
+                final double m200 = e.get("supply day 200");
+                final double k100 = e.get("destroyed day 100");
+                final double k200 = e.get("destroyed");
+                final double gM = m100 <= 0 ? 0 : m200 / m100 - 1;
+                final double gK = k100 <= 0 ? Double.POSITIVE_INFINITY : k200 / k100 - 1;
+                System.out.printf("[economy-soak] seed %d: M day 1 %.2f, day 100 %.2f, day 200 %.2f; supply growth days 101-200 %.3f,"
+                        + " sinks' growth %.3f; P day 1 %.2f, day 100 %.2f, day 200 %.2f, min %.2f, max %.2f; EconomyDay worst %.2f ms,"
+                        + " economy dawn worst %.2f ms; %s%n",
+                    seed, e.get("supply day 1"), m100, m200, gM, gK, e.get("price level day 1"), e.get("price level day 100"),
+                    e.get("price level day 200"), e.get("price level min"), e.get("price level max"), e.get("EconomyDay worst ms"),
+                    e.get("economy dawn worst ms"), e);
+                assertEquals(0.0, e.getOrDefault("price level NaN days", 0.0), 1e-9, "price level is a number every day");
+                assertTrue(e.get("price level min") >= 0.5 && e.get("price level max") <= 2.0, "P within 0.5 to 2.0: " + e);
+                assertTrue(gM <= gK, "supply growth " + gM + " at most the sinks' growth " + gK + " over days 101 to 200");
+                assertTrue(e.get("economy dawn worst ms") < 20,
+                    "worst economy dawn " + e.get("economy dawn worst ms") + " ms");
+            }
+        }
+        finally
+        {
+            economyTrace = false;
+            com.aexm.colonynations.economy.barter.Valuation.setCurrent(com.aexm.colonynations.economy.barter.Valuation.BUILT_IN);
+        }
     }
 
     /**

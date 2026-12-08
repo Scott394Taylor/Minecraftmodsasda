@@ -1250,6 +1250,13 @@ paths:
   `price_rules` taxKind, labourShare, issueDays, adequacyFloor, adequacyFood/Goods/Luxury; config `economy.storehouse`;
   `Storehouse.active` (soak switch); `ration_economy` mechanic (audit 69/7/0/1). `StorehouseTest` (6), soak
   `twoHundredDaysWithAndWithoutTheStorehouse` prints `[storehouse-soak]`.
+- Emerald Economy Phase 5 (0.99.0-economy5, design 20.16): pure `economy/market/PriceLevel` (weight, of, ratio, mean;
+  measurement only), `PriceLevelTest` (3). `FactionSoakTest.economyTrace` prints `[economy-day]` rows; every run's
+  `econ` map now has P (min, max, day 1/100/200, NaN days), "EconomyDay worst ms", "economy dawn worst ms", sources and
+  sinks a day (early second half, last ten days), "created/destroyed day 100", "source <cat>", "sink <cat>"; with the
+  trace, "treasury <gov>", "income a day <gov>", "price factor <res>", "at the floor <res>".
+  `twoHundredDaysEconomySoak` (territory + power on, shipped valuation table) prints `[economy-soak]` and asserts D-E42.
+  Spec 06 completion report: `docs/economy/completion-report.md`. R-E43 (P at the floor), R-E44 (treasuries no attrition).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

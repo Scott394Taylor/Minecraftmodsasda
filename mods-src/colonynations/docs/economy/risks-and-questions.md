@@ -12,8 +12,9 @@ default chosen is said to be ours. Numbers are game balance unless marked as the
   (dues are paid with a button); money to a player arrives as a delivery. Design 2.5.
 - **D-E2 Trade Post coins.** Spec default: "if installed, offer a fixed exchange rate to emeralds rather than
   replacing them". Kept: the currency is always `minecraft:emerald`; the old `trade.useTradePostCoins` (default true,
-  which let the coin replace emeralds) is ignored and logged as deprecated; Trade Post coins are accepted at
-  `economy.tradePost.coinsPerEmerald` (1.0) and never paid out. Trade Post is not in the pack. Design 3.2.
+  which let the coin replace emeralds) is ignored and logged as deprecated. Accepting Trade Post coins at a fixed
+  rate (`economy.tradePost.coinsPerEmerald`, design 3.2) is not built (design 20.2): Trade Post is not in the pack and
+  its coin is unverified.
 - **D-E3 Players selling to AI markets.** Spec default: "yes at Friendly standing or better, at the AI market's prices".
   Kept for the Market hut's stalls (design 7.3). Reading (ours): the state-to-state spot trade at the Town Hall that
   exists today keeps its rule (any standing but Hostile), because it is the faction trading, not its market. Scott may
@@ -339,3 +340,25 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   so with the storehouse on the soak's money supply on day 200 is 2 to 4% higher (design 20.15). The supply stays
   bounded in the soak; Phase 5's soak measures it against the sinks. If it grows too fast, ore could be left out of the
   kind tax.
+
+## Added in Phase 5
+
+- **D-E42 How the growth check is read.** Design 18.2 asks that "over days 101 to 200 the supply's growth rate is at most
+  the sinks' growth rate" (spec 2.2: "keep supply growth below sink growth in steady state"). Reading (ours), asserted:
+  g_M = M(200) / M(100) - 1 is at most g_K = K(200) / K(100) - 1, K being all emeralds destroyed so far. Two stricter
+  readings are reported, not asserted: the growth of the daily sink flow (first against last ten days of the second
+  half; passes seeds 1 and 2, fails seed 3: sinks +4.5% against M +44%), and sources at most sinks a day (fails all
+  three seeds: the supply still grows, R-E44). Scott can choose a stricter reading; it would need one of R-E44's tunings.
+- **R-E43 The price level sinks to the price floor.** In the soak P falls from about 0.87 on day 1 to 0.52 to 0.54 on
+  day 200 (0.506 on day 400). Wood, stone and ore are at the 0.5 floor in nearly every town, luxury in 93 to 98% of
+  them; food and goods stay above it in most. Prices follow each town's stock against its demand (design 9.1), not the
+  money supply, and AI towns hold far more building stock than their upkeep uses. So "P within 0.5 to 2.0" holds by the
+  clamp (`price_rules` floor 0.5, ceiling 2.0). Effect in play: AI towns sell most goods at half their value and pay
+  half for them. Candidate tunings, none made: count storage room in the demand, a lower floor, or AI towns trading
+  surplus away. Check in game.
+- **R-E44 Money in faction treasuries escapes attrition.** Attrition (design 4.1) takes 0.2% a day of purses and
+  households only, so design 4.2's steady state bounds household money, not treasuries. In the soak the supply still
+  grows about 2 to 4 emeralds a day on day 200 (sources 6.0 to 9.3 a day against sinks 2.8 to 4.8) and about 1.8 a day
+  up to day 400, mostly from the Mint and mining once new towns stop being founded. Candidate tunings, none made: a
+  treasury upkeep or attrition, ore left out of the kind tax (R-E42), a lower mint cap. Since prices do not follow M
+  (R-E43), the growth shows as larger treasuries, not as inflation.

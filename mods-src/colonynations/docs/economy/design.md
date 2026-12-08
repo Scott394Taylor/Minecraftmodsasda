@@ -740,8 +740,8 @@ chunks, at most one colony a tick. Measured with the NeoForge profiler in the Ga
 
 - **Vanilla villager trading:** untouched. Emeralds a player earns from villagers are outside M until the player pays
   them to an AI side (`player_in`); that is a source the soak counts as a parameter.
-- **Trade Post for MineColonies:** not in the pack. If present, its coins are accepted at a fixed rate (3.2) and never
-  replace emeralds.
+- **Trade Post for MineColonies:** not in the pack. Its coins never replace emeralds (the currency is always the
+  emerald, 20.2). Accepting them at a fixed rate (3.2) is not built (20.2, D-E2).
 - **War 'N Taxes:** not in the pack. If present (mod id `minecolonytax`, `UNVERIFIED` for the current version), this
   module does not tax player colonies and shows "taxes by War 'N Taxes" in the Treasury window (D-E7).
 - **Colony Freight:** emeralds are items, so its couriers move them like any other; Colony Nations' direct rack reads
@@ -1377,3 +1377,31 @@ sandbox 2026-12-08): goods taken in kind and labour 13,985.17 / 5,274.32 / 7,882
 Mint strikes it (minted 620.21 -> 714.24, 704.75 -> 737.25, 660.41 -> 709.19), so money supply on day 200 is
 1,593.55 -> 1,659.48, 1,480.10 -> 1,517.00, 1,577.05 -> 1,641.74 (R-E42). Lowest Stability 48.6 / 46.9 -> 47.2 / 50.1.
 In seed 3 the one war declared without the storehouse is not declared with it; the cause was not traced.
+
+### 20.16 Phase 5 (0.99.0-economy5, the economy soak and the price level)
+
+- **Price level.** Pure `economy/market/PriceLevel` builds design 4.4: weights food 1.0, goods 0.2, luxury 0.05 (a
+  person's day, `sim/EconomyRules`), wood and stone 0.05 x the town's building levels, ore 0; a town's price of a
+  resource is its value x the dawn's price factor (`Purchasing.price`); P(s) = sum w p / sum w v, and the soak's P is the
+  population-weighted mean over standing towns with people (NaN when there are none). Measurement only: nothing in play
+  reads it. Unit tests `PriceLevelTest`: the worked example of 4.4 (2.85 / 2.80 = **1.018**), a town at its reference
+  prices is 1 and at factors 1.25 is 1.25, and the weighted mean (30 x 1.2 + 10 x 0.8) / 40 = **1.1**.
+- **Soak.** `FactionSoakTest#twoHundredDaysEconomySoak` (design 18.2): 200 days, 10 AI factions, seeds 1 to 3,
+  government events, territory and Balance of Power on, every economy step at its default, the shipped valuation table.
+  One `[economy-day]` row a day (M, P, sources, sinks, the cost of `EconomyDay` and of the whole economy dawn) and an
+  `[economy-soak]` summary per seed (sources and sinks by category, mean treasury and 30-day income per government, each
+  resource's price factor and the share of people in towns at the price floor). Every soak run now also records P and
+  the economy dawn's cost. Asserted per seed: conservation every day (as before), no NaN P, P within 0.5 to 2.0, the
+  growth check of D-E42 over days 101 to 200, the worst economy dawn under 20 ms (day 1, with class loading, apart).
+- **Results** (sandbox 2026-12-08, seeds 1 / 2 / 3; full tables in [completion-report.md](completion-report.md)):
+  M on day 1 279.55 / 259.52 / 279.56, day 100 1,038.61 / 926.50 / 890.81, day 200 1,232.24 / 1,315.52 / 1,281.62;
+  g_M = 0.186 / 0.420 / 0.439 against g_K = 1.837 / 2.115 / 2.038. P 0.86 / 0.88 / 0.86 on day 1, 0.52 / 0.53 / 0.54 on
+  day 200 (R-E43). Sources a day in the last ten days 7.21 / 6.01 / 9.28 against sinks 4.82 / 2.83 / 3.05 (R-E44).
+  Created 1,953.89 / 1,724.20 / 1,815.19 (minted about 720, mined 132 to 252, new towns' starting purses 858 to 988);
+  destroyed 725.68 / 410.87 / 535.89 (upkeep, attrition, janissaries, arrears, companies). Worst `EconomyDay` 0.13 to
+  0.43 ms, worst economy dawn 0.92 to 1.82 ms. Bankrupt factions on day 200: 1 / 2 / 1. One 400-day run of seed 1 (not
+  committed): M 1,598.09 on day 400, P 0.506.
+- **No tuning.** Every asserted exit criterion passes with the shipped numbers, and prices fell rather than rose, so
+  the spec's aim that emeralds stay valuable holds. The two findings and their candidate tunings are R-E43 and R-E44.
+- **R-E42 answered:** the extra ore the kind tax brings to the Mint is inside these numbers; the supply stays within the
+  growth check.
