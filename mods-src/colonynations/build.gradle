@@ -55,6 +55,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // Capitals Phase 7 (design 15.22): no capital pack is generated for other tests' colonies; CapitalGenGameTests asks itself
             systemProperty 'colonynations.capitalgen.autoScan', 'false'
+            // Capitals design 15.25: other tests' AI capitals keep their template layouts; CapitalKitGameTests turns the kit on
+            systemProperty 'colonynations.aiCapitalKit', 'false'
             jvmArgument '-Xmx4G'
         }
     }
