@@ -44,7 +44,8 @@ below scale 1 (GT 1.8).
 
 ## 3. Registry API (versioned)
 
-The spec's signatures are illustrative (section 6). The real API, `ledger/api/LedgerApi`, version 1:
+The spec's signatures are illustrative (section 6). The plan for `ledger/api/LedgerApi` is below; what version 1
+actually has (Phase 2) is in section 11: pages only, with the chapters fixed by the book (D-L18).
 
 | Call | Takes | Notes |
 |---|---|---|
@@ -227,4 +228,54 @@ Order: 40, 4.0, 1.0, 0.6.
   layout choice assumes and every pane id the window uses); GameTest `LedgerGameTests` (batch `colonynations_ledger`:
   book given once, place kept and bad links refused, save round trip, both packets through their codecs). The CI
   server has no client, so the window itself is checked in the MineColonies Addons Test instance (roadmap Phase 1).
+
+## 11. As built: Phase 2, registry API and the first chapters (0.107.0-ledger2, provisional)
+
+- **API version 1** (`ledger/api`, D-L18): `LedgerApi.registerPage(PageDef(chapter, page, parent, module, provider))`,
+  once per page at mod construction; a second page with the same chapter and page id is refused (throws, naming the
+  owner). `page(LinkId)` finds the page for a link by its first two parts; the third part (entity) is the provider's to
+  read. `pages()`, `pages(Chapter)`. Chapters are the book's fixed `Chapter` list (section 4); `registerChapter`, the
+  alert, decision, tracker, search, codex and Chronicle calls and the IMC route `ledger_register` (D-L13) come with the
+  phases and mods that first need them.
+- **Pages are data**: a `PageProvider` gets a `LedgerContext` (player, UUID, `NationsService`, `WorldState`, the
+  player's faction or null, realm day, the link, the action or "") and returns a `PageSnapshot(title, blocks, status)`.
+  A `LedgerBlock` is a `Component` (translation keys and arguments, never resolved text), a style (plain, header, good,
+  warn, muted) and either a link (another page) or an action (run on the server) with its button label. At most 256
+  blocks and 32 KB encoded (`PageSnapshot.MAX_BYTES`); `LedgerPages.fit` trims a larger page from the end and adds
+  "Lines left out because the page is full: N". Stat bars, chips, portrait cards and inline link text are not block
+  types yet (D-L19).
+- **Packets**: `ledger_page_request(link, action)` client to server, `ledger_page(link, found, page)` server to client.
+  The server (`LedgerPages`) builds the page for that player on the server thread, sends it and keeps it as the
+  player's open page; every 10 server ticks (`UPDATE_TICKS`) it builds it again and sends it only when its hash
+  changed. An empty link (the book shows a page of its own: contents, Settings, a missing page), closing the book
+  (`ledger_save`), logging out or stopping the server ends the updates. An unknown link is answered `found` false and
+  the book shows its own "does not exist yet" page. A provider that throws is logged and shows one warning line. The
+  answer to an action stays in the status line for 100 server ticks of updates (D-L20).
+- **Client** (`LedgerClient`): pages cached by link (64, least recently used, cleared at logout) so back and forward
+  show a page at once and the update follows; links no module serves remembered as local pages. While the game is
+  paused nothing updates (updates count server ticks), so a page shows the moment it was built and says so; a page
+  asked for while paused shows "Opening the page..." with a hint to reopen the book if it does not come (R-L3, D-L21).
+- **First pages** (`ledger/pages/FactionPages`, module "factions"): `today/cover` (realm day, the player's faction with
+  settlements and members, at peace or the number of wars, factions known, links to Realm, Diplomacy and the
+  contents); `realm/cover` (the Faction panel's Overview of the own faction plus links to its tabs) and
+  `realm/settlements|statistics|economy|relations|members`; `diplomacy/cover` (every faction the player knows, from the
+  panel's list, each a link) and per faction (entity = faction id) `diplomacy/faction|relations|talks|settlements|
+  statistics|economy` (the panel's Overview, Relations, Diplomacy, Settlements, Statistics and Economy tabs). They are
+  built by the panel's own server code (`FactionPanelService.detail` and `list`), so they show the same facts and keep
+  the discovery rule: an unmet faction gets the panel's refusal, which names nothing. A panel button that changes tab
+  becomes a link to the matching page; any other button (pin, show on map, audience, capital actions, War Room) is an
+  action the panel's code runs and re-checks on the server. Today's cover replaces Phase 1's welcome text; the
+  contents is a page of its own (`today/contents`).
+- **Click paths** (roadmap exit): Today (book opens there) -> Realm (1) -> a Realm tab (2). Today -> Diplomacy (1) ->
+  a faction (2) -> one of its tabs (3). The contents or a ribbon reaches any chapter cover in one click.
+- **Spec 10's pages** (overhaul design 16, its audit answers in overhaul ground truth 11, folded into the audit
+  section 6): II. Settlements province and settlement pages, IV. Diplomacy leader, deal, minor factions, Coalition
+  Crises and Grand Council pages, V. War siege trackers and the after-capture decision card, VI. Territory region and
+  province legend and the migration report. They register through this API in spec 10's own phases.
+- **Tests**: GameTest `LedgerPagesGameTests` (batch `colonynations_ledger`): a player faction, a met, a heard-of and an
+  unmet AI faction; every registered page is built for every faction (no error line, at most 32 KB), passed through the
+  page packet's codec, and no page or panel action carries the unmet faction's name, leader or ids (raw bytes and
+  decoded text searched; the met faction's name must arrive); every link on every page resolves; pin and unpin through
+  a Diplomacy page; a 256-line page trimmed under 32 KB; requests start and stop updates. The CI server has no Xaero
+  maps, so the book's pages are tested without them. Pure tests unchanged (`BookTest`, `LedgerLayoutTest`).
 

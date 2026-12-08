@@ -1639,6 +1639,18 @@ paths:
   `tools/textgen/ledger.py`. Tests `BookTest` (7), `LedgerLayoutTest`, GameTest `LedgerGameTests` (batch
   `colonynations_ledger`). Owners' answers to the audit are in single-player-audit section 6; spec 10's screens are
   reserved in design section 4. In game: R-L3, GUI scales 1 to 4, R-L17.
+- Realm Ledger Phase 2 (0.107.0-ledger2, provisional): as-built notes in ledger design section 11. API version 1 is
+  pages only (D-L18): `LedgerApi.registerPage(PageDef(chapter, page, parent, module, provider))`, duplicate refused;
+  `PageProvider.build(LedgerContext)` -> `PageSnapshot(title, blocks, status)` of `LedgerBlock` (Component, style
+  plain/header/good/warn/muted, link or action + label); max 256 blocks, 32 KB (`LedgerPages.fit` trims). Packets
+  `ledger_page_request(link, action)`, `ledger_page(link, found, page)`; `LedgerPages` rebuilds the one open page per
+  player every 10 server ticks, sends on hash change, keeps an action's status 100 ticks (D-L20); stops on empty link,
+  close, logout, server stop. Client `LedgerClient` caches 64 pages, remembers unknown links; paused = no updates, the
+  page says so (D-L21). `ledger/pages/FactionPages` (module "factions"): today/cover, realm/cover + 5 tabs,
+  diplomacy/cover + 6 per-faction pages (entity = faction id) from `FactionPanelService.detail/list` (discovery rule
+  kept; tab buttons -> links, other buttons -> server actions) (D-L19). GameTest `LedgerPagesGameTests` (batch
+  `colonynations_ledger`): server filtering after the codec, deep links, pin, trim, watch. R-L18 (rebuild cost).
+  Spec 10's audit answers folded into single-player-audit section 6.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
