@@ -2070,3 +2070,8 @@ paths:
   posted in `WarService.announce`) and Subjugate (`OverhaulRecord.subjugations`; `Wars.day` makes the `vassal_treaty`
   peace). `Wars.siegeWon` public. `OverhaulRecord.razedBy` + `Captures.razedBy` for 08's loss cause (Capitals maps it).
   GameTest `lootSackAndSubjugateTakeCaptivesLiberateFreesThem` (ids cncc_*).
+- Spec 10 Phase 7 part 2c (same PR as 2b; overhaul design 12.3, D-V154/155, R-V96): Sack/Raze/Liberate of REAL AI
+  colonies. `Captures.realHands` (set by `DiplomacyService.tick`), `changesColony`, `RealJob` + `drainReal()`;
+  `DiplomacyService.postCaptures(svc)` (from `WarService.announce`) posts `Captures.drain()`, hands liberated REAL
+  colonies over (`handOver`), runs `overhaul/server/CaptureColonies` (kill = removeCivilian; raze = moveSettlers to real
+  receivers + `Removal.emptyOut`, colony kept). GameTest `OverhaulRealCaptureGameTests` (X 1,010,000; next free 1,020,000).

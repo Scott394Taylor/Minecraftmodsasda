@@ -58,7 +58,9 @@ import java.util.Map;
  *       with its owner, and {@code Wars.day} ends the war at once with 01's vassal treaty peace term
  *       ({@link #takeSubjugation}).</li>
  * </ul>
- * Raze, Sack and Liberate are not offered for a real MineColonies colony yet (part 2c). Off (the default, and on GameTest servers):
+ * Part 2c (design 12.3): on a server, Sack, Raze and Liberate also apply to a real AI colony: the jobs in
+ * {@link #drainReal()} remove the killed citizens or move refugees and empty the colony (it stays, as ruins, with every
+ * container), and a liberated colony goes to the restored faction's FakePlayer. Off (the default, and on GameTest servers):
  * every taken town is occupied, as before.
  */
 public final class Captures
@@ -99,6 +101,11 @@ public final class Captures
     public static final String MODIFIER = "colonynations.overhaul.capture.modifier.";
 
     public static volatile Settings settings = Settings.off();
+    /**
+     * Part 2c: true while a server runs the real-colony side ({@code DiplomacyService.postCaptures}); false in pure tests,
+     * where Sack, Raze and Liberate stay closed for real colonies.
+     */
+    public static volatile boolean realHands;
 
     private Captures()
     {
@@ -112,6 +119,17 @@ public final class Captures
 
     /** Faction changes of liberations since the last {@link #drain()} (the server posts them, as {@code Cession.drain}). */
     private static final List<Factions.Change> PENDING = new ArrayList<>();
+
+    /**
+     * Part 2c (design 12.3): what the server does to a real colony after a capture choice: {@code kill} removes
+     * {@code count} citizens (Sack), {@code raze} moves {@code refugees} (settlement id to people) to real receivers and
+     * empties the rest of the colony, which stays as ruins.
+     */
+    public record RealJob(String settlement, String kind, int count, Map<String, Integer> refugees)
+    {
+    }
+
+    private static final List<RealJob> REAL = new ArrayList<>();
 
     // ------------------------------------------------------------------------------------------------ choosing
 
@@ -140,7 +158,10 @@ public final class Captures
         {
             return "player";
         }
-        if (o.simulatedOnly && s.state == SettlementState.REAL)
+        final boolean real = s.state == SettlementState.REAL || s.state == SettlementState.MATERIALIZING;
+        // Part 2c (design 12.3): Sack, Raze and Liberate change a real colony's citizens or owner, which only the server
+        // does (realHands), and never while the colony is still being built.
+        if (real && (o.simulatedOnly || changesColony(o) && (!realHands || s.state == SettlementState.MATERIALIZING)))
         {
             return "real";
         }
@@ -153,6 +174,12 @@ public final class Captures
             case "subjugate" -> subjugateRefusal(state, content, captor, owner, s);
             default -> "later";
         };
+    }
+
+    /** Whether {@code o} changes a real colony itself: it kills, burns, or hands the colony to another faction. */
+    public static boolean changesColony(final CaptureOptionDef o)
+    {
+        return o.killShare > 0 || "ruin".equals(o.holds) || "liberate".equals(o.holds);
     }
 
     /** The ended original owner {@code captor} may restore with {@code s}, or null. */
@@ -212,6 +239,17 @@ public final class Captures
     public static boolean takeSubjugation(final WorldState state, final War w)
     {
         return state.overhaul.subjugations.remove(w.id);
+    }
+
+    /** The real-colony jobs since the last call (the server runs them, {@code DiplomacyService.postCaptures}). */
+    public static List<RealJob> drainReal()
+    {
+        synchronized (REAL)
+        {
+            final List<RealJob> out = new ArrayList<>(REAL);
+            REAL.clear();
+            return out;
+        }
     }
 
     /** The faction changes of liberations since the last call (the server posts them). */
@@ -327,7 +365,8 @@ public final class Captures
         }
         Map<String, Integer> refugees = Map.of();
         final boolean ruin = "ruin".equals(o.holds);
-        if (o.killShare > 0 && s.state != SettlementState.REAL)
+        final boolean realColony = s.state == SettlementState.REAL;
+        if (o.killShare > 0)
         {
             if (ruin && settings.razeOutcome() == RazeOutcome.REFUGEES)
             {
@@ -345,6 +384,13 @@ public final class Captures
                 final int k = ruin ? s.population : (int) Math.min(Math.max(0, s.population - 1), Math.round(s.population * o.killShare));
                 killed = k;
                 s.population -= k;
+            }
+            if (realColony)
+            {
+                synchronized (REAL)
+                {
+                    REAL.add(ruin ? new RealJob(s.id, "raze", 0, Map.copyOf(refugees)) : new RealJob(s.id, "kill", killed, Map.of()));
+                }
             }
         }
         int freed = 0;

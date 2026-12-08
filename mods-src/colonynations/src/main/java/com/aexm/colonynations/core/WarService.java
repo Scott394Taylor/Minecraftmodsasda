@@ -916,7 +916,7 @@ public final class WarService
         // factions and capitals at once, not at the next dawn.
         service.factions().post(com.aexm.colonynations.war.Cession.drain());
         // spec 10 Phase 7 part 2b (overhaul design 12.2): a liberated faction restored with its town.
-        service.factions().post(com.aexm.colonynations.overhaul.capture.Captures.drain());
+        com.aexm.colonynations.overhaul.server.DiplomacyService.postCaptures(service);
         // Outposts Phase 5a part 2: outposts that changed hands in the war rules (a player's capture, an AI's siege).
         service.factions().post(com.aexm.colonynations.outpost.Fates.drainFactions());
         if (NationsConfig.factions() && switch (n.kind())

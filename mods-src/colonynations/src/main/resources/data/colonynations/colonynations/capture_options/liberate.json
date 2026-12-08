@@ -2,7 +2,6 @@
   "order": 5,
   "when": "liberate",
   "holds": "liberate",
-  "simulatedOnly": true,
   "opinion": 40,
   "opinionDays": 120,
   "captives": "free",

@@ -1143,14 +1143,14 @@ CAPTURE_OPTIONS = {
     "occupy": dict(order=1, when="all", holds="occupy", captives="release", aiBase=1.0, aiCapital=0.5),
     "loot": dict(order=2, when="all", holds="occupy", lootShare=0.3, levelLoss=1, orderHarm=-20, orderDays=30, grievance="loot",
                  opinion=-20, captives="take", aiBase=0.6, aiGoals={"raiding_and_tribute": 0.8, "mineral_wealth": 0.3}),
-    "sack": dict(order=3, when="sack", holds="leave", simulatedOnly=True, lootShare=0.3, levelLoss=1, killShare=0.3, orderHarm=-40,
+    "sack": dict(order=3, when="sack", holds="leave", lootShare=0.3, levelLoss=1, killShare=0.3, orderHarm=-40,
                  orderDays=30, grievance="sack", opinion=-30, captives="take", sackGoals=["raiding_and_tribute"],
                  sackGovernments=["jarldom"], aiBase=0.3, aiGoals={"raiding_and_tribute": 1.2}),
-    "raze": dict(order=4, when="all", holds="ruin", simulatedOnly=True, killShare=1.0, grievance="raze", opinion=-50,
+    "raze": dict(order=4, when="all", holds="ruin", killShare=1.0, grievance="raze", opinion=-50,
                  captives="kill", aiBase=0.05, aiGrievance=0.012),
-    # Part 2b (design 12.2): Liberate restores the town's ended original owner (simulated towns only until the REAL rules);
+    # Part 2b (design 12.2): Liberate restores the town's ended original owner;
     # Subjugate makes the owner of its last town a vassal of the captor and ends the war (01's vassal treaty peace term).
-    "liberate": dict(order=5, when="liberate", holds="liberate", simulatedOnly=True, opinion=40, opinionDays=120, captives="free",
+    "liberate": dict(order=5, when="liberate", holds="liberate", opinion=40, opinionDays=120, captives="free",
                      aiBase=0.2),
     "subjugate": dict(order=6, when="subjugate", holds="client", opinion=-20, captives="take", aiBase=1.6),
 }

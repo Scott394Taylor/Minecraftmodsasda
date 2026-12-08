@@ -2,7 +2,6 @@
   "order": 3,
   "when": "sack",
   "holds": "leave",
-  "simulatedOnly": true,
   "lootShare": 0.3,
   "levelLoss": 1,
   "killShare": 0.3,

@@ -78,11 +78,63 @@ class OverhaulCaptureTest
         assertEquals("real", Captures.refusal(state, C, a, d, town, opt("raze")));
         assertEquals("real", Captures.refusal(state, C, a, d, town, opt("sack")));
         assertNull(Captures.refusal(state, C, a, d, town, opt("loot")));
+        // Part 2c: with the server's hands, Sack and Raze open for a real colony; never while it is being built.
+        Captures.realHands = true;
+        try
+        {
+            assertNull(Captures.refusal(state, C, a, d, town, opt("raze")));
+            a.goal = "raiding_and_tribute";
+            assertNull(Captures.refusal(state, C, a, d, town, opt("sack")));
+            a.goal = null;
+            town.state = SettlementState.MATERIALIZING;
+            assertEquals("real", Captures.refusal(state, C, a, d, town, opt("raze")));
+            assertNull(Captures.refusal(state, C, a, d, town, opt("loot")));
+        }
+        finally
+        {
+            Captures.realHands = false;
+        }
         town.state = SettlementState.ABSTRACT;
         town.playerOwned = true;
         assertEquals("player", Captures.refusal(state, C, a, d, town, opt("raze")));
         Captures.settings = new Captures.Settings(true, Captures.RazeOutcome.CASUALTIES, true);
         assertNull(Captures.refusal(state, C, a, d, town, opt("raze")), "razePlayerColonies on");
+    }
+
+    @Test
+    void aRealColonyLeavesJobsForTheServer()
+    {
+        Captures.settings = new Captures.Settings(true, Captures.RazeOutcome.REFUGEES, false);
+        Captures.realHands = true;
+        try
+        {
+            final WorldState state = WarsTest.world();
+            final Nation a = WarsTest.faction(state, "a", 1, 0);
+            final Nation d = WarsTest.faction(state, "d", 3, 2000);
+            final War w = Wars.declare(state, C, a, d, null, "tribute", DAY, S, (k, kx, ky) -> true).war();
+            final Settlement sacked = state.settlement(d.settlements.get(1));
+            sacked.state = SettlementState.REAL;
+            sacked.population = 10;
+            Captures.drainReal();
+            Captures.Result r = Captures.apply(state, C, w, a, d, sacked, opt("sack"), DAY + 5);
+            assertEquals(3, r.killed());
+            assertEquals(List.of(new Captures.RealJob(sacked.id, "kill", 3, Map.of())), Captures.drainReal());
+            final Settlement razed = state.settlement(d.settlements.get(2));
+            razed.state = SettlementState.REAL;
+            razed.population = 8;
+            r = Captures.apply(state, C, w, a, d, razed, opt("raze"), DAY + 5);
+            assertEquals(SettlementState.RUIN, razed.state);
+            final List<Captures.RealJob> jobs = Captures.drainReal();
+            assertEquals(1, jobs.size());
+            assertEquals("raze", jobs.get(0).kind());
+            assertEquals(r.refugees(), jobs.get(0).refugees());
+            assertTrue(Captures.drainReal().isEmpty());
+        }
+        finally
+        {
+            Captures.realHands = false;
+            Captures.drainReal();
+        }
     }
 
     @Test

@@ -2166,7 +2166,7 @@ set)".
 
 Two more options in `capture_options/` and `Captures`:
 
-- **Liberate** (`when` `liberate`, `holds` `liberate`, simulated towns only for now): open when the town's original owner
+- **Liberate** (`when` `liberate`, `holds` `liberate`; real colonies with 12.3): open when the town's original owner
   has ended and is an AI faction other than the captor and the owner. The original owner is the first owner the overhaul
   saw: `OverhaulRecord.origins` (settlement id to faction id), filled each day by `Captures.noteOrigins` from `Wars.day`
   before any engagement, never overwritten, pruned when a settlement is gone (D-V151; a town that changed hands before
@@ -2193,6 +2193,31 @@ Tests: `war/OverhaulCaptureTest` (10: adds liberate, subjugate and the Wars.day 
 take captives; liberate frees them": a Raiding and Tribute faction sacks a town, then loots the town a fallen faction
 founded, liberates it (that faction restored, the 4 captives the owner held from it freed), and subjugates a faction's
 last town, which becomes its vassal).
+
+### 12.3 As built (Phase 7 part 2c, same version): Sack, Raze and Liberate of real AI colonies
+
+Sack, Raze and Liberate no longer carry `simulatedOnly`; a real colony is refused ("real") only while no server runs the
+real side (`Captures.realHands`, set by `DiplomacyService.tick`; false in pure tests) or while it is MATERIALIZING
+(`Captures.changesColony`: the option kills, burns or hands the colony over). Scott's colonies stay out: Raze needs
+`razePlayerColonies`, and AI captures of player colonies come in part 3. The pure step records the same numbers as for a
+simulated town (killed from the recorded population, refugees by 12's rule, RUIN) and queues a `Captures.RealJob`;
+`DiplomacyService.postCaptures` (called by `WarService.announce` after each war news, next to `Cession.drain()`) posts the
+faction changes, hands a liberated real colony to the restored faction's FakePlayer (`OrderService.handOver`, as a Free
+City's or a confederation's colony; an outpost through 05's `OutpostFates.handOver`) and runs the jobs in
+`overhaul/server/CaptureColonies`, with only what Colony Nations already uses for its own removals (ground truth 6):
+
+- **kill** (Sack): that many adult citizens who are not captives leave (entity discarded, `removeCivilian`; those
+  without a job first, then the newest), as `Removal.emptyOut` removes them: no death, no grave, carried items lost
+  (D-V154).
+- **raze**: each REAL receiver gets its share as citizens (`OutpostColonies.moveSettlers`: name, gender, skills,
+  saturation and inventory, spawned at its Town Hall, else centre; children and captives are not moved), then
+  `Removal.emptyOut` removes everyone left and turns "move in" off. The colony, its buildings, containers and claims stay
+  (never `deleteColony`, never REMOVE), the settlement is a RUIN (D-V155).
+- Loot's level loss still skips real colonies (R-V13).
+
+GameTest `OverhaulRealCaptureGameTests.sackAndRazeOfARealColony` (batch `colonynations_orealcapture`, X 1,010,000): a
+real AI colony of 10 citizens is sacked (3 leave, 7 stay), then razed with `refugees`: the 7 move to a neutral real
+colony 400 blocks away, the razed colony stays with nobody, the settlement is a RUIN and `razedBy` names the razer.
 
 ---
 
