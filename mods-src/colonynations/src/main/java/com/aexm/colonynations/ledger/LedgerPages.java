@@ -15,6 +15,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import com.aexm.colonynations.ledger.book.Chapter;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -54,12 +55,15 @@ public final class LedgerPages
     public static void onRequest(final ServerPlayer player, final LedgerPageRequestPayload request)
     {
         final String uuid = player.getStringUUID();
+        final Watch before = OPEN.get(uuid);
         if (!LedgerConfig.enabled() || request.link().isEmpty())
         {
+            left(player, before, null);
             OPEN.remove(uuid);
             return;
         }
         final LinkId link = LinkId.parse(request.link());
+        left(player, before, link);
         if (link == null || LedgerApi.page(link) == null)
         {
             OPEN.remove(uuid);
@@ -73,10 +77,28 @@ public final class LedgerPages
         PacketDistributor.sendToPlayer(player, new LedgerPagePayload(link.toString(), true, page));
     }
 
-    /** The book closed (its place was saved): stop updating its page. */
+    /** The book closed (its place was saved): stop updating its page; the player has left its chapter. */
+    public static void closed(final ServerPlayer player)
+    {
+        left(player, OPEN.remove(player.getStringUUID()), null);
+    }
+
+    /** Stops updating {@code uuid}'s page without marking its chapter as seen (tests). */
     public static void closed(final String uuid)
     {
         OPEN.remove(uuid);
+    }
+
+    /**
+     * Phase 5 part 3 (D-L41): when the book moves to another chapter, to a page of its own or closes, what was raised in
+     * the chapter it showed counts as seen ("since you last looked").
+     */
+    private static void left(final ServerPlayer player, final Watch before, final LinkId next)
+    {
+        if (before != null && (next == null || before.link().chapter() != next.chapter()))
+        {
+            LedgerTracking.looked(player, before.link().chapter());
+        }
     }
 
     public static void onServerTick(final ServerTickEvent.Post event)
@@ -112,7 +134,12 @@ public final class LedgerPages
 
     public static void onLogout(final PlayerEvent.PlayerLoggedOutEvent event)
     {
+        if (event.getEntity() instanceof ServerPlayer player)
+        {
+            closed(player);
+        }
         OPEN.remove(event.getEntity().getStringUUID());
+        LedgerTracking.forget(event.getEntity().getStringUUID());
     }
 
     public static void onStopped(final ServerStoppedEvent event)
@@ -157,6 +184,10 @@ public final class LedgerPages
             {
                 page = new PageSnapshot(page.title(), page.blocks(), Component.translatable(pinned));
             }
+            else if (link.isCover() && page.status().getString().isEmpty())
+            {
+                page = coverStatus(player, link.chapter(), page);
+            }
         }
         catch (final RuntimeException e)
         {
@@ -165,6 +196,21 @@ public final class LedgerPages
                 List.of(LedgerBlock.styled(Component.translatable("colonynations.ledger.page.failed"), LedgerBlock.WARN)));
         }
         return fit(page, player.server.registryAccess());
+    }
+
+    /**
+     * A chapter cover's status line (Phase 5 part 3, D-L41): how many alerts of the chapter were raised since the player
+     * last left it. Not on Today (every alert is there) or the Chronicle (its page says what is new itself, D-L39).
+     */
+    static PageSnapshot coverStatus(final ServerPlayer player, final Chapter chapter, final PageSnapshot page)
+    {
+        if (chapter == Chapter.TODAY || chapter == Chapter.CHRONICLE)
+        {
+            return page;
+        }
+        final int n = LedgerTracking.unread(player)[chapter.ordinal()];
+        return n <= 0 ? page : new PageSnapshot(page.title(), page.blocks(),
+            Component.translatable("colonynations.ledger.unread_since", n >= com.aexm.colonynations.ledger.track.Unread.CAP ? "99+" : String.valueOf(n)));
     }
 
     /** The encoded size of a page in bytes. */

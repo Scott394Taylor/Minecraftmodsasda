@@ -223,31 +223,38 @@ public final class OverhaulDiplomacyGameTests
             check(again.steps() == 0 && Grievances.value(state, A, B) == g1, "the same day ran twice: " + again);
             note("overhaul day " + d1 + ": G 45 -> " + g1 + ", C toward B " + third + "; the same day again changed nothing");
             // Save and reload, then one more day on both.
+            // The day's run let B's Reliability recover a little from 35 (design 8.3), so the copy is compared with today's value.
+            final double rb = Reliability.of(state, B);
+            check(Math.abs(rb - Math.min(Reliability.RECOVER_TO, 35.0 + r.steps() * Reliability.RECOVERY)) < 0.01,
+                "B's Reliability after " + r.steps() + " day(s): " + rb);
             final WorldState back = WorldStateJson.read(WorldStateJson.write(state), w -> { });
             final GrievanceScore copy = back.overhaul.diplomacy.grievances.get(Grievances.key(A, B));
-            check(copy != null && copy.value == g1 && back.overhaul.diplomacy.day == d1 && Reliability.of(back, B) == 35.0,
-                "the reloaded copy differs: " + (copy == null ? "no grievance" : copy.value) + ", day " + back.overhaul.diplomacy.day);
+            check(copy != null && copy.value == g1 && back.overhaul.diplomacy.day == d1 && Reliability.of(back, B) == rb,
+                "the reloaded copy differs: " + (copy == null ? "no grievance" : copy.value) + ", day " + back.overhaul.diplomacy.day
+                    + ", Reliability " + Reliability.of(back, B) + " (server " + rb + ")");
             DiplomacyDay.run(back, content, d1 + 1, back.day, DiplomacyService.ledgerCap());
             DiplomacyService.run(svc, d1 + 1);
             final double g2 = Grievances.value(state, A, B);
-            check(Math.abs(g2 - g1 * 0.98) < 0.001 && g2 == Grievances.value(back, A, B), "the next day: server " + g2 + ", copy "
-                + Grievances.value(back, A, B));
+            check(Math.abs(g2 - g1 * 0.98) < 0.001 && g2 == Grievances.value(back, A, B)
+                && Reliability.of(state, B) == Reliability.of(back, B), "the next day: server " + g2 + ", copy "
+                + Grievances.value(back, A, B) + "; Reliability server " + Reliability.of(state, B) + ", copy " + Reliability.of(back, B));
             note("saved and reloaded: the next day gives " + g2 + " on both");
             // The leader page: A reads B's Reliability.
             final LinkId link = new LinkId(Chapter.DIPLOMACY, "leader", B);
             final LedgerApi.PageDef page = LedgerApi.page(link);
             check(page != null, "the leader page is not registered");
             final PageSnapshot snap = page.provider().build(new LedgerContext(null, null, svc, state, state.nation(A), state.day, link, ""));
+            final String expected = String.format(java.util.Locale.ROOT, "%.1f", Reliability.of(state, B));
             boolean shown = false;
             for (final LedgerBlock b : snap.blocks())
             {
                 if (b.text().getContents() instanceof TranslatableContents t && t.getKey().endsWith(".reliability_them"))
                 {
-                    shown = List.of(t.getArgs()).contains("35.0");
+                    shown = List.of(t.getArgs()).contains(expected);
                 }
             }
-            check(shown, "the leader page does not show B's Reliability 35.0: " + snap.blocks().size() + " block(s)");
-            note("the leader page shows B's Reliability 35.0 to A");
+            check(shown, "the leader page does not show B's Reliability " + expected + ": " + snap.blocks().size() + " block(s)");
+            note("the leader page shows B's Reliability " + expected + " to A");
             stage = Stage.DONE;
         }
 

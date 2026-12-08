@@ -1349,7 +1349,7 @@ against Scott: V_griev = 6.0. U' = 3.0 - 10.5 + 4.0 - 6.0 = **-9.5**, W = 50 + 2
 With v = 0.5 (illustrative until Phase 5 reads 06's table) the counter-offer asks ceil(9.5 / 0.5) = **19 emeralds**.
 
 
-### 8.8 As built (Phase 5 part 1, 0.128.0-overhaul12 provisional): Reliability, grievances, friendship, denouncement
+### 8.8 As built (Phase 5 part 1, 0.129.0-overhaul12): Reliability, grievances, friendship, denouncement
 
 Phase 5 is three parts (D-V88): part 1 is 8.3, 8.4 and 8.5; part 2 visibility (8.1), agendas (8.2) and promises (8.6);
 part 3 the new treaties, alliance types, willingness and counter-offers (8.7).

@@ -175,6 +175,23 @@ public final class LedgerClient
         }
     }
 
+    /** What is new per chapter (Phase 5 part 3), as the server last sent it; all 0 until then. */
+    private static com.aexm.colonynations.ledger.net.LedgerUnreadPayload unread = new com.aexm.colonynations.ledger.net.LedgerUnreadPayload(List.of());
+
+    static int unread(final Chapter c)
+    {
+        return unread.of(c);
+    }
+
+    public static void onUnread(final com.aexm.colonynations.ledger.net.LedgerUnreadPayload payload)
+    {
+        unread = payload;
+        if (Minecraft.getInstance().screen instanceof BOScreen s && s.getWindow() instanceof WindowLedger w)
+        {
+            w.onUnread();
+        }
+    }
+
     public static void onPage(final LedgerPagePayload payload)
     {
         if (payload.found())

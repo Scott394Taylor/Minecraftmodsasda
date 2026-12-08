@@ -129,10 +129,10 @@ except per-chapter unread marks and cover status lines, moved to Phase 5 (D-L41)
 ## Phase 5: Codex, search, index
 
 Status: part 1 built in 0.126.0-ledger5a, design section 19: XII. Codex with an article per government form and per
-religious tradition, each with its sources; the Jarldom UX task in three clicks. Part 2 built in 0.127.0-ledger5b
-(provisional), design section 20: the Index chapter (A-Z and search, a search box in the book), built per request on
-the server from what the reader knows (D-L43, D-L44); the leader UX task in three clicks. Next: part 3, the Phase 4
-leftovers (D-L41).
+religious tradition, each with its sources; the Jarldom UX task in three clicks. Part 2 built in 0.127.0-ledger5b, design section 20: the Index chapter (A-Z and search, a search box in the book), built per request on
+the server from what the reader knows (D-L43, D-L44); the leader UX task in three clicks. Part 3 built in
+0.128.0-ledger5c (provisional), design section 21: per-chapter "since you last looked" counts on the contents, the
+ribbons and the chapter covers (D-L41, D-L45). Phase 5 is complete.
 
 - XII. Codex: each module's Historical Basis text and sources as articles; a Codex entry with a historical claim must
   carry its source ids (validator, Rule 1).
