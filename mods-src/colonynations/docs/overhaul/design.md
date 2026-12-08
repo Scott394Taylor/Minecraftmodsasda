@@ -1483,7 +1483,7 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   embassy with stand-in halls that the server's own count then closes (secret kept), the agenda's half point and a save
   and reload.
 
-### 8.10 As built (Phase 5 part 2b, 0.132.0-overhaul14 provisional): promises
+### 8.10 As built (Phase 5 part 2b, 0.133.0-overhaul14): promises
 
 - **Switches**: `[overhaul.diplomacy]` gains `promises` (true), `promiseDays` (60, 10..365) and `aiPromises` (true). They
   run with the master switch, with or without part 1's rules and part 2a's. Off, nothing is asked, checked or kept, and

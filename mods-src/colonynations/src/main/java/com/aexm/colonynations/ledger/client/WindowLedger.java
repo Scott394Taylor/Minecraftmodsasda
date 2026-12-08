@@ -1,6 +1,7 @@
 package com.aexm.colonynations.ledger.client;
 
 import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.ledger.book.BookAccess;
 import com.aexm.colonynations.ledger.book.BookLayout;
 import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.History;
@@ -32,7 +33,8 @@ import java.util.List;
  * class: the spread (contents on the left page, the open page on the right) and the single page (the contents is a
  * page of its own). Ribbon bookmarks on the right edge open each chapter at its last place; back and forward work
  * from the buttons, the keyboard (Backspace, Alt+Left, Alt+Right) and the mouse's side buttons; Left and Right step
- * through the chapters; Home opens the contents. Pausing follows the world's {@code ledger.pauseWhileOpen}, sent by
+ * through the chapters; Home opens the contents; Up and Down choose a row and Enter presses its button; Page Up and
+ * Page Down scroll; Tab moves to the search box and back (Phase 6 part 2, design section 23). Pausing follows the world's {@code ledger.pauseWhileOpen}, sent by
  * the server before the book opens (R-L3).
  */
 public class WindowLedger extends BOWindow implements ButtonHandler
@@ -40,9 +42,15 @@ public class WindowLedger extends BOWindow implements ButtonHandler
     private static final ResourceLocation SPREAD = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/ledger/book.xml");
     private static final ResourceLocation SINGLE = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/ledger/book_single.xml");
 
-    /** Row text sizes in the layouts (text pane width with and without a row button, at {@link #TEXT_SCALE}). */
-    private static final double TEXT_SCALE = 0.7;
-    private static final int LINES_PER_ROW = 3;
+    /** The text size of the rows (Phase 6 part 2): read when the book opens and on refresh, from the client option. */
+    private BookAccess.TextSize textSize = LedgerClientConfig.textSize();
+    /** The row buttons' label scale in both layouts' XML. */
+    private static final double ROW_LABEL_SCALE = 0.7;
+    /** The contents and search buttons' label scale in both layouts' XML. */
+    private static final double NAV_LABEL_SCALE = 0.6;
+
+    /** Phase 6 part 2: the row chosen with Up and Down (Enter presses its button), -1 for none. */
+    private int selected = -1;
 
     private final boolean spread;
     private final boolean pause;
@@ -80,6 +88,8 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         }
 
         find = findPaneOfTypeByID("find", TextField.class);
+        fitLabel(findPaneOfTypeByID("contents", Button.class), Component.translatable("colonynations.ledger.contents"));
+        fitLabel(findPaneOfTypeByID("findgo", Button.class), Component.translatable("colonynations.ledger.index.find"));
 
         final RibbonPane ribbons = new RibbonPane(this::openChapter, () -> history.current().chapter(), this::stepChapter);
         ribbons.setPosition(spread ? BookLayout.SPREAD_WIDTH - RibbonPane.WIDTH : BookLayout.SINGLE_WIDTH - RibbonPane.WIDTH, 8);
@@ -150,6 +160,12 @@ public class WindowLedger extends BOWindow implements ButtonHandler
             remember();
             new WindowLedger(wanted, pause, history).open();
             return;
+        }
+        textSize = LedgerClientConfig.textSize();
+        if (tocList != null)
+        {
+            toc = fit(BookPages.contents(this));
+            tocList.refreshElementPanes();
         }
         lay(page(), false);
     }
@@ -224,6 +240,10 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         findPaneOfTypeByID("title", Text.class).setText(page.title().copy());
         final double scroll = rowList.getScrollY();
         rows = fit(page.rows());
+        if (top || selected >= rows.size() || (selected >= 0 && !rows.get(selected).hasButton()))
+        {
+            selected = -1;
+        }
         rowList.refreshElementPanes();
         rowList.setScrollY(top ? 0 : scroll);
     }
@@ -288,11 +308,14 @@ public class WindowLedger extends BOWindow implements ButtonHandler
                 }
                 final BookPages.Row row = list.get(index);
                 final Text text = pane.findPaneOfTypeByID("text", Text.class);
+                text.setTextScale(textSize.scale());
                 final Button button = pane.findPaneOfTypeByID(buttonId, Button.class);
                 if (row.hasButton())
                 {
                     button.show();
                     button.setText(row.button().copy());
+                    // A long label (a translation) is shrunk to fit the button (Phase 6 part 2, design section 23).
+                    button.setTextScale(BookAccess.labelScale(Minecraft.getInstance().font.width(row.button()), button.getWidth(), ROW_LABEL_SCALE));
                     text.setSize(textWithButton, text.getHeight());
                 }
                 else
@@ -300,7 +323,9 @@ public class WindowLedger extends BOWindow implements ButtonHandler
                     button.hide();
                     text.setSize(textFull, text.getHeight());
                 }
-                text.setText(row.text().copy());
+                // The keyboard's row is marked with text, not colour alone (Phase 6 part 2).
+                text.setText(buttonId.equals("ract") && index == selected
+                    ? Component.literal("> ").append(row.text()) : row.text().copy());
             }
         };
     }
@@ -315,17 +340,18 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         final Minecraft mc = Minecraft.getInstance();
         for (final BookPages.Row row : in)
         {
-            final int width = (int) Math.floor((row.hasButton() ? textWithButton : textFull) / TEXT_SCALE * 0.95);
+            final int perRow = textSize.linesPerRow();
+            final int width = (int) Math.floor((row.hasButton() ? textWithButton : textFull) / textSize.scale() * 0.95);
             final List<FormattedText> lines = mc.font.getSplitter().splitLines(row.text(), width, Style.EMPTY);
-            if (lines.size() <= LINES_PER_ROW)
+            if (lines.size() <= perRow)
             {
                 out.add(row);
                 continue;
             }
-            for (int i = 0; i < lines.size(); i += LINES_PER_ROW)
+            for (int i = 0; i < lines.size(); i += perRow)
             {
                 final StringBuilder chunk = new StringBuilder();
-                for (int j = i; j < Math.min(lines.size(), i + LINES_PER_ROW); j++)
+                for (int j = i; j < Math.min(lines.size(), i + perRow); j++)
                 {
                     final String part = lines.get(j).getString().strip();
                     if (!part.isEmpty())
@@ -394,10 +420,14 @@ public class WindowLedger extends BOWindow implements ButtonHandler
     {
         if (find != null && com.ldtteam.blockui.Pane.getFocus() == find && key != GLFW.GLFW_KEY_ESCAPE)
         {
-            // While the search box has the focus, Enter searches and no other key turns pages or closes the book.
+            // While the search box has the focus, Enter searches, Tab leaves it, and no other key turns pages or closes the book.
             if (ch == 0 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER))
             {
                 find();
+            }
+            else if (ch == 0 && key == GLFW.GLFW_KEY_TAB)
+            {
+                com.ldtteam.blockui.Pane.clearFocus();
             }
             return true;
         }
@@ -440,6 +470,32 @@ public class WindowLedger extends BOWindow implements ButtonHandler
                     go(LinkId.CONTENTS, 0, false);
                     return true;
                 }
+                case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN ->
+                {
+                    select(key == GLFW.GLFW_KEY_DOWN ? 1 : -1);
+                    return true;
+                }
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER ->
+                {
+                    if (selected >= 0 && selected < rows.size() && rows.get(selected).hasButton())
+                    {
+                        rows.get(selected).action().run();
+                    }
+                    return true;
+                }
+                case GLFW.GLFW_KEY_PAGE_UP, GLFW.GLFW_KEY_PAGE_DOWN ->
+                {
+                    rowList.getContainer().scrollBy((key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1) * rowList.getContainer().getScrollPageSize());
+                    return true;
+                }
+                case GLFW.GLFW_KEY_TAB ->
+                {
+                    if (find != null)
+                    {
+                        find.setFocus();
+                    }
+                    return true;
+                }
                 default ->
                 {
                     if (FactionKeys.PANEL.matches(key, 0))
@@ -452,6 +508,27 @@ public class WindowLedger extends BOWindow implements ButtonHandler
             }
         }
         return super.onUnhandledKeyTyped(ch, key);
+    }
+
+    private static void fitLabel(final Button button, final Component label)
+    {
+        if (button != null)
+        {
+            button.setTextScale(BookAccess.labelScale(Minecraft.getInstance().font.width(label), button.getWidth(), NAV_LABEL_SCALE));
+        }
+    }
+
+    /** Moves the keyboard's row to the next row with a button and scrolls it into view. */
+    private void select(final int dir)
+    {
+        final List<Boolean> buttons = new ArrayList<>(rows.size());
+        for (final BookPages.Row row : rows)
+        {
+            buttons.add(row.hasButton());
+        }
+        selected = BookAccess.step(buttons, selected, dir);
+        rowList.setScrollY(BookAccess.scrollTo(selected, rowList.getHeight(), rowList.getScrollY()));
+        rowList.refreshElementPanes();
     }
 
     @Override
