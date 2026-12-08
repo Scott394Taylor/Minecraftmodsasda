@@ -981,8 +981,10 @@ public final class Wars
                 return raid(state, content, w, a, d, ai, player, colony, day, rng, raider);
             }
         }
-        final double sa = side(state, content, a, w.attackerAllies);
-        final double sd = side(state, content, d, w.defenderAllies);
+        // spec 10 Phase 5 part 3b2 (overhaul design 8.13): War Coordination; Boost.NONE while its switch is off
+        final com.aexm.colonynations.overhaul.diplomacy.Pacts.Boost boost = com.aexm.colonynations.overhaul.diplomacy.Pacts.engagement(state, content, w, a, d, day);
+        final double sa = side(state, content, a, w.attackerAllies) + boost.attacker();
+        final double sd = side(state, content, d, w.defenderAllies) + boost.defender();
         final double p = chance(sa, sd);
         final double u = rng.nextDouble();
         if (player != null)
@@ -1002,7 +1004,8 @@ public final class Wars
                     besieger == a ? sd : sa, u, day);
             }
         }
-        final Settlement target = p >= 0.5 && player == null ? siegeTarget(state, content, d) : null;
+        final Settlement target = p >= 0.5 && player == null
+            ? com.aexm.colonynations.overhaul.diplomacy.Pacts.target(state, w, d, boost, siegeTarget(state, content, d)) : null;
         if (target != null)
         {
             w.sieges++;

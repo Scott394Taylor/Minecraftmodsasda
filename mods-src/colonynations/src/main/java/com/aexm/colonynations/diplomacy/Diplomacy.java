@@ -244,16 +244,32 @@ public final class Diplomacy
                                  final long day, final double aggressiveness, final Predicate<String> modLoaded, final int ledgerCap,
                                  final int payment)
     {
+        return propose(state, content, self, ai, def, day, aggressiveness, modLoaded, ledgerCap, payment, 1);
+    }
+
+    /**
+     * Same, with {@code payment} emeralds paid {@code installments} times (spec 10 Phase 5 part 3b2, design 8.13): at a
+     * signing a recurring plan starts instead of one payment.
+     */
+    public static Answer propose(final WorldState state, final Content content, final Nation self, final Nation ai, final TreatyDef def,
+                                 final long day, final double aggressiveness, final Predicate<String> modLoaded, final int ledgerCap,
+                                 final int payment, final int installments)
+    {
         final Relation r = meet(state, content, self, ai, day);
         final ProposalEvaluator.Result result = evaluate(state, content, self, ai, def, day, aggressiveness, modLoaded, null);
         final com.aexm.colonynations.overhaul.diplomacy.Deals.Deal deal =
-            com.aexm.colonynations.overhaul.diplomacy.Deals.judge(state, content, ai, self, result, payment, day);
+            com.aexm.colonynations.overhaul.diplomacy.Deals.judge(state, content, ai, self, result, payment, installments, day);
         if (deal == null ? result.accepted() : deal.accepted())
         {
             final Treaty t = Treaties.sign(state, content, def, self.id, ai.id, day, ledgerCap);
             if (deal != null)
             {
-                com.aexm.colonynations.overhaul.diplomacy.Deals.signed(state, self, ai, def.id, deal.ask(), day, ledgerCap);
+                final boolean recurring = com.aexm.colonynations.overhaul.diplomacy.Deals.installments(payment, installments) > 1;
+                com.aexm.colonynations.overhaul.diplomacy.Deals.signed(state, self, ai, def.id, recurring ? 0 : deal.ask(), day, ledgerCap);
+                if (recurring)
+                {
+                    com.aexm.colonynations.overhaul.diplomacy.Pacts.start(state, self, ai, def.id, payment, day);
+                }
             }
             return new Answer(result, t);
         }

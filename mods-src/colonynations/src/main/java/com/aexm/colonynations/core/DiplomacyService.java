@@ -394,7 +394,7 @@ public final class DiplomacyService
                 final TreatyDef def = content().treaties.get(e.treaty);
                 if (def != null)
                 {
-                    tell(e.player, answerText(from, to, def, propose(from, to, def, day, e.amount), false));
+                    tell(e.player, answerText(from, to, def, propose(from, to, def, day, e.amount, e.installments), false));
                 }
             }
             case RENEW -> {
@@ -425,8 +425,15 @@ public final class DiplomacyService
     /** Same, with {@code payment} emeralds offered (spec 10's deal page; ignored while its deal rules are off). */
     private Diplomacy.Answer propose(final Nation from, final Nation to, final TreatyDef def, final long day, final int payment)
     {
+        return propose(from, to, def, day, payment, 1);
+    }
+
+    /** Same, paid {@code installments} times (spec 10 part 3b2, overhaul design 8.13; once while recurring payments are off). */
+    private Diplomacy.Answer propose(final Nation from, final Nation to, final TreatyDef def, final long day, final int payment,
+                                     final int installments)
+    {
         final Diplomacy.Answer a = Diplomacy.propose(state(), content(), from, to, def, day, aggressiveness(), DiplomacyService::modLoaded, cap(),
-            Math.max(0, payment));
+            Math.max(0, payment), Math.max(1, installments));
         if (a.accepted())
         {
             signed(from, to, a.treaty());
@@ -605,6 +612,13 @@ public final class DiplomacyService
     public Component proposeDeal(final String uuid, final String playerName, final Nation self, final Nation ai, final TreatyDef def,
                                  final int payment)
     {
+        return proposeDeal(uuid, playerName, self, ai, def, payment, 1);
+    }
+
+    /** Same, with the payment offered {@code installments} times, one every 10 days (part 3b2, overhaul design 8.13). */
+    public Component proposeDeal(final String uuid, final String playerName, final Nation self, final Nation ai, final TreatyDef def,
+                                 final int payment, final int installments)
+    {
         if (self == null || ai == null || def == null || !ai.isAi() || Diplomacy.insight(ai, insightHolder(uuid, self, ai)) < Diplomacy.MET)
         {
             return error("colonynations.diplomacy.unknown_nation");
@@ -619,7 +633,8 @@ public final class DiplomacyService
         {
             return Component.translatable("colonynations.panel.audience_no_capital");
         }
-        return sendEnvoy(uuid, playerName == null ? "?" : playerName, self, from, ai, Envoy.Kind.PROPOSE, def.id, null, Math.max(0, payment));
+        return sendEnvoy(uuid, playerName == null ? "?" : playerName, self, from, ai, Envoy.Kind.PROPOSE, def.id, null,
+            Math.max(0, payment), Math.max(1, installments));
     }
 
     /**
@@ -642,6 +657,12 @@ public final class DiplomacyService
     private Component sendEnvoy(final String uuid, final String playerName, final Nation self, final Settlement from, final Nation ai,
                                 final Envoy.Kind kind, final String treaty, final String treatyId, final int amount)
     {
+        return sendEnvoy(uuid, playerName, self, from, ai, kind, treaty, treatyId, amount, 1);
+    }
+
+    private Component sendEnvoy(final String uuid, final String playerName, final Nation self, final Settlement from, final Nation ai,
+                                final Envoy.Kind kind, final String treaty, final String treatyId, final int amount, final int installments)
+    {
         final WorldState state = state();
         if (Envoys.onTheRoad(state, self.id, ai.id) != null)
         {
@@ -660,6 +681,7 @@ public final class DiplomacyService
         e.treaty = treaty;
         e.treatyId = treatyId;
         e.amount = amount;
+        e.installments = installments;
         service.markDirty();
         return Component.translatable("colonynations.diplomacy.envoy_sent", name(ai), String.valueOf(e.answerDay - day()))
             .withStyle(ChatFormatting.GREEN);

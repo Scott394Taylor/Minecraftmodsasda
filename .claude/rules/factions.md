@@ -1990,3 +1990,12 @@ paths:
   30/90 days; AI type by goal; player picks on the leader page, restart at 1), hooks `TradeService` (economic),
   `Network.day` knowledge (research), `OverhaulHooks.devotion` + Agendas/Promises missionaries (religious), `Wars.side`
   (military). Command `diplomacy alliance`. `OverhaulAlliancesTest` (9); pure suite 1,114 of 1,114.
+- Spec 10 Phase 5 part 3b2 (0.140.0-overhaul18 provisional; overhaul design 8.13, D-V118..D-V120, R-V77, R-V78):
+  pure `overhaul/diplomacy/Pacts` (config `overhaul.diplomacy.clientRelations`/`warCoordination`/`recurringPayments`,
+  static `settings`, off = neutral): `clients` (vassal client takes 0.5 of its lord's opinion of met factions, fixed
+  modifier `colonynations.overhaul.modifier.master`), help requests in `DiplomacyRecord.help` (`ask`, AI allies answer
+  at once; `engagement` called by `Wars.engage` adds the other half of accepted allies' strength once and names the
+  siege target via `Pacts.target`; spent requests kept 10 days; losing AI sides ask in `Pacts.day`), recurring plans in
+  `DiplomacyRecord.plans` (`Deals.installments`, `Diplomacy.propose(..., payment, installments)`, `Envoy.installments`,
+  deal page "<pay>r" rows; paid by `Treasury.pay` GIFT every 10 days, ends with the treaty). Leader page plan and help
+  rows; commands `diplomacy deal ... recurring`, `plans`, `request`. `OverhaulPactsTest` (12).
