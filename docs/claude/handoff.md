@@ -975,6 +975,13 @@ check every addon still needs.
   Factions (Phases 1 to 4 merged in PRs #27 to #30, Phase 5 in a PR), then Government Phases 2 to 7,
   then specs 03 to 08.
 - Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
+- Spec 09, Realm Ledger (Scott's upload 2026-12-08 07:21 UTC; cloud thread "Build Realm Ledger book UI", branch
+  `claude/project-thread-5dwee4`): one BlockUI book for every faction-wide screen, plus the project-wide
+  Single-Player Verification Audit. Scott chose on 2026-12-08 that his 00-08 permission covers 09 too. Phase 0 (docs
+  only, no version change): `mods-src/colonynations/docs/ledger/` (ground-truth, design, single-player-audit with
+  evidence appendices, risks-and-questions D-L1..D-L14, R-L1..R-L17, Q-L1, roadmap 0 to 6 with 3a/3b/3c). Open for Scott:
+  Q-L1 (does a slept night count as a day). The audit's change requests go to the module threads. Next: Phase 1, the
+  book shell.
 
 ## Colony Freight (`colonyfreight`)
 
