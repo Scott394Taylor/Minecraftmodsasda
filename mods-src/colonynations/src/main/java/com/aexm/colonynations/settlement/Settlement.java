@@ -85,6 +85,14 @@ public final class Settlement
     /** Founding attempts in a row that found no site; from {@code Materializer.FAR_AFTER} on the search goes further. */
     public int blockedCount;
     /**
+     * Overworld game time {@link #blockedReason} was set (docs/17-founding-sites.md): a site refused for its ground
+     * (terrain, water, structure) is tried again {@code Materializer.RETRY_TICKS} later instead of a day later. -1 = not
+     * recorded (older saves use {@link #blockedDay}).
+     */
+    public long blockedTick = -1;
+    /** Times this planned settlement was moved by the generator screen after founding refused its ground (at most 2). */
+    public int rescreens;
+    /**
      * True once the real colony's beds, racks and workstations are registered with their buildings (set at founding;
      * towns founded by 0.1.0-phase1 get it on their first wake, see BlockRegistration).
      */
