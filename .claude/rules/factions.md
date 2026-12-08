@@ -1425,6 +1425,7 @@ paths:
   (the GameTest server runs ticks back to back). `NationsService` tick and `clear()`
   call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
   is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
-  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used).
+  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used). Merged as PR #110 (7f988b0).
+  Spec 08's roadmap is complete.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

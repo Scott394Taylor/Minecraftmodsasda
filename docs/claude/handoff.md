@@ -855,7 +855,7 @@ check every addon still needs.
   to the instance's `blueprints/colonynations_capitals_<name>_<hash>/` with an index, registers it with Structurize from
   that thread, falls back per building and form to Minecolonies Original with one log line. Config
   `capitals.gen.runtime`, `capitals.gen.maxAttempts`; `/colonynations capital gen [<pack>]`; GameTests
-  `CapitalGenGameTests` ("Caledonia"). Spec 08's roadmap is complete; Scott's in-game check lists (15.8, 15.16, 15.18,
+  `CapitalGenGameTests` ("Caledonia"). Merged as PR #110 (7f988b0, CI green, 52 of 52 GameTests). Spec 08's roadmap is complete; Scott's in-game check lists (15.8, 15.16, 15.18,
   15.23) and Q-C8 stay open.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
