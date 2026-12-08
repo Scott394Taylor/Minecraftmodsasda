@@ -38,7 +38,7 @@ the window itself is drawn only on a client, which CI does not have.
 | 8 | Tests (six bullets) | partly | See the next table |
 | 9 | Accessibility and localization check results | partly | [ux-test-plan.md](ux-test-plan.md) "Accessibility and localization checks": pure `ledger/book/BookAccessTest` (5) passes; CI overflow check: English 0 of 49 one-line texts overflow, pseudo text 3 labels at the 0.45 floor. Every in-game check (5 to 9) is open. The glyph widths are estimates (R-L28) |
 | 10 | Single-Player Audit Report | done | [single-player-audit.md](single-player-audit.md): checklist answers for every spec and mod (section 1), findings SP-1 to SP-12, fixes this module applies (section 3), change requests to other modules (section 4), owners' answers (section 6). Evidence appendices [audit-specs-evidence.md](audit-specs-evidence.md) and [audit-code-evidence.md](audit-code-evidence.md). Spec 10 is not audited by this report; its thread answered the checklist (section 6) |
-| 11 | Risk register and open questions | done | [risks-and-questions.md](risks-and-questions.md): D-L1 to D-L50, R-L1 to R-L30, Q-L1, the `UNVERIFIED` table |
+| 11 | Risk register and open questions | done | [risks-and-questions.md](risks-and-questions.md): D-L1 to D-L51, R-L1 to R-L30, Q-L1 (answered), the `UNVERIFIED` table |
 | 12 | Phased roadmap with exit criteria (Phases 0 to 6) | done with a departure | [roadmap.md](roadmap.md). Phases split into parts: 3a in two (D-L23), 3b, 3c in two (D-L32), 4 in three, 5 in three, 6 in three. Only 3a and 3c have a D-L id for the split; the others are recorded in the roadmap's status lines |
 
 The spec's Tests (deliverable 8):
@@ -103,9 +103,11 @@ The spec's OPEN DECISIONS list has seven bullets, not four; all seven are here.
 
 ## What is left
 
-Questions for Scott (defaults built until he answers):
-1. Q-L1: does a slept night count as a day for the faction systems? Recommended: No (spec 09's default).
-2. May other threads apply the Single-Player Audit fixes (single-player-audit.md sections 4 and 6)? Recommended: Yes.
+Questions for Scott: none open. On 2026-12-08 at 17:35 UTC he answered both:
+1. Q-L1, does a slept night count as a day for the faction systems: yes. The Ledger clock follows the sun (D-L51,
+   design 24); the other modules' SP-3 items follow.
+2. May other threads apply the Single-Player Audit fixes (single-player-audit.md sections 4 and 6): yes. Each owning
+   thread was sent its items the same hour.
 
 Also his (no decision needed now): the CR-00 wording for spec 00 (SP-11).
 

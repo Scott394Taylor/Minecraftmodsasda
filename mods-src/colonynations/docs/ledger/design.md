@@ -703,4 +703,16 @@ pure `ledger/book/SettingSteps` (`SettingStepsTest`, 3 tests); GameTest `LedgerW
   Ledger file and its section, presses "+50" on `chronicleDays` (120 -> 170, in memory at once), finds this world's copy
   written with the new value and the shared file unchanged, presses "-50", then checks that a reader who may not edit
   sees no buttons and that a forged action changes nothing; it deletes the copy afterwards.
-
+- **Q-L1 answered: the Ledger clock counts a slept night (D-L51).** Scott answered Q-L1 on 2026-12-08 at 17:35 UTC:
+  "Yes, a slept night is a day". Colony Nations' realm day already follows the sun (`dayTime / 24000`,
+  `core/NationsService.advanceClock`), so the Ledger's dates needed no change. Its own clock, which times alerts and
+  "unread since", counted server ticks only, so an alert meant to last one realm day outlived a slept night. Now each
+  server tick moves it by `LedgerClock.step(last, now)` of the overworld's time of day: 1 for a normal tick, the whole
+  forward jump when the time of day jumps (sleeping sets it to the next multiple of 24,000,
+  `ServerLevel.java.patch` lines 36-37 in NeoForge 21.1, through `EventHooks.onSleepFinished`; or `/time add`), and
+  still 1 when it stands still (daylight cycle off) or goes back (`/time set` earlier), so the clock never runs
+  backwards and a paused game still freezes it (S09-2). The time of day last seen is not saved: the first tick after a
+  start moves the clock by 1. Alerts expire and trackers are sent every 20 server ticks (`MinecraftServer.getTickCount`),
+  no longer every 20 Ledger ticks, because the clock can now jump past a multiple of 20. Tests: `LedgerClockTest` (3)
+  and step 3b of `LedgerTrackingGameTests.ledgerAlertsExpireSurviveReloadAndFreeze` (a jump of 11,458 moves the clock by
+  11,458, a step back by 1; driven through `LedgerSavedData.tick` so the world's time is not changed for other tests).

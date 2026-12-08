@@ -1008,8 +1008,10 @@ check every addon still needs.
   (design 21); Phase 5 complete. Merged as PR #156. Phase 6 part 1 (0.130.0-ledger6a, provisional): server
   budgets measured, the UX test plan, the link to spec 10's leader page (design 22). Merged as PR #157. Phase 6 part 2
   (0.132.0-ledger6b, provisional): text size, colourblind palette with "+"/"!" marks, keyboard rows, tooltips, labels
-  shrink to fit, pseudo-locale pack and overflow check (design 23). Next: Phase 6 part 3 (World Settings, completion
-  report), in-game checks.
+  shrink to fit, pseudo-locale pack and overflow check (design 23). Phase 6 part 3 (0.133.0-ledger6c, provisional):
+  World Settings saved per world (design 24, D-L50), the Ledger clock counting a slept night (Scott answered Q-L1 yes on
+  2026-12-08, D-L51), the spec 09 completion report (`docs/ledger/completion-report.md`). Spec 09's roadmap is complete;
+  next: Scott's in-game checks (ux-test-plan.md) and the install in MineColonies Addons Test.
 
 ## Colony Freight (`colonyfreight`)
 
