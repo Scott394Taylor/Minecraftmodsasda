@@ -1087,7 +1087,8 @@ The owner can abandon an outpost (Government page, or the AI when it cannot pay 
 
 `OutpostAbandonedEvent` is posted with the reason (abandoned, surrendered without a captor, unpaid). A player's
 Sovereign or Lord abandons with the "Abandon" and "Confirm" buttons on the Government page or in the Outpost window,
-built in Phase 5a part 3 (9.7).
+built in Phase 5a part 3 (9.7). Phase 5b part 3 adds the reason "depopulated": an outpost with fewer than 2 people is
+abandoned at dawn (9.8, D-O109).
 
 ### 9.4 Charter into a settlement
 
@@ -1308,6 +1309,35 @@ CI green, 50 of 50 GameTests (run 47945802553).
   presses "Abandon" and then "Confirm" instead of calling `Fates.abandon`, and the new `charterLiftsTheOutpostCap`
   (section 18); both passed in CI (run 47945802553, 50 of 50 GameTests).
 - Decision D-O101 (default, flagged for Scott); risks R-O66 to R-O68.
+
+### 9.8 Phase 5b part 3 as built
+
+The dawn steps moved into pure code so that the soak runs exactly the server's steps (18.2), and two fixes the soak
+found (D-O108, D-O109). Version 0.97.0-outposts5b3 (provisional: the next free minor on `main` when it merges; 0.96.0
+is PR #114, 0.95.0 Economy PR #115). PR PR5B3.
+- Pure `outpost/Fates.dawn(state, content, near, day, post)` is the whole dawn fate step that `core/OutpostService.fateDay`
+  did inline; it returns true when a ruin was made. `Fates.Near` gives a faction's chunks near an outpost;
+  `Fates.chunksNear(owners, s, radius)` counts other factions' chunks in a Euclidean circle around the outpost, its own
+  faction left out. Per outpost (skipping non-outposts, RUIN, MATERIALIZING, no record, an ended owner), in this order:
+  depopulated: abandoned "depopulated"; else unpaid: abandoned "unpaid"; else gives up: surrender to a captor (when one
+  exists and the owner holds more than 1 settlement; the faction changes are posted), else abandoned "surrendered". If
+  any ruin was made, `Factions.checkCapitals`. Then AI factions on their council day run `aiCharter`.
+- Pure `outpost/Supply.dawn(state, content, forced, enemy, simulated)` returns a `Supply.Result` (outpost, owner,
+  record, day, cutOff, enemyChunks) per outpost; `Supply.Enemy` gives the enemy chunks on the road. It is the old
+  `OutpostService.supplyDay` logic, AI upkeep through `Treasury.upkeep(..., Category.OUTPOST)` included. The server
+  posts the events, log lines and member messages per result.
+- `core/OutpostService.fateDay` and `supplyDay` now call `Fates.dawn` and `Supply.dawn`; behaviour unchanged.
+- New `Fates.depopulated(s)`: not a real colony, not RUIN, population below `EconomyRules.ABANDON_POPULATION` (2).
+  Abandon reasons are now abandoned, surrendered, unpaid and depopulated; the javadoc of
+  `api/event/OutpostAbandonedEvent` lists "depopulated".
+- D-O108: `faction/Network` migration skips outposts (`Outposts.isOutpost`), as source and as destination.
+- D-O109: `sim/Economy`'s rule "population below 2 becomes a RUIN" skips an outpost while `Outposts.settings.enabled()`;
+  `Fates.dawn` abandons it at the next dawn with reason "depopulated" (people and stores home, history line,
+  `OutpostAbandonedEvent`). With the module off the old rule holds.
+- Tests: `war/OutpostFatesTest#aDepopulatedOutpostIsAbandonedAtDawnWithItsPeopleSentHome` and
+  `outpost/OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns`; the soak `outpost/OutpostSoakTest`
+  (section 18, 18.2). No new GameTest; `OutpostService` and `OutpostAbandonedEvent` compile only in CI.
+- Decisions D-O108, D-O109; risks R-O73, R-O74; R-O58 measured (18.2).
 
 ## 10. Effects on other modules (spec 4.2)
 
@@ -2276,6 +2306,20 @@ loads every style's blueprints (now 135) and checks the 5 x 5 size and the ancho
 Pure suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it, 849 of 849 after merging main 446b23b and 856 of 856 after merging main 8161478 (Economy PR #115). The new
 shapes are unseen in game (R-O71, 18.1 check 14).
 
+**Phase 5b part 3 as built:** new pure `outpost/OutpostSoakTest` (3, all pass; report in 18.2):
+`twoHundredDaysOfOutpostsInPeaceAndWar` (seed 5005, charters on, the default) asserts that outposts are founded, that
+every founded outpost is accounted for (standing + ruins + chartered + gone = founded), gone 0, silent ruins 0 (every
+ruined outpost went through `Fates`), migrants out of outposts 0, worst search slice below 50 ms and worst outpost dawn
+below 50 ms; `withoutChartersOutpostsStayAndPressTheirNeighbours` (seed 5005, `fates.charter` false) asserts founded
+above 0, chartered 0, silent ruins 0, migrants 0 and wall pieces built above 0; `theSoakIsDeterministic` (seed 77, 120
+days, twice) asserts equal counts except "search slices", which depends on machine speed. New unit tests
+`war/OutpostFatesTest#aDepopulatedOutpostIsAbandonedAtDawnWithItsPeopleSentHome` (population 1 is depopulated, 2 is
+not; `Fates.dawn` returns true, the outpost is a RUIN, its one person goes home, the other outpost stands, the change is
+("abandoned", "o", "d", null, "depopulated", 0, DAY), history `OUTPOST_ABANDONED`) and
+`outpost/OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns` (an outpost with 1 person is not
+ruined by `Economy.simulateDay` while the module is on; with `outposts.enabled` false it is). Pure suite PURE5B3 of
+PURE5B3. No new GameTest: the soak is pure (9.8).
+
 ### 18.1 In-game checks for Scott (Phase 2b)
 
 Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player faction with an outpost founded by
@@ -2322,6 +2366,92 @@ Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player 
     (`/colonynations outpost wall <id> raise` three times, waiting for the builder or the AI paste), and look at: the
     shapes (rubble 2 high, palanka 3 wide, granite, masonry with a log top, thick cut-block wall), the gates (2 blocks
     high, passable), towers, and the wall rows (style line, level names such as "rubble enclosure").
+
+### 18.2 Soak report (Phase 5b part 3)
+
+`outpost/OutpostSoakTest`, pure, measured in the sandbox on 2026-12-08 on the part 3 branch after PR #114 (0.96.0) and
+Economy PR #115 (0.95.0).
+
+**Setup.** 12 AI factions, one of each government except the Mining Free Town (military_order_state, sapa_empire,
+sultanate, jarldom, monarchy, polis, merchant_republic, shogunate, pharaonic_throne, clan_chiefdom, holy_lordship,
+ecclesiastical_principality), valeborn culture, capitals on a 4-column grid 1400 blocks apart, synthetic terrain
+through a real `TerritoryEngine`, 200 days. Each dawn for days 1-90 the capitals are topped up to the means of one
+founding (D-O89), then they live on their own economy. Forced `border_settlement` wars (casus belli "claim") on days 60
+and 130, plus the AI's own wars. Each day in the server's dawn order: `EconomyDay.dawn`, `Ministries.updateAi`,
+`Wars.day`, `Network.day`, territory to completion, Balance of Power and threat every 10 days (run twice: outposts term
+off and on), `Outposts.refresh`, `Supply.dawn`, `Fates.dawn`, `Pressure.compute`, the AI site search on council days
+(time-sliced at 200 microseconds), wall plans (the server's estimate plan on territory chunk heights, as
+`core/OutpostWalls`), then each settlement's simulated day (`WorldSim.catchUp`, walls through `WallDay`).
+
+**Outposts.**
+
+| | Default (charters on) | Charters off |
+|---|---|---|
+| Founded | 27 | 17 |
+| At the end: standing | 6 (all held by their founder) | 10 (8 by the founder, 2 by another faction) |
+| At the end: chartered | 17 | 0 |
+| At the end: ruins | 4 | 7 |
+| At the end: gone | 0 | 0 |
+| Most standing at once | 6 | 15 |
+| Outpost-days | 495 | 2122 |
+| Fates | chartered 17, abandoned (unpaid) 3, captured 1, abandoned (surrendered) 1, depopulated 0 | captured 7, abandoned (surrendered) 7, depopulated 0, unpaid 0 |
+| Supply, outpost-days | cut off 2, enemy road 2, starving 11, unpaid 90, low morale (below 40) 7 | cut off 18, enemy road 18, starving 75, unpaid 0, low morale 49 |
+| Lowest garrison morale | 5 | 5 |
+| Searches | 47 (founded 27, below threshold 8, refused materials 4, refused too far 4, refused settlers 3, no site 1); skipped: no home 48, funds 16; not rolled 129 | 20 (founded 17); skipped: no home 130, limit 44 |
+| Wars | forced declared 4 (16 "no target" in the forced rounds), peace 4 (humiliation 2, reparations 2), battles 9, sieges 3, all on outposts (1 won, 2 lost) | forced declared 8 (refused: limit 7, truce 2), peace 8 (humiliation 6, reparations 2), battles 16, sieges 11: 8 on outposts (7 won, 1 lost), 3 on other settlements (2 won, 1 lost) |
+| Walls | 27 plans made; at the end 6 plans, all ok; 100 pieces built (standing on the 6 outposts at the end); levels: level 0 valeborn 5, level 1 valeborn 1 | 17 plans made; at the end 10 plans, all ok; 254 pieces built; levels: level 0 valeborn 1, level 2 holy_lordship 1, level 2 polis 1, level 2 shogunate 2, level 2 valeborn 5 |
+| Faction roads | 23 | 9 |
+
+No faction ended in the default run. Founded by government (default): holy_lordship 5, sapa_empire 4, jarldom 3, military_order_state 3, monarchy 3,
+merchant_republic 2, shogunate 2, sultanate 2, ecclesiastical_principality 1, pharaonic_throne 1, polis 1;
+clan_chiefdom 0. Charters (default): 15 while the capitals were provisioned (days 1-90), 2 later; days held before the
+charter sum 170 over 17 charters, 10.0 days on average.
+
+**Threat (offense half only, R-O74).** Default: pressing pairs only on days 140, 150 and 160 (2 pairs each, +0.005
+each); one pair a threat level higher on days 140 and 150; pressing pairs most on one day 2; pressing pair-days 60.
+Charters off: 1 to 5 pairs pressed on every threat day from day 70 on, mean +0.005 to +0.007, max +0.01; one pair a
+threat level higher on day 150; pressing pairs most on one day 5; pair-days 455.
+
+**Tick cost** (sandbox, ms; CI runners vary about 2.5x):
+
+| Step | Default | Charters off |
+|---|---|---|
+| Site search, mean | 2.401 | 0.886 |
+| Site search, worst | 11.648 | 1.447 |
+| Search slice, worst (budget 0.2) | 2.967 | 0.331 |
+| Founding attempt, worst | 13.984 | 1.036 |
+| Outpost dawn (refresh + supply + fates), mean day | 0.240 | 0.177 |
+| Outpost dawn, worst day | 2.297 | 0.481 |
+| Pressure table, worst day | 0.986 | 0.406 |
+| Threat run, worst | 2.184 | 0.832 |
+| Wall plan (estimate), worst | 9.144 | 1.276 |
+| Outposts' simulated days, mean day | 0.173 | 0.243 |
+| Outposts' simulated days, worst day | 1.783 | 0.633 |
+
+The default run goes first in the JVM, so its worst numbers include JIT warm-up (the same code in the second run is
+several times faster). The server runs the wall planner in slices (`wallPlannerMicros`) and the site search in 200
+microsecond slices; the soak's worst search slice over the budget is the first cold slice. The worst outpost dawn
+(2.297 ms) is far below the 10 ms limit of 11.6 (set there for the founding tick).
+
+**Findings.**
+- D-O108: the first soak run (before the fixes, on the pre-#115 base, same seed: 28 founded, 20 chartered, 1 captured,
+  1 ruin, no walls planned yet) saw an outpost lose a settler to faction-network migration (3 -> 2 people). Migration
+  now skips outposts (9.8).
+- D-O109: the same run saw outpost s47 captured in a siege at population 2, drop to 1 and become a RUIN through
+  `Economy` with no fate, no history line and no event (a "silent ruin"). The economy's ruin rule now skips outposts
+  while the module is on, and `Fates.dawn` abandons such an outpost as "depopulated" (9.8). Both runs above have 0
+  silent ruins and 0 migrants.
+- R-O58 measured: with charters on, 3 sieges in 200 days, all on outposts; with charters off, 8 of 11 sieges on
+  outposts and 7 outposts captured. `Wars.siegeTarget` does make outposts the usual siege target, as predicted. Kept
+  (an outpost is a border garrison; being attacked first is its role), flagged.
+- R-O73: AI factions charter most outposts within about 10 days (17 of 27, 10.0 days held on average, right at
+  `charterDays` 10), so few AI outposts stay outposts (most standing at once 6; 15 with charters off). A balance
+  question for Scott; the AI charter rule (D-O95) is kept.
+- R-O74: the outposts' threat term is small in play (offense half only; the soak runs `ThreatDay` without the
+  territory proximity view, so the proximity half of 10.2 is not in these numbers). It matches 10.2's worked example:
+  the offense half per outpost is 0.20 x 0.10 x 1/4 = 0.005. Intended small; flagged.
+- An earlier run on the pre-#115 base gave 27 founded, 18 chartered and 0 unpaid abandonments; Economy PR #115 changed
+  AI treasuries, so 3 AI outposts were now abandoned unpaid after 30 days of missed upkeep (3.4, 9.3).
 
 ## 19. Rules check
 
