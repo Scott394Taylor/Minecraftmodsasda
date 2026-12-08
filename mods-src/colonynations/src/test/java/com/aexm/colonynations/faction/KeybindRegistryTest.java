@@ -42,6 +42,6 @@ class KeybindRegistryTest
         assertNotNull(KeybindRegistry.takenBy("key.keyboard.k"), "Xaero's World Map x MineColonies: claims");
         assertNotNull(KeybindRegistry.takenBy("key.keyboard.j"), "Xaero's World Map x MineColonies: building icons");
         assertEquals("key.keyboard.comma", KeybindRegistry.entry("key.colonynations.panel").defaultKey());
-        assertNotEquals("key.keyboard.j", KeybindRegistry.entry("key.colonyrelations.journal").defaultKey(), "spec 00: the Journal's J must change");
+        assertNull(KeybindRegistry.entry("key.colonyrelations.journal"), "the Journal key was retired (Colony Relations 0.7.0, the People chapter)");
     }
 }

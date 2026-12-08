@@ -38,7 +38,7 @@ public final class DiplomacyDay
 
     /** What the run did (the command and tests). */
     public record Result(long steps, int grievances, int thirdParty, int claims, int denouncements, List<String> aiDenounced,
-                         Visibility.Day visibility, int agendas, Promises.Day promises)
+                         Visibility.Day visibility, int agendas, Promises.Day promises, int countersLapsed)
     {
     }
 
@@ -56,10 +56,10 @@ public final class DiplomacyDay
         final Visibility.Settings v = Visibility.settings;
         final Promises.Settings p = Promises.settings;
         final DiplomacyRecord rec = state.overhaul.diplomacy;
-        if (!s.any() && !v.any() && !p.any() || overhaulDay < 0 || rec.day >= overhaulDay)
+        if (!s.any() && !v.any() && !p.any() && !Deals.settings.any() || overhaulDay < 0 || rec.day >= overhaulDay)
         {
             return new Result(0, rec.grievances.size(), 0, 0, rec.denouncements.size(), List.of(), new Visibility.Day(0, 0, 0, List.of()), 0,
-                Promises.Day.NONE);
+                Promises.Day.NONE, 0);
         }
         final long steps = rec.day < 0 ? 1 : Math.min(MAX_CATCH_UP, overhaulDay - rec.day);
         rec.day = overhaulDay;
@@ -164,7 +164,9 @@ public final class DiplomacyDay
         final int agendas = Agendas.day(state, content, cnDay, steps);
         // Part 2b (design 8.10): promises (expired requests, breaches, kept, AI requests)
         final Promises.Day promises = Promises.day(state, content, overhaulDay, cnDay, ledgerCap);
-        return new Result(steps, rec.grievances.size(), third, claims, rec.denouncements.size(), denounced, vis, agendas, promises);
+        // Part 3a (design 8.11): counter-offers that lapsed or whose factions are gone.
+        final int lapsed = Deals.prune(state, cnDay);
+        return new Result(steps, rec.grievances.size(), third, claims, rec.denouncements.size(), denounced, vis, agendas, promises, lapsed);
     }
 
     /**

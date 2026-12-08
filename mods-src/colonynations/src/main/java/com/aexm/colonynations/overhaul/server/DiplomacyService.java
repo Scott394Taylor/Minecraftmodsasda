@@ -9,6 +9,7 @@ import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.OverhaulClock;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
+import com.aexm.colonynations.overhaul.diplomacy.Deals;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyDay;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules;
@@ -38,6 +39,8 @@ public final class DiplomacyService
     public static volatile Visibility.Settings testVisibility;
     /** GameTest hook (null in play): these promise settings instead of the config's (part 2b). */
     public static volatile Promises.Settings testPromises;
+    /** GameTest hook (null in play): these deal settings instead of the config's (part 3a). */
+    public static volatile Deals.Settings testDeals;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -54,8 +57,10 @@ public final class DiplomacyService
         Visibility.settings = v;
         final Promises.Settings p = testPromises != null ? testPromises : OverhaulConfig.promiseSettings();
         Promises.settings = p;
+        final Deals.Settings d = testDeals != null ? testDeals : OverhaulConfig.dealSettings();
+        Deals.settings = d;
         final WorldState state = svc.state();
-        if (!s.any() && !v.any() && !p.any())
+        if (!s.any() && !v.any() && !p.any() && !d.any())
         {
             if (wasOn)
             {
@@ -242,6 +247,8 @@ public final class DiplomacyService
         Visibility.settings = Visibility.Settings.off();
         testPromises = null;
         Promises.settings = Promises.Settings.off();
+        testDeals = null;
+        Deals.settings = Deals.Settings.off();
         wasOn = false;
         last = null;
         errors = 0;

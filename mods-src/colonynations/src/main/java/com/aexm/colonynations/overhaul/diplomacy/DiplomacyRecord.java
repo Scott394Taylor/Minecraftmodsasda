@@ -35,6 +35,8 @@ public final class DiplomacyRecord
     public List<Promise> requests = new ArrayList<>();
     /** Part 2b: the Colony Nations day "asker&gt;promiser" last asked for a promise (one request in 30 days). */
     public Map<String, Long> asked = new LinkedHashMap<>();
+    /** Part 3a (design 8.7, 8.11): counter-offers AI factions made that still hold (dropped when they lapse). */
+    public List<Deals.Counter> counters = new ArrayList<>();
     /** The last overhaul day whose daily run ran (-1: never). */
     public long day = -1;
     /** Grievances added since the server last posted them as events (memory only, not saved). */
@@ -85,6 +87,8 @@ public final class DiplomacyRecord
         requests.forEach(Promise::repair);
         if (asked == null) asked = new LinkedHashMap<>();
         asked.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains(">"));
+        if (counters == null) counters = new ArrayList<>();
+        counters.removeIf(c -> c == null || c.proposer == null || c.ai == null || c.treaty == null || c.ask < 0);
         if (day < -1) day = -1;
         if (added == null) added = new ArrayList<>();
         if (breaks == null) breaks = new LinkedHashMap<>();

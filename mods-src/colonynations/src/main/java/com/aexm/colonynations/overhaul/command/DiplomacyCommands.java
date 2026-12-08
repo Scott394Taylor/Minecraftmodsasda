@@ -5,6 +5,7 @@ import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.OverhaulClock;
+import com.aexm.colonynations.overhaul.diplomacy.Deals;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncement;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncements;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyDay;
@@ -43,7 +44,8 @@ import java.util.Locale;
  * {@code diplomacy agendas <faction>} (both agendas, hidden included, and where each stands toward every faction met);
  * part 2b: {@code diplomacy promise <asker> <promiser> <border|missionaries|outpost> [outpost id]},
  * {@code diplomacy answer <promiser> <asker> <true|false>} (a player's faction's answer) and
- * {@code diplomacy promises <faction>}.
+ * {@code diplomacy promises <faction>}; part 3a: {@code diplomacy deal <proposer> <ai> <treaty> [payment]} (how the AI
+ * judges the deal: willingness, verdict and every term, nothing changed) and {@code diplomacy counters <faction>}.
  */
 final class DiplomacyCommands
 {
@@ -79,7 +81,15 @@ final class DiplomacyCommands
                         .executes(c -> promise(c, StringArgumentType.getString(c, "outpost"))))))))
             .then(Commands.literal("answer").then(faction("promiser").then(faction("asker")
                 .then(Commands.argument("yes", BoolArgumentType.bool()).executes(DiplomacyCommands::answer)))))
-            .then(Commands.literal("promises").then(faction("faction").executes(DiplomacyCommands::promises)));
+            .then(Commands.literal("promises").then(faction("faction").executes(DiplomacyCommands::promises)))
+            .then(Commands.literal("deal").then(faction("proposer").then(faction("ai")
+                .then(Commands.argument("treaty", StringArgumentType.word())
+                    .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
+                        .map(svc -> List.copyOf(svc.content().treaties.keySet())).orElse(List.of()), b))
+                    .executes(c -> deal(c, 0))
+                    .then(Commands.argument("payment", IntegerArgumentType.integer(0, 100000))
+                        .executes(c -> deal(c, IntegerArgumentType.getInteger(c, "payment"))))))))
+            .then(Commands.literal("counters").then(faction("faction").executes(DiplomacyCommands::counters)));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> faction(final String name)
@@ -97,7 +107,7 @@ final class DiplomacyCommands
     private static NationsService on(final CommandContext<CommandSourceStack> ctx)
     {
         final NationsService svc = NationsService.current().orElse(null);
-        if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any())
+        if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any() && !Deals.settings.any())
         {
             ctx.getSource().sendFailure(Component.translatable(K + "off"));
             return null;
@@ -192,6 +202,7 @@ final class DiplomacyCommands
             String.join(", ", state(svc).overhaul.diplomacy.envoyHalls));
         say(ctx, "day_promises", r.promises().asked(), r.promises().promised(), r.promises().refused(), r.promises().kept(),
             r.promises().broken(), r.promises().lapsed());
+        say(ctx, "day_counters", r.countersLapsed(), state(svc).overhaul.diplomacy.counters.size());
         return 1;
     }
 
@@ -244,6 +255,68 @@ final class DiplomacyCommands
         svc.markDirty();
         say(ctx, "answer_result", promiser.name, asker.name, Component.translatable(v.key()));
         return v == Promises.Verdict.OK || v == Promises.Verdict.REFUSED ? 1 : 0;
+    }
+
+    /** {@code deal <proposer> <ai> <treaty> [payment]}: how the AI judges the deal today (nothing changes). */
+    private static int deal(final CommandContext<CommandSourceStack> ctx, final int payment)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation proposer = nation(ctx, state, StringArgumentType.getString(ctx, "proposer"));
+        final Nation ai = proposer == null ? null : nation(ctx, state, StringArgumentType.getString(ctx, "ai"));
+        final com.aexm.colonynations.data.TreatyDef def = ai == null ? null : svc.content().treaties.get(StringArgumentType.getString(ctx, "treaty"));
+        if (def == null || !Deals.settings.any())
+        {
+            ctx.getSource().sendFailure(Component.translatable(K + "deal_bad"));
+            return 0;
+        }
+        final com.aexm.colonynations.diplomacy.ProposalEvaluator.Result res = com.aexm.colonynations.diplomacy.Diplomacy.evaluate(state,
+            svc.content(), proposer, ai, def, state.day, com.aexm.colonynations.config.NationsConfig.AGGRESSIVENESS.get(),
+            com.aexm.colonynations.core.DiplomacyService::modLoaded, null);
+        final Deals.Deal d = Deals.judge(state, svc.content(), ai, proposer, res, payment, state.day);
+        say(ctx, "deal_line", ai.name, proposer.name, def.id, payment, d.verdict().name().toLowerCase(Locale.ROOT), d.willingness(),
+            String.format(Locale.ROOT, "%.2f", d.utility()), d.ask(), Component.translatable(d.reason().key));
+        final StringBuilder parts = new StringBuilder();
+        for (final Deals.Part p : d.parts())
+        {
+            parts.append(parts.length() == 0 ? "" : ", ").append(p.term().id()).append(' ').append(String.format(Locale.ROOT, "%+.2f", p.value()));
+        }
+        say(ctx, "deal_parts", parts.length() == 0 ? "-" : parts.toString());
+        return 1;
+    }
+
+    /** {@code counters <faction>}: counter-offers made to or by the faction that still hold. */
+    private static int counters(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = nation(ctx, state, StringArgumentType.getString(ctx, "faction"));
+        if (n == null)
+        {
+            return 0;
+        }
+        int shown = 0;
+        for (final Deals.Counter c : state.overhaul.diplomacy.counters)
+        {
+            if ((n.id.equals(c.proposer) || n.id.equals(c.ai)) && c.daysLeft(state.day) >= 0)
+            {
+                say(ctx, "counter_line", c.ai, c.proposer, c.treaty, c.ask, c.day, c.daysLeft(state.day) + 1);
+                shown++;
+            }
+        }
+        if (shown == 0)
+        {
+            say(ctx, "counters_none", n.name);
+        }
+        return 1;
     }
 
     /** {@code promises <faction>}: every promise and request the faction is part of. */

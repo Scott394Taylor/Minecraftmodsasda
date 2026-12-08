@@ -38,7 +38,8 @@ import java.util.Set;
 
 /**
  * Ledger Phase 4 part 1 (docs/ledger/design.md section 16): the server side of alerts and the Chronicle. Counts the
- * Ledger clock (one per server tick, {@link LedgerSavedData#tick()}), expires alerts every second of Ledger time,
+ * Ledger clock (one per server tick, plus the time of day's forward jumps such as a slept night,
+ * {@link LedgerSavedData#tick(long)}), expires alerts every second of server time,
  * compresses the Chronicle once per realm day (retention {@link LedgerConfig#chronicleDays()}, D-L9), and turns Colony
  * Nations' own API events into Chronicle entries and alerts for the players of the factions involved. Other modules
  * call {@link #raise}, {@link #raiseFaction} and {@link #chronicle} (through {@code LedgerApi}, version 2).
@@ -87,8 +88,8 @@ public final class LedgerTracking
         try
         {
             final LedgerSavedData data = LedgerSavedData.get(event.getServer());
-            data.tick();
-            if (data.ticks() % 20 == 0)
+            data.tick(event.getServer().overworld().getDayTime());
+            if (event.getServer().getTickCount() % 20 == 0)
             {
                 expire(data);
                 sendTrackers(event.getServer(), data);

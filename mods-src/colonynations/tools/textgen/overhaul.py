@@ -892,6 +892,70 @@ for _pid, _name in PROMISE_KINDS.items():
 for _sid, _name in PROMISE_STATES.items():
     DIPLOMACY_LANG["colonynations.overhaul.promise.state." + _sid] = _name
 
+# Phase 5 part 3a (design 8.7, 8.11): the deal screen. Term names are what each part of U' stands for.
+DEAL_TERMS = {
+    "terms": "the treaty itself",
+    "relation": "what they think of you",
+    "agenda": "their public agenda",
+    "secret": "their hidden agenda",
+    "needs": "their needs",
+    "risk": "the risk with you",
+    "bar": "their government's bar",
+    "reliability": "your Reliability",
+    "grievance": "their grievances",
+    "payment": "your payment",
+    "other": "reasons you cannot see",
+}
+_DEAL = "colonynations.overhaul.ledger.deal."
+DIPLOMACY_LANG.update({
+    "colonynations.overhaul.deal.log.paid": "%1$s paid %2$s %3$s emeralds for the %4$s.",
+    "colonynations.overhaul.deal.log.counter": "%1$s offered to sign the %2$s for %3$s emeralds.",
+    "colonynations.overhaul.deal.counter_answer": "%1$s would sign the %2$s for %3$s emeralds: accept on their deal page in the Realm Ledger within %4$s days.",
+    "colonynations.overhaul.deal.lapsed": "That counter-offer no longer holds.",
+    _LEADER + "deals": "Make a deal with %1$s",
+    _DEAL + "title": "Deals",
+    _DEAL + "off": "The deal screen is off in this world.",
+    _DEAL + "no_faction": "You belong to no faction.",
+    _DEAL + "unknown": "Your faction has not met this faction.",
+    _DEAL + "choose": "Open a faction's leader page to make a deal with it.",
+    _DEAL + "leader_own": "Your faction's leader page",
+    _DEAL + "player": "%1$s is a player's faction: its members answer for themselves.",
+    _DEAL + "leader": "Leader page of %1$s",
+    _DEAL + "header": "Deals with %1$s",
+    _DEAL + "envoy": "Your envoy is on the road to them; they answer in %1$s days.",
+    _DEAL + "counter": "Counter-offer: they sign the %1$s for %2$s emeralds (%3$s days left; judged again when you accept).",
+    _DEAL + "accept": "Accept",
+    _DEAL + "dues": "A payment is owed at signing: it waits on your Treasury page until you pay it in emeralds.",
+    _DEAL + "no_economy": "Payments need the Emerald Economy, so your deals carry none.",
+    _DEAL + "may_not": "Only your faction's Sovereign or a Lord sends proposals.",
+    _DEAL + "blocked": "%1$s: %2$s",
+    _DEAL + "cooldown": "%1$s: they refused it lately; ask again in %2$s days.",
+    _DEAL + "line_hidden": "%1$s: their answer cannot be read.",
+    _DEAL + "line_hint": "%1$s %2$s about %3$s",
+    _DEAL + "line_full": "%1$s %2$s %3$s",
+    _DEAL + "reasons": "Weighs most: %1$s",
+    _DEAL + "reason": "%1$s %2$s",
+    _DEAL + "willing": "Willingness",
+    _DEAL + "part": "%1$s: %2$s",
+    _DEAL + "verdict_accept": "As offered they would sign (willingness 50 or more).",
+    _DEAL + "verdict_counter": "As offered they would ask for %1$s emeralds.",
+    _DEAL + "verdict_refuse": "As offered they would refuse: %1$s.",
+    _DEAL + "offer_none": "Propose with no payment: willingness %1$s",
+    _DEAL + "offer": "Offer %1$s emeralds: willingness %2$s",
+    _DEAL + "offer_none_hidden": "Propose with no payment",
+    _DEAL + "offer_hidden": "Offer %1$s emeralds",
+    _DEAL + "send": "Send",
+    _DEAL + "back": "Back to all deals with %1$s",
+    "colonynations.command.overhaul.diplomacy_deal_bad": "No such treaty, or the deal screen is off.",
+    "colonynations.command.overhaul.diplomacy_deal_line": "%1$s judges %2$s's %3$s with %4$s emeralds: %5$s, willingness %6$s (U' %7$s), asks %8$s; %9$s",
+    "colonynations.command.overhaul.diplomacy_deal_parts": "  terms: %1$s",
+    "colonynations.command.overhaul.diplomacy_counters_none": "%1$s: no counter-offer holds.",
+    "colonynations.command.overhaul.diplomacy_counter_line": "  %1$s offers %2$s the %3$s for %4$s emeralds (made day %5$s, %6$s days left)",
+    "colonynations.command.overhaul.diplomacy_day_counters": "  counter-offers: %1$s lapsed, %2$s hold",
+})
+for _tid, _name in DEAL_TERMS.items():
+    DIPLOMACY_LANG["colonynations.overhaul.deal.term." + _tid] = _name
+
 
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))

@@ -231,12 +231,36 @@ public final class Diplomacy
     public static Answer propose(final WorldState state, final Content content, final Nation self, final Nation ai, final TreatyDef def,
                                  final long day, final double aggressiveness, final Predicate<String> modLoaded, final int ledgerCap)
     {
+        return propose(state, content, self, ai, def, day, aggressiveness, modLoaded, ledgerCap, 0);
+    }
+
+    /**
+     * Same, with {@code payment} emeralds offered (spec 10 Phase 5 part 3a, docs/overhaul/design.md 8.11). While the
+     * overhaul's deal rules are on, the payment counts toward the answer and is paid at signing, and a soft refusal
+     * becomes a counter-offer (saved, no cooldown) when the AI would sign for emeralds the proposer can pay; off, the
+     * payment is ignored and 01 answers alone.
+     */
+    public static Answer propose(final WorldState state, final Content content, final Nation self, final Nation ai, final TreatyDef def,
+                                 final long day, final double aggressiveness, final Predicate<String> modLoaded, final int ledgerCap,
+                                 final int payment)
+    {
         final Relation r = meet(state, content, self, ai, day);
         final ProposalEvaluator.Result result = evaluate(state, content, self, ai, def, day, aggressiveness, modLoaded, null);
-        if (result.accepted())
+        final com.aexm.colonynations.overhaul.diplomacy.Deals.Deal deal =
+            com.aexm.colonynations.overhaul.diplomacy.Deals.judge(state, content, ai, self, result, payment, day);
+        if (deal == null ? result.accepted() : deal.accepted())
         {
             final Treaty t = Treaties.sign(state, content, def, self.id, ai.id, day, ledgerCap);
+            if (deal != null)
+            {
+                com.aexm.colonynations.overhaul.diplomacy.Deals.signed(state, self, ai, def.id, deal.ask(), day, ledgerCap);
+            }
             return new Answer(result, t);
+        }
+        if (deal != null && deal.verdict() == com.aexm.colonynations.overhaul.diplomacy.Deals.Verdict.COUNTER)
+        {
+            com.aexm.colonynations.overhaul.diplomacy.Deals.counter(state, self.id, ai.id, def.id, deal.ask(), day, ledgerCap);
+            return new Answer(result, null);
         }
         Treaties.refused(r, def.id, day);
         state.log(new LedgerEntry(day, self.id, ai.id, "colonynations.ledger.refused",

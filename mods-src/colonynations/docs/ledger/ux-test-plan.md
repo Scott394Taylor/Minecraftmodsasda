@@ -36,6 +36,10 @@ Scott in the MineColonies Addons Test instance, where the window is drawn.
    `resourcepacks` folder, enable it above the mods, open the book: every text is bracketed and accented, rows wrap,
    button labels shrink inside their buttons, titles are not cut.
 
+10. World settings: Settings, World settings, Realm Ledger, ledger: switch `pauseWhileOpen` off, close and reopen the
+    book (the world keeps running), then quit and load the world again: still off, and
+    `saves\<world>\serverconfig\colonynations-ledger-server.toml` exists; another world still pauses.
+
 Results of the in-game checks are written here once Scott has done them.
 
 ## Accessibility and localization checks (spec 09 deliverable 9)

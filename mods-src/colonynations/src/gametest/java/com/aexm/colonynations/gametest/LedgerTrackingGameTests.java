@@ -148,6 +148,18 @@ public final class LedgerTrackingGameTests
                 final long moved = data.ticks() - before;
                 check(moved >= 15 && moved <= 25, "20 server ticks moved the clock by " + moved);
                 note("250 ms without a tick moved the clock by 0; 20 server ticks moved it by " + moved);
+                // 3b. Q-L1 (D-L51): a forward jump of the time of day, such as a slept night, moves the clock in full.
+                // Driven through LedgerSavedData.tick with the real time of day plus a slept night's jump, so the
+                // world's own time is not changed for the other tests of this batch.
+                final long now = level.getDayTime();
+                data.tick(now);
+                final long atNow = data.ticks();
+                data.tick(now + 11458);
+                check(data.ticks() - atNow == 11458, "a slept night of 11458 ticks moved the clock by " + (data.ticks() - atNow));
+                data.tick(now + 1);
+                check(data.ticks() - atNow == 11459, "a time of day going back moved the clock by more than one tick");
+                data.ticksForTest(atNow);
+                note("a slept night of 11458 ticks moved the clock by 11458; a step back moved it by 1");
                 warAndToday(helper, state, data, player, stranger, chronicleBefore);
             });
         }

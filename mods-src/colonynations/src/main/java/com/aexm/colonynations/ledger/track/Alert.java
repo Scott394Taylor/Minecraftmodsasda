@@ -8,7 +8,7 @@ import java.util.List;
  * One alert (spec 09 section 4.1; docs/ledger/design.md sections 6 and 7.2): a priority, a one-line message (a
  * translation key and plain string arguments, resolved on the client), a deep link, an expiry and the module that raised
  * it. Times are Ledger ticks (the counter in {@code LedgerSavedData}): they advance only while the server ticks, so a paused game freezes
- * them and a save keeps them exactly (audit fix S09-2). Pure.
+ * them and a save keeps them exactly (audit fix S09-2), and a slept night counts in full ({@link LedgerClock}, D-L51). Pure.
  *
  * @param id          unique per player (given by {@link Alerts#add})
  * @param priority    Critical, Decision or Info
