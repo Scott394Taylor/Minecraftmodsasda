@@ -1,0 +1,14 @@
+{
+  "form": "tambo",
+  "fit": "supported",
+  "basis": [
+    "basis-outposts O5",
+    "basis-outposts O6"
+  ],
+  "buildings": [],
+  "bonus": {
+    "sendCap": 4
+  },
+  "allowsOutposts": true,
+  "available": true
+}

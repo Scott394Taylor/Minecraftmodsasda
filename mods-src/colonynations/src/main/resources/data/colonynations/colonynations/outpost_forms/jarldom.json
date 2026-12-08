@@ -1,0 +1,15 @@
+{
+  "form": "longphort",
+  "fit": "partial",
+  "basis": [
+    "basis-outposts O7",
+    "basis-outposts O8"
+  ],
+  "buildings": [],
+  "bonus": {
+    "coastal": true,
+    "staging": 1.5
+  },
+  "allowsOutposts": true,
+  "available": true
+}

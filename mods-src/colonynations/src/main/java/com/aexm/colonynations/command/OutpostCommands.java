@@ -195,7 +195,8 @@ public final class OutpostCommands
         final int guards = com.aexm.colonynations.outpost.WallDay.guards(s, r);
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
         say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(level)), style == null ? "-" : style.id,
-            r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), guards, s.morale, readiness)), WallBuild.towersBuilt(p), p.towers.size(), guards);
+            r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), guards, s.morale, readiness,
+                svc.content().outpostForm(owner == null ? null : owner.government).bonus.garrison)), WallBuild.towersBuilt(p), p.towers.size(), guards);
         if (r.wallDamaged >= 0 || !com.aexm.colonynations.outpost.wall.WallPlace.toPlace(p).isEmpty())
         {
             say(ctx, "colonynations.command.outpost.wall.damaged", Math.max(0, r.wallDamaged), com.aexm.colonynations.outpost.wall.WallPlace.toPlace(p).size());

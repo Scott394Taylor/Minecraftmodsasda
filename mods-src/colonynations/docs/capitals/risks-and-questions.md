@@ -115,7 +115,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | Q-C8 | About 315 blueprints (6 huts and 15 core buildings, 5 levels, 3 packs) need review; the count is 930 after Phase 6 (390 + 540). Review per phase in a test world with the preview command? | Yes, in batches per phase | a smaller first set (for example levels 1-3 first) |
 
 **Answered by Scott on 2026-12-08** (design 15.24): Q-C4 keep the three packs as they are, every style pack should
-eventually have a unique capital set (D-C82); Q-C5 yes; Q-C6 yes, built in 0.92.0-capitals8 (D-C81); Q-C7 yes; Q-C8 he
+eventually have a unique capital set (D-C82); Q-C5 yes; Q-C6 yes, built in 0.94.0-capitals8 (D-C81); Q-C7 yes; Q-C8 he
 reviews the blueprints in game himself. Q-C1 to Q-C3 stay open with their defaults.
 
 ---

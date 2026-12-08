@@ -418,7 +418,7 @@ cancellable event for it in ground truth. Fallback: once a minute for loaded out
 work order of a capped building whose target is above its cap with `IWorkManager#removeWorkOrder` (ground-truth section 4)
 and tells the members. Reading the work order's target level is itself `UNVERIFIED` (R-O11). The deliverable "Outpost hub
 (levels 1 to 3)" is met by the faction style's Town Hall at levels 1 to 3, read from installed style packs at runtime
-(Rule 4); a compact Colony Nations hub style is optional content for Phase 5b.
+(Rule 4); a compact Colony Nations hub style is optional content for Phase 5b (part 2, D-O102).
 
 **Phase 1b part 2 as built:** the level cap works through work orders. Pure `HutCap.levelRefused` refuses a Town Hall
 above `hubMaxLevel` (3) and a listed building above its `maxLevel`; a building not listed, a helper or null is never
@@ -835,6 +835,14 @@ outpost's rating).
 **Phase 2b part 3b as built:** a damaged piece keeps its built level, so the wall level and the rating do not drop while
 it waits to be put back (D-O63, a simplification). R-O6 stays: damage is not read into the rating.
 
+**Phase 5b part 1 as built:** a government form's `garrison` bonus multiplies the guards' term (a game effect, game
+balance; 12.1, D-O103). `WallBuild.rating(..., garrisonFactor)` (new overload) multiplies the guards' term by the
+factor; `WallDay.rate(content, s, r, government)` (new overload; the old 3-argument form passes null, a factor of 1.0)
+reads it from the government's form, and `WallDay.day` passes the outpost's government. `OutpostWallWorks` (both rate
+calls, new helper `government(svc, s)`), the "raise" preview in `GovernmentService.wallRows` and the wall line of
+`OutpostCommands` use the factor too. Only the Military Order State's convent castle sets it, to 1.5. `FormsTest`: at
+level 2 with 4 guards the rating is 11 instead of 10, and `WallDay.rate` with 2 guard towers gives 1.5 instead of 1.0.
+
 ### 7.9 Raids
 
 MineColonies raiders path with doors enabled; when stuck they place ladders and, with `raidersbreakblocks` (default true),
@@ -978,6 +986,13 @@ abandonment (9.2) belong to Phase 5a.
   reconnects with a second event and draws food from its simulated capital. The enemy-chunk path is unit-tested only
   (R-O44).
 
+**Phase 5b part 1 as built:** a government form may set its own `sendCap` (a game effect, game balance; 12.1,
+D-O103). `Supply.day(..., sendCap)` (new overload; the old form uses `rules.sendCap`) takes it, and
+`OutpostService.supplyDay` passes `content.outpostForm(n.government).sendCap(rules)`: the form's value, or the rules'
+value when the form's is 0. Only the Sapa Empire's tambo sets one, 4 instead of 3, so `sent` = 4 x C / 100 for its
+outposts. The Outpost window's "food sent" line uses the same value. `FormsTest`: a tambo is sent 4, not 3, and ends
+the day with one more day in store.
+
 ## 9. Capture, surrender, abandonment, charter (spec 4.4)
 
 ### 9.1 Capture
@@ -1000,6 +1015,14 @@ captor's government allows outposts" (spec).
 - **"If the captor's government allows outposts":** every one of the 13 governments may hold outposts by default
   (12.1, D-O22); a datapack can set a government's form to `allowsOutposts: false`, and then a capture only occupies, as
   today.
+
+**Phase 5b part 1 as built:** "if the captor's government allows outposts" is now the form's `allowsOutposts` (D-O22,
+D-O91). `Fates.formAllows` is a static volatile `Predicate<Nation>` (default: every government allows outposts), built
+by `Fates.formAllows(content)`; `OutpostService.applySettings` sets it when the content object changes (`formsFor`) and
+`OutpostService.clear` resets it. `Fates.mayTake` refuses a captor whose form does not allow outposts, so a capture only
+occupies. The same flag refuses a founding (`Outposts.Failure.FORM`, checked after ENDED; lang
+`colonynations.outpost.fail.form`) and makes the AI site search skip the faction (`AiSites.Skip.FORM`, after ENDED;
+report reason `skip_form`). No shipped form sets it false, so only a datapack can turn it off.
 
 ### 9.2 Surrender
 
@@ -1175,8 +1198,8 @@ own window rows and lang.
 ### 9.7 Phase 5a part 3 as built
 
 The player's charter and abandon buttons (Outpost window and Government page) and the charter of a real outpost
-(D-O99). Version 0.89.0-outposts5a3, provisional (0.88.0 is claimed by Economy PR #106; the number may change at
-merge). PR pending, CI pending.
+(D-O99). Version 0.89.0-outposts5a3 (0.88.0 went to Economy PR #106, merge bf528e3). PR #108 merged (merge 08b8952),
+CI green, 50 of 50 GameTests (run 47945802553).
 - Pure `outpost/Fates`: `charterBlock(state, n, outpost, day)` now gives off, ruin, materializing (new: its colony is
   being pasted), real, road or days. "real" refuses a real colony only while `Settings.realColonies` is off, that is in
   pure tests and soaks; the server turns `realColonies` on, so it charters real outposts (parts 1 and 2 refused every
@@ -1241,7 +1264,7 @@ merge). PR pending, CI pending.
   a ruin, ruin after abandoning). Pure suite 803 of 803 (sandbox 2026-12-07, on top of main 5e01593). GameTests
   `OutpostFateGameTests` (batch `colonynations_outpostfate`) now 3: `abandonmentReturnsCitizensAndLosesNoItems` now
   presses "Abandon" and then "Confirm" instead of calling `Fates.abandon`, and the new `charterLiftsTheOutpostCap`
-  (section 18). CI pending.
+  (section 18); both passed in CI (run 47945802553, 50 of 50 GameTests).
 - Decision D-O101 (default, flagged for Scott); risks R-O66 to R-O68.
 
 ## 10. Effects on other modules (spec 4.2)
@@ -1325,6 +1348,12 @@ stagingFactor 0.75} from `tools/textgen/outposts.py` (game balance); `OutpostRul
 (stagingFactor 0.1..1); schema `outpost_rules.schema.json` updated. Tests: `EffectsTest#stagingShortensTheInterval`
 and `#reachRunsFromTheNearestOutpost`.
 
+**Phase 5b part 1 as built:** a government form's `staging` bonus multiplies the staging distance (a game effect, game
+balance; 12.1, D-O103). `Staging.stagingChunks(content, attacker)` = `effects.stagingChunks` x the attacker's form
+`staging`, and `staged` uses it. Only the Jarldom's longphort sets it, to 1.5, so its outposts stage a war from 45
+chunks instead of 30 (`FormsTest`). Design 12.1 proposed "staging also for raids"; raids are already engagements, so
+the bonus is built as the longer staging distance.
+
 ### 10.4 War goals, peace terms, casus belli, sieges
 
 - `border_settlement` becomes available ("A disputed border or outpost changes hands"): its term `cede_settlement` hands
@@ -1397,6 +1426,17 @@ defensibility; each by its seat effectiveness E (0.5 to 1.5, `Ministries.aiEffec
 
 With both seats at E = 1 this is 0.30 R + 0.20 L + 0.25 B + 0.25 D. The outpost's `purpose` is `resource` when the Works
 half of the numerator is larger, else `defense`; it picks the first hut (5.6).
+
+**Phase 5b part 1 as built:** two form bonuses change the AI's site score (game effects, game balance; 12.1, D-O103).
+Link weight: `SiteScore.score(p, t, eWorks, eMarshal, linkWeight)` (new overload) multiplies the road term's weight wL
+by the form's `link` in both the numerator and the denominator; the Shogunate's sekisho sets 2.0 and the Sultanate's
+palanka 1.5. Coastal: `SiteSearch.Context` gains `linkWeight` and `coastal` (the 7-argument constructor is kept with
+1.0 and false), and in `Job.evaluate` the site of a coastal form with no sampled water chunk (river, lake or ocean)
+within `sites.window` (3) chunks has its score multiplied by `sites.inlandFactor` (0.5, new in `outpost_rules`); the
+Jarldom's longphort and the Merchant Republic's port of call are coastal. "By water" is a game simplification (R-O69).
+`AiSites.ContextBuilder` reads the faction's form. `FormsTest`: a sekisho scores 0.52 / 1.2 = 0.4333, above the
+palanka's score, which is above the plain score; every inland site is scored x 0.5, every site with water in the
+window is unchanged, and the best site is by water.
 
 ### 11.4 How often (expansion drive and goals)
 
@@ -1550,6 +1590,28 @@ does not cite is `available: false` (Phase 5b exit).
 The four governments without a documented form may still found outposts with a generic wall and no special building: the
 outpost is then a game form, labeled as such (section 18 "Departures"; D-O22).
 
+**Phase 5b part 1 as built:** the forms are data, one file per government in `outpost_forms/` (13 files, section 14).
+Nine forms are documented and available, each citing its `basis-outposts` labels: military_order_state
+`convent_castle` (supported; O1, O3, O4), sapa_empire `tambo` (supported; O5, O6), jarldom `longphort` (partial; O7,
+O8), merchant_republic `port_of_call` (corrected; O10, O11, O12), shogunate `sekisho` (departure; O13 to O17), monarchy
+`siege_castle` (partial; O18, O19), pharaonic_throne `colonial_settlement` (supported; O20, O21), polis `frontier_fort`
+(supported; O23, O24, O25) and sultanate `palanka` (supported; O26, O27). Clan Chiefdom, Holy Lordship, Ecclesiastical
+Principality and Mining Free Town have the form `generic`, fit none, no basis, no bonus and no building, and are
+`available: false`. Every form has `allowsOutposts: true` (D-O22). Each government has a note in the codex that says
+what the sources document, the readings and the departures, and names every label the form cites. The Shogunate's fit
+is "departure", as Historical Basis section 18 says ("supported as a checkpoint; a walled outpost is a departure"); the
+Pharaonic note keeps the wall material `UNVERIFIED`, and the Sultanate note says the palanka is partial in period, as
+section 18's fit column does (D-O104). Game effects as built (game balance, not history; D-O103): the convent castle's
+guards count 1.5 times in the defense rating (7.8) and the Religion module's temple hut `cn_temple` is on its outpost
+building list; the tambo's `sendCap` is 4 (8.4); the longphort is coastal (an inland site scores half in the AI's site
+search) and stages from 1.5 times as far (10.3, 11.3); the port of call is coastal and has the Economy module's Market
+hut `cn_market` on its list; the sekisho's road term weighs 2.0 and the palanka's 1.5 in the AI's site score (11.3);
+the other forms have no effect.
+The temple and the market keep their level cap of 3 and count toward the 3 huts. Not built from the proposals in the
+table: the Sapa outpost-parent link as a road in the network, trade income for the Merchant Republic (its Market hut
+adds no income term) and the Shogunate's "seclusion bonus" (12.3). The codex shows each form on the Government page
+and in the Outpost window (13).
+
 ### 12.2 Wall materials
 
 The five cultures are invented; section 18 reads a culture's practice as that of the historical models of the governments
@@ -1571,7 +1633,7 @@ a generic style. The spec keys walls by culture ("wall_styles ... per culture"),
 government follows Rule 1 more closely for cultures that host several models (sunreach, jadecourt). The lookup allows
 both. First content (Phase 2b, at least three cultures): valeborn, northfolk and stonehold, the three with a supported,
 partial or corrected source. Sunreach and jadecourt use the generic style, labeled, until government-keyed sets (for
-example polis limestone O25, sultanate palanka O26, shogunate wooden barrier O15) are added in Phase 5b.
+example polis limestone O25, sultanate palanka O26, shogunate wooden barrier O15) are added in Phase 5b (part 2, D-O102).
 
 **Phase 2b part 1 as built:** styles valeborn, northfolk and stonehold, plus generic (`wall_styles/`, section 14).
 Blocks, level 1 then level 2: generic dirt bank and oak logs, then cobblestone; valeborn coarse dirt and oak logs, then
@@ -1739,6 +1801,18 @@ or logging in (R-O51).
 rows (`GovernmentService.fateRows`; in the window under the header "Charter or abandon"), with the requests
 `outpost_charter:<id>`, `outpost_abandon:<id>` and `outpost_abandon_confirm:<id>` after "gov:" or "out:" (9.7).
 
+**Phase 5b part 1 as built:** codex rows for the government's outpost form (12.1, D-O104). Pure `outpost/Forms`:
+`codex(content, government)` gives the lines: the form and its fit; the sources ("O1, O3, O4", or "none"; `sources(form)`);
+the note when the government has its own file; a WARN line when `allowsOutposts` is false; then the game effects: the
+form's buildings, garrison, `sendCap` (the form's against the rules'), link, coastal (with `inlandFactor`), staging
+(chunks with the form against without), or "none". Every effect line starts "Game effect:". `GovernmentService.formRows(content,
+government, rows)` (static, package) adds a header row (`Forms.HEADER`) and these lines; arguments that are lang keys
+become translatables, and the not-allowed line has the warning style. On the Government bookmark's "Outposts" page the
+rows come after the page note and before the outpost rows; in the Outpost window they come at the end of the left
+column. Fit names: supported "documented", partial "partly documented (labeled)", corrected "corrected from the spec",
+departure "a departure from the documented form (labeled)", none "no documented form: a game form". The rows are unseen
+in game (R-O70, 18.1 check 13).
+
 ## 14. Data (datapack folders)
 
 Under `data/colonynations/colonynations/`, generated by a new `tools/textgen/outposts.py` and checked by
@@ -1800,6 +1874,36 @@ save fields `OutpostRecord.wallOrderRepair` and `wallDamaged` (2.2); record vers
 `tools/textgen/outposts.py` adds 12 lang keys (`gov.outposts.wall.repairs`, `checking`, `check_line`,
 `check_line_never`, `check`, `check_started`, `check_refused`; `command.outpost.wall.raised`, `refused`,
 `check_started`, `check_refused`, `damaged`); lang keys 4,072.
+
+**Phase 5b part 1 as built:** new folder `outpost_forms/<government>.json`, 13 files, generated by
+`tools/textgen/outposts.py` (`OUTPOST_FORMS`, `outpost_form()`, `OUTPOST_FORM_FILES`, `FORM_BUILDING_ROLES`,
+`FORM_NAMES`, `FIT_NAMES`, `FORM_NOTES`, `FORM_LANG`, `form_buildings()`; `write()` writes `outpost_forms/` and the
+government `outpost_buildings/` files). Fields: `form`, `fit`, `basis` (a list of `basis-outposts O<n>`), `buildings`,
+`bonus`, `allowsOutposts`, `available`, and an optional `wallStyle` (none shipped). New schema
+`schemas/outpost_forms.schema.json`: fit one of supported, partial, corrected, departure, none; each basis entry
+matches `^basis-outposts O[0-9]+$`; bonus keys garrison, sendCap, link, coastal, staging. Java `data/OutpostFormDef`
+(id, form "generic", fit "none", basis, buildings, `Bonus` {garrison 1.0, sendCap 0 = the rules' value, link 1.0,
+coastal false, staging 1.0; `none()`}, wallStyle, `allowsOutposts` true, available; `sendCap(Supply rules)`; `repair()`
+clamps the bonuses to 0..10; `generic(government)`). `Content.FOLDERS` adds "outpost_forms"; `Content.outpostForm(government)`
+is the government's own file, else a generic form (never null); `Content.wallStyle(culture, government)` first honours a
+form's `wallStyle` (D-O13), else works as before. `outpost_buildings/military_order_state.json` and `merchant_republic.json`
+ship: the default 11 huts plus the form's hut (`cn_temple`, role influence; `cn_market`, role trade; maxLevel 3); the
+role enum of `outpost_buildings.schema.json` gains "trade". `outpost_rules/default.json` gains `sites.inlandFactor` 0.5
+(schema 0 to 1; `OutpostRulesDef.Sites.inlandFactor`, clamped in `repair`, which now also replaces a null `sites`).
+Validator: `FOLDERS` gains `outpost_forms`, and the new `outpost_form_checks(mod_dir, data, lang, need)` runs after
+`wall_style_checks`: every government has a form; a form is for a known government; its fit is known; form, fit and
+note have lang; an available form cites at least one label, has a fit other than none, every label is in Historical
+Basis section 18's source list, and its note names every label; a form that is not available is "generic" with no
+basis, bonus or building; bonus keys are known, each with an effect text; a form's buildings are form huts
+(`OUTPOST_FORM_HUTS`: cn_temple, cn_market) on its government's `outpost_buildings` list, each with an effect text; a
+named `wallStyle` exists; a form hut is on an `outpost_buildings` list only through that government's form (never on
+default). `OUTPOST_FAILURES` gains "form". The first run caught the Military Order note missing O4 (fixed: the note now
+says commanderies held "anywhere from 10 to 80 members", O4, a popular summary of the Order as a whole). Lang: 43 new
+keys (4,866 to 4,909): form names `colonynations.outpost.form.<form id>` (10), fit names
+`colonynations.outpost.fit.<fit>` (5), notes `colonynations.outpost.form.<government>.note` (13), the codex texts
+`colonynations.outpost.form.header|line|sources|sources_none|not_allowed`, the effect texts
+`colonynations.outpost.form.effect.none|garrison|sendCap|link|coastal|staging|building.cn_temple|building.cn_market`,
+`colonynations.command.outpost.sites.why.skip_form` and `colonynations.outpost.fail.form`.
 
 ## 15. API and events
 
@@ -1921,7 +2025,7 @@ wait.
 | The gate aligns with the road | 2a | the same GameTest: gate at z 40008..40012 facing west, road at z 40007 |
 | The supply cut-off triggers decline | 3 | unit test of 8.3 |
 | Capture transfers ownership | 5a part 2 | MineColonies owner and ranks checked. Built in 5a part 2 as `OutpostFateGameTests#captureTransfersOwnership`, passed in CI (PR #105 merged, 49 of 49 GameTests) |
-| Abandonment returns citizens and loses no items | 5a part 2 | container contents counted before and after. Built in 5a part 2 as `OutpostFateGameTests#abandonmentReturnsCitizensAndLosesNoItems`, passed in CI (PR #105 merged, 49 of 49 GameTests); since 5a part 3 it presses "Abandon" and "Confirm" (CI pending) |
+| Abandonment returns citizens and loses no items | 5a part 2 | container contents counted before and after. Built in 5a part 2 as `OutpostFateGameTests#abandonmentReturnsCitizensAndLosesNoItems`, passed in CI (PR #105 merged, 49 of 49 GameTests); since 5a part 3 it presses "Abandon" and "Confirm", passed in CI (PR #108 merged, 50 of 50 GameTests) |
 
 Unit tests for every formula and worked example in this document (3.2, 3.3, 3.4, 7.5, 7.7, 7.8, 8.3, 9.4, 10.1, 10.2,
 11.5), a save round trip with outposts, and a check that with `outposts.enabled` off nothing changes.
@@ -2026,7 +2130,21 @@ nothing changes; then the Officer rank's `PLACE_HUTS` is taken and remembered (a
 100 emeralds "Charter" answers `chartered`: 0 emeralds left, not an outpost, the record kept with `charteredDay`. On
 the next tick `placeHutsOff` is empty, the Officer rank has `PLACE_HUTS`, "move in" is on, `outpostOf` is null, there
 is no bookmark, the owner is still the faction's FakePlayer, the founder is still an Officer, the settlement is still a
-holding, the history has `OUTPOST_CHARTERED`, and it has 3 people. Not run yet (CI pending).
+holding, the history has `OUTPOST_CHARTERED`, and it has 3 people. Both passed in CI: PR #108 merged (merge 08b8952),
+run 47945802553, 50 of 50 GameTests.
+
+**Phase 5b part 1 as built:** `TestContent.with(folder, id, json)` gives the shipped datapack plus one more file (not
+cached). New pure `outpost/FormsTest` (9, all pass): every government has a form (13: 9 documented, each citing
+`basis-outposts` and a fit; the 4 others generic with nothing); a form hut is allowed only for its government (level
+cap 3); the convent castle's guards count 1.5 times (rating 10 -> 11 at level 2 with 4 guards; `WallDay.rate` 1.0 ->
+1.5 with 2 guard towers); a tambo is sent 4, not 3 (one more day in store); road forms (sekisho 0.52 / 1.2 = 0.4333,
+above the palanka, above the plain score); coastal forms (every inland site scored x 0.5, every site with water in the
+window unchanged, the best site by water); a longphort stages from 45 chunks (30 otherwise); a datapack form with
+`allowsOutposts: false` gives `Failure.FORM`, `Skip.FORM` and `mayTake` false (another government still may); the
+codex lines have English text for all 13 governments and each note names its labels. The related classes all pass
+(`LangKeysTest`, `OutpostsTest`, `SiteSearchTest`, `SupplyTest`, `WallDayTest`, `EffectsTest`: 53 tests). Pure suite
+817 of 817 (sandbox 2026-12-08, before merging main 13975fe, Capitals PR #107, tests and docs only); 818 of 818 after the
+merge, and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110). No new GameTest: the codex rows are unseen in game (18.1 check 13, R-O70).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 
@@ -2064,6 +2182,11 @@ Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player 
 12. Abandon (Phase 5a part 3, 9.7): press "Abandon" on an outpost, then "Confirm" within 30 seconds. Its people arrive
     home in the parent colony (or the faction's nearest settlement), and its chests stay where they were with their
     contents (`abandonMode` RUINS, the default).
+13. Outpost forms (Phase 5b part 1, 12.1 and 13, R-O70): on the Government bookmark's "Outposts" page (after the page
+    note) and at the end of the Outpost window's left column, the codex rows show the government's outpost form, its
+    fit, its sources and note, and the game effects, each effect line starting "Game effect:". In a Military Order State
+    outpost, place a temple: it is allowed as one of the 3 huts, up to level 3. In a Merchant Republic outpost, place a
+    market: it is allowed the same way (only players' outposts build one; AI Merchant Republic outposts never do).
 
 ## 19. Rules check
 

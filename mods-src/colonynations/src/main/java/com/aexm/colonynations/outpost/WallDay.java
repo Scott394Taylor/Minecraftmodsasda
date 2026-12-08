@@ -136,8 +136,17 @@ public final class WallDay
         return built;
     }
 
-    /** Sets {@code r.wallLevel} and {@code r.defense} (design 7.8) and returns the rating. */
+    /** Sets {@code r.wallLevel} and {@code r.defense} (design 7.8) and returns the rating (no government form). */
     public static double rate(final Content content, final Settlement s, final OutpostRecord r)
+    {
+        return rate(content, s, r, null);
+    }
+
+    /**
+     * Same, with the owner's {@code government} (Phase 5b, design 12.1): its outpost form's garrison factor weighs the
+     * guards (game balance); null = no form.
+     */
+    public static double rate(final Content content, final Settlement s, final OutpostRecord r, final String government)
     {
         final WallPlan p = r.wall;
         final int level = WallBuild.level(p);
@@ -145,7 +154,9 @@ public final class WallDay
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
         // Phase 3 (design 8.2, 8.3): the garrison's supply morale once the supply rule ran, else the settlement's.
         final double morale = r.morale >= 0 ? r.morale : s.morale;
-        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), morale, readiness));
+        final double garrison = government == null ? 1.0 : content.outpostForm(government).bonus.garrison;
+        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), morale, readiness,
+            garrison));
         return r.defense;
     }
 
@@ -173,10 +184,10 @@ public final class WallDay
         if (r == null)
         {
             final OutpostRecord kept = Outposts.chartered(state, s);
-            return kept == null ? 0 : rate(content, s, kept);
+            return kept == null ? 0 : rate(content, s, kept, n == null ? null : n.government);
         }
         decide(state, content, n, r, day);
         build(state, content, n, s, r);
-        return rate(content, s, r);
+        return rate(content, s, r, n == null ? null : n.government);
     }
 }

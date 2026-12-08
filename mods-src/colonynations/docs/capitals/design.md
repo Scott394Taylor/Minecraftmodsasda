@@ -1794,7 +1794,7 @@ materials.
 3. `/colonynations capital gen` shows the pack as generated; after a restart it shows "up to date".
 4. Uninstall note (R-C72): the generated folders stay in `blueprints/` until deleted by hand.
 
-### 15.24 Scott's answers to Q-C4 to Q-C8, and the freed capital (0.92.0-capitals8, 2026-12-08)
+### 15.24 Scott's answers to Q-C4 to Q-C8, and the freed capital (0.94.0-capitals8, 2026-12-08)
 
 Scott answered the five open questions in the thread on 2026-12-08: "Q-C4: All style packs should have a unique
 capital building eventually, for now keep Medieval Oak, Nordic Spruce, and Minecolonies Orginal as is. Q-C5: Yes
