@@ -1013,8 +1013,10 @@ check every addon still needs.
   A-Z and search with a search box in the book, over what the reader knows (design 20). Merged as PR #154. Phase 5 part 3
   (0.128.0-ledger5c, provisional): "since you last looked" counts per chapter on the contents, ribbons and covers
   (design 21); Phase 5 complete. Merged as PR #156. Phase 6 part 1 (0.130.0-ledger6a, provisional): server
-  budgets measured, the UX test plan, the link to spec 10's leader page (design 22). Next: Phase 6 parts 2 and 3,
-  in-game checks.
+  budgets measured, the UX test plan, the link to spec 10's leader page (design 22). Merged as PR #157. Phase 6 part 2
+  (0.132.0-ledger6b, provisional): text size, colourblind palette with "+"/"!" marks, keyboard rows, tooltips, labels
+  shrink to fit, pseudo-locale pack and overflow check (design 23). Next: Phase 6 part 3 (World Settings, completion
+  report), in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 

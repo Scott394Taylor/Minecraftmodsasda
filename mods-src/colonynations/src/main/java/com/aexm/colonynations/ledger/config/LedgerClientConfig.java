@@ -1,5 +1,6 @@
 package com.aexm.colonynations.ledger.config;
 
+import com.aexm.colonynations.ledger.book.BookAccess;
 import com.aexm.colonynations.ledger.book.BookLayout;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -19,6 +20,9 @@ public final class LedgerClientConfig
     public static final ModConfigSpec.DoubleValue HUD_OPACITY;
     public static final ModConfigSpec.BooleanValue HUD_LEFT;
     public static final ModConfigSpec.IntValue HUD_TOP;
+    /** Phase 6 part 2 (spec 09 section 5.3, design section 23). */
+    public static final ModConfigSpec.EnumValue<BookAccess.TextSize> TEXT_SIZE;
+    public static final ModConfigSpec.EnumValue<BookAccess.Palette> PALETTE;
 
     static
     {
@@ -33,6 +37,11 @@ public final class LedgerClientConfig
         HUD_TOP = b.comment("Distance of the first tracker from the top of the screen, in GUI pixels (52 clears two rows of effect icons).")
             .defineInRange("hudTop", 52, 0, 2000);
         TOASTS = b.comment("Show a toast when a Critical alert arrives (the alert stays on Today either way).").define("toasts", true);
+        TEXT_SIZE = b.comment("Size of the book's page text: SMALL, NORMAL (as before), LARGE or LARGEST. Larger text shows fewer lines per row.")
+            .defineEnum("textSize", BookAccess.TextSize.NORMAL);
+        PALETTE = b.comment("Colours of good and bad lines: STANDARD (green and red) or COLORBLIND (blue and vermillion, Okabe and Ito).",
+                "Either way a good line starts with + and a warning with !.")
+            .defineEnum("palette", BookAccess.Palette.STANDARD);
         b.pop();
         SPEC = b.build();
     }
@@ -101,6 +110,34 @@ public final class LedgerClientConfig
         {
             ANIMATIONS.set(on);
             ANIMATIONS.save();
+        }
+    }
+
+    public static BookAccess.TextSize textSize()
+    {
+        return SPEC.isLoaded() ? TEXT_SIZE.get() : BookAccess.TextSize.NORMAL;
+    }
+
+    public static BookAccess.Palette palette()
+    {
+        return SPEC.isLoaded() ? PALETTE.get() : BookAccess.Palette.STANDARD;
+    }
+
+    public static void setTextSize(final BookAccess.TextSize size)
+    {
+        if (SPEC.isLoaded())
+        {
+            TEXT_SIZE.set(size);
+            TEXT_SIZE.save();
+        }
+    }
+
+    public static void setPalette(final BookAccess.Palette palette)
+    {
+        if (SPEC.isLoaded())
+        {
+            PALETTE.set(palette);
+            PALETTE.save();
         }
     }
 }
