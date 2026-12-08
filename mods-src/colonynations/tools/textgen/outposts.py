@@ -273,6 +273,8 @@ FAILURES = {
     "form": "This faction's government does not hold outposts (its outpost form sets allowsOutposts to false).",
     "funds": "The cost is %2$s emeralds (a player pays emerald items from their inventory).",
     "border": "Outside the faction's outpost border: twice its expansion border around its settlements and outposts (factions.expansionBorder).",
+    # Spec 10 promises (docs/overhaul/design.md 8.10): the AI path keeps a promise not to settle near another's border.
+    "promise": "This faction promised another not to settle near its border.",
 }
 
 PURPOSES = {

@@ -80,6 +80,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.DoubleValue EMBASSY_COST;
     public static final ModConfigSpec.DoubleValue GOSSIP_CHANCE;
     public static final ModConfigSpec.BooleanValue AI_EXCHANGES;
+    public static final ModConfigSpec.BooleanValue PROMISES;
+    public static final ModConfigSpec.IntValue PROMISE_DAYS;
+    public static final ModConfigSpec.BooleanValue AI_PROMISES;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -286,6 +289,16 @@ public final class OverhaulConfig
         AI_EXCHANGES = b.comment("AI factions exchange delegations and embassies among themselves (one exchange every 10 days at most).",
                 "A player's faction is never asked: the player asks on the leader page.")
             .define("aiExchanges", true);
+        PROMISES = b.comment("Promises (design 8.6, 8.10): a faction may ask another to stop settling near its border, to stop sending",
+                "missionaries, or to give up an outpost near its border. Refusing gives the asker a grievance (10); breaking a promise",
+                "gives it a grievance (25) and the casus belli \"Broken promise\" and costs the promiser 10 Reliability. AI factions",
+                "keep their promises. Off: nothing is asked, checked or kept; promises stay saved.")
+            .define("promises", true);
+        PROMISE_DAYS = b.comment("Days a border or missionary promise runs (an outpost promise is due in 20 days).")
+            .defineInRange("promiseDays", 60, 10, 365);
+        AI_PROMISES = b.comment("AI factions ask for promises (one request every 10 days at most, one per pair in 30 days). A player's",
+                "faction answers on the leader page within 5 days; no answer is a refusal.")
+            .define("aiPromises", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -465,6 +478,21 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Visibility.Settings(on && VISIBILITY.get(), on && AGENDAS.get(),
             DELEGATION_COST.get(), EMBASSY_COST.get(), GOSSIP_CHANCE.get(), AI_EXCHANGES.get());
+    }
+
+    /**
+     * Phase 5 part 2b (design 8.6, 8.10), read each tick into {@code Promises.settings}. Like {@link #diplomacySettings}:
+     * the master switch only; off on a GameTest server unless a test sets them.
+     */
+    public static com.aexm.colonynations.overhaul.diplomacy.Promises.Settings promiseSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        final com.aexm.colonynations.overhaul.diplomacy.Promises.Settings d = com.aexm.colonynations.overhaul.diplomacy.Promises.Settings.defaults();
+        if (!loaded())
+        {
+            return new com.aexm.colonynations.overhaul.diplomacy.Promises.Settings(on && d.promises(), d.days(), d.aiAsks());
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Promises.Settings(on && PROMISES.get(), PROMISE_DAYS.get(), AI_PROMISES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

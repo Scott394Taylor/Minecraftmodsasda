@@ -33,6 +33,10 @@ CASUS_BELLI = {
                    ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
     "grievances": ("Grievances", "They have wronged us too often to be forgiven.", 10, 0.9,
                    ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
+    # Spec 10 Phase 5 part 2b (docs/overhaul/design.md 8.6 and 8.10): no source; granted by overhaul/diplomacy/Promises
+    # only, when a promise is broken. Game rule, not a historical claim.
+    "broken_promise": ("Broken promise", "They broke a promise they made to us.", 120, 0.8,
+                       ["tribute", "resource_concession", "humiliation", "border_settlement"], []),
 }
 
 # id: (name, description, value V, war score needed in peace, peace term, available, module that brings it)

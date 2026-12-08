@@ -16,9 +16,12 @@ import com.aexm.colonynations.overhaul.diplomacy.GrievanceScore;
 import com.aexm.colonynations.overhaul.diplomacy.Grievances;
 import com.aexm.colonynations.overhaul.diplomacy.Reliability;
 import com.aexm.colonynations.overhaul.diplomacy.Agendas;
+import com.aexm.colonynations.overhaul.diplomacy.Promise;
+import com.aexm.colonynations.overhaul.diplomacy.Promises;
 import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.settlement.Settlement;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -33,7 +36,8 @@ import java.util.Locale;
  * each faction it has met. A faction the reader's faction has not met gets a line that names nothing (spec 09 S09-1).
  * Part 2 (design 8.9) adds the visibility level with the delegation and embassy exchanges, hides the other faction's
  * Reliability and grievance below a delegation, and shows the other leader's agendas (the hidden one only when known).
- * Promises arrive with part 2b. Every number is shown with what it does (Rule 10).
+ * Part 2b (design 8.10) adds promises: those running and ended between the two, a request to answer (Promise, Refuse),
+ * and the three requests the reader's faction may make. Every number is shown with what it does (Rule 10).
  */
 public final class LeaderPage
 {
@@ -44,6 +48,9 @@ public final class LeaderPage
     private static final String CONFIRM = "denounce_confirm";
     private static final String DELEGATE = "delegate";
     private static final String EMBASSY = "embassy";
+    private static final String ASK = "ask_";
+    private static final String YES = "promise_yes";
+    private static final String NO = "promise_no";
 
     private LeaderPage()
     {
@@ -67,7 +74,7 @@ public final class LeaderPage
         final Nation own = c.own();
         final List<LedgerBlock> out = new ArrayList<>();
         final Component title = Component.translatable(KEY + "title");
-        if (!DiplomacyRules.settings.any() && !Visibility.settings.any())
+        if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -116,6 +123,24 @@ public final class LeaderPage
                 status = v == Visibility.Verdict.OK ? Component.translatable(KEY + "exchanged_" + kind.id(), other.name)
                     : Component.translatable(v.key());
             }
+            else if (c.action() != null && c.action().startsWith(ASK) && Promises.Kind.byId(c.action().substring(ASK.length())) != null)
+            {
+                final Promises.Kind kind = Promises.Kind.byId(c.action().substring(ASK.length()));
+                final Settlement o = kind == Promises.Kind.OUTPOST ? Promises.nearestOutpost(state, own.id, other) : null;
+                final Promises.Verdict v = Promises.ask(state, c.service().content(), kind, own.id, other.id, o == null ? null : o.id, day,
+                    com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+                c.service().markDirty();
+                status = Component.translatable(v.key());
+            }
+            else if (YES.equals(c.action()) || NO.equals(c.action()))
+            {
+                final Promise req = request(state, other.id, own.id);
+                final Promises.Verdict v = Promises.answer(state, c.service().content(), own.id, other.id, YES.equals(c.action()), day,
+                    com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+                c.service().markDirty();
+                status = v == Promises.Verdict.OK && req != null ? Component.translatable(KEY + "promised_you", other.name, what(state, req))
+                    : v == Promises.Verdict.REFUSED ? Component.translatable(KEY + "refused_you", other.name) : Component.translatable(v.key());
+            }
         }
         out.add(LedgerBlock.styled(DiplomacyService.name(other), LedgerBlock.HEADER));
         visibility(c, out, state, own, other, day, may);
@@ -137,6 +162,7 @@ public final class LeaderPage
         agendas(c, out, state, own, other, day);
         friendship(c, out, state, own, other, day);
         denouncements(out, state, own, other, day);
+        promises(c, out, state, own, other, day, may);
         if (may)
         {
             final Denouncements.Verdict v = Denouncements.check(state, c.service().content(), own.id, other.id, day);
@@ -303,6 +329,129 @@ public final class LeaderPage
                 Component.translatable("colonynations.treaty." + condition.substring(Agendas.TREATY.length())));
         }
         return Component.translatable("colonynations.overhaul.agenda.cond." + condition);
+    }
+
+    /** Part 2b (design 8.6, 8.10): promises between the two, a request to answer, and the requests the reader may make. */
+    private static void promises(final LedgerContext c, final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other,
+                                 final long day, final boolean may)
+    {
+        if (!Promises.settings.promises())
+        {
+            return;
+        }
+        final com.aexm.colonynations.data.Content content = c.service().content();
+        final String broken = n1(rule(content, Grievances.BROKEN_PROMISE));
+        final String reliability = n1(Reliability.BROKEN_PROMISE);
+        boolean any = false;
+        for (final Promise p : Promises.between(state, own.id, other.id))
+        {
+            any = true;
+            final Component what = what(state, p);
+            final boolean mine = own.id.equals(p.promiser);
+            final String left = String.valueOf(Math.max(0, p.until - day));
+            if (Promise.ASKED.equals(p.state))
+            {
+                if (!mine)
+                {
+                    out.add(LedgerBlock.text(Component.translatable(KEY + "promise_waiting", other.name, what, left)));
+                    continue;
+                }
+                out.add(LedgerBlock.styled(Component.translatable(KEY + "promise_asked_you", other.name, what, left), LedgerBlock.WARN));
+                if (may)
+                {
+                    out.add(LedgerBlock.action(p.kindOf() == Promises.Kind.OUTPOST
+                            ? Component.translatable(KEY + "promise_yes_offer_outpost", String.valueOf(Promises.OUTPOST_DAYS), reliability, broken)
+                            : Component.translatable(KEY + "promise_yes_offer", String.valueOf(Math.max(1, Promises.settings.days())), reliability, broken),
+                        YES, Component.translatable(KEY + "promise_yes")));
+                    out.add(LedgerBlock.action(Component.translatable(KEY + "promise_no_offer", n1(rule(content, Grievances.REFUSED_PROMISE))), NO,
+                        Component.translatable(KEY + "promise_no")));
+                }
+            }
+            else if (p.running())
+            {
+                out.add(mine ? LedgerBlock.text(Component.translatable(KEY + "promise_you", other.name, what, left, reliability, broken))
+                    : LedgerBlock.text(Component.translatable(KEY + "promise_them", other.name, what, left, broken)));
+            }
+            else
+            {
+                out.add(LedgerBlock.styled(Component.translatable(KEY + (mine ? "promise_ended_you" : "promise_ended_them"), other.name, what,
+                    Component.translatable("colonynations.overhaul.promise.state." + p.state), String.valueOf(p.ended)), LedgerBlock.MUTED));
+            }
+        }
+        if (!any)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "promises_none"), LedgerBlock.MUTED));
+        }
+        if (!may)
+        {
+            return;
+        }
+        Promises.Verdict blocked = null;
+        for (final Promises.Kind kind : Promises.Kind.values())
+        {
+            if (kind == Promises.Kind.MISSIONARIES && (!com.aexm.colonynations.religion.Religion.settings.enabled()
+                || !com.aexm.colonynations.religion.Missions.settings.missions()))
+            {
+                continue;
+            }
+            final Settlement o = kind == Promises.Kind.OUTPOST ? Promises.nearestOutpost(state, own.id, other) : null;
+            if (kind == Promises.Kind.OUTPOST && o == null)
+            {
+                continue;
+            }
+            final Promises.Verdict v = Promises.check(state, kind, own.id, other.id, o == null ? null : o.id, day);
+            if (v == Promises.Verdict.OK)
+            {
+                final Component what = o == null ? Component.translatable("colonynations.overhaul.promise.kind." + kind.id())
+                    : Component.translatable("colonynations.overhaul.promise.kind_outpost", o.name);
+                final String days = String.valueOf(kind == Promises.Kind.OUTPOST ? Promises.OUTPOST_DAYS : Math.max(1, Promises.settings.days()));
+                out.add(LedgerBlock.action(Component.translatable(KEY + "promise_ask_" + kind.id(), other.name, what, days), ASK + kind.id(),
+                    Component.translatable(KEY + "promise_ask")));
+            }
+            else if (v == Promises.Verdict.COOLDOWN || v == Promises.Verdict.AT_WAR)
+            {
+                blocked = v;
+            }
+        }
+        if (blocked != null)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(blocked.key()), LedgerBlock.MUTED));
+        }
+        else if (other.isAi())
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "promise_rule", n1(Promises.AI_ACCEPTS), n1(Promises.AI_ACCEPTS_OUTPOST),
+                n1(Promises.AI_FEARS), n1(Promises.AI_FEARS_OUTPOST), n1(Promises.AI_GRUDGE), n1(rule(content, Grievances.REFUSED_PROMISE)),
+                String.valueOf(Promises.ASK_DAYS)), LedgerBlock.MUTED));
+        }
+    }
+
+    /** The open request {@code asker} made of {@code promiser}, or null. */
+    private static Promise request(final WorldState state, final String asker, final String promiser)
+    {
+        for (final Promise p : state.overhaul.diplomacy.requests)
+        {
+            if (asker.equals(p.asker) && promiser.equals(p.promiser))
+            {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** What was asked: the request's own words, an outpost by name. */
+    public static Component what(final WorldState state, final Promise p)
+    {
+        if (p.kindOf() == Promises.Kind.OUTPOST)
+        {
+            final Settlement o = p.target == null ? null : state.settlement(p.target);
+            return Component.translatable("colonynations.overhaul.promise.kind_outpost", o == null || o.name == null ? p.target : o.name);
+        }
+        return Component.translatable("colonynations.overhaul.promise.kind." + p.kind);
+    }
+
+    private static double rule(final com.aexm.colonynations.data.Content content, final String id)
+    {
+        return content.grievanceRules.getOrDefault(id, new com.aexm.colonynations.data.GrievanceRuleDef()).value;
     }
 
     private static void reliability(final List<LedgerBlock> out, final WorldState state, final Nation n, final String key)

@@ -29,6 +29,12 @@ public final class DiplomacyRecord
     public List<String> envoyHalls = new ArrayList<>();
     /** Part 2 (design 8.1): "observer&gt;target" to the target leader's seed whose hidden agenda the observer knows. */
     public Map<String, Long> revealed = new LinkedHashMap<>();
+    /** Part 2b (design 8.6, 8.10): promises running and those ended in the last 30 days. */
+    public List<Promise> promises = new ArrayList<>();
+    /** Part 2b: requests a player's faction has not answered yet (state {@code asked}). */
+    public List<Promise> requests = new ArrayList<>();
+    /** Part 2b: the Colony Nations day "asker&gt;promiser" last asked for a promise (one request in 30 days). */
+    public Map<String, Long> asked = new LinkedHashMap<>();
     /** The last overhaul day whose daily run ran (-1: never). */
     public long day = -1;
     /** Grievances added since the server last posted them as events (memory only, not saved). */
@@ -37,6 +43,10 @@ public final class DiplomacyRecord
     public transient Map<String, Long> breaks = new LinkedHashMap<>();
     /** Denouncements made, ripened or ended since the server last told the players (memory only). */
     public transient List<Denouncements.News> news = new ArrayList<>();
+    /** Part 2b: promise news since the server last told the players (memory only). */
+    public transient List<Promises.News> promiseNews = new ArrayList<>();
+    /** Part 2b: promises broken since the server last posted them as events (memory only). */
+    public transient List<Promise> brokenNow = new ArrayList<>();
 
     /** One grievance added: {@code amount} by {@code rule}, the score now {@code value}. */
     public record Added(String holder, String target, String rule, double amount, double value)
@@ -67,10 +77,44 @@ public final class DiplomacyRecord
         envoyHalls.removeIf(java.util.Objects::isNull);
         if (revealed == null) revealed = new LinkedHashMap<>();
         revealed.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains(">"));
+        if (promises == null) promises = new ArrayList<>();
+        promises.removeIf(p -> p == null || !p.valid());
+        promises.forEach(Promise::repair);
+        if (requests == null) requests = new ArrayList<>();
+        requests.removeIf(p -> p == null || !p.valid());
+        requests.forEach(Promise::repair);
+        if (asked == null) asked = new LinkedHashMap<>();
+        asked.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains(">"));
         if (day < -1) day = -1;
         if (added == null) added = new ArrayList<>();
         if (breaks == null) breaks = new LinkedHashMap<>();
         if (news == null) news = new ArrayList<>();
+        if (promiseNews == null) promiseNews = new ArrayList<>();
+        if (brokenNow == null) brokenNow = new ArrayList<>();
+    }
+
+    /** Hands over and forgets the promise news since the last call (the server tells the players). */
+    public List<Promises.News> drainPromiseNews()
+    {
+        if (promiseNews == null || promiseNews.isEmpty())
+        {
+            return List.of();
+        }
+        final List<Promises.News> out = List.copyOf(promiseNews);
+        promiseNews.clear();
+        return out;
+    }
+
+    /** Hands over and forgets the promises broken since the last call (the server posts them as events). */
+    public List<Promise> drainBroken()
+    {
+        if (brokenNow == null || brokenNow.isEmpty())
+        {
+            return List.of();
+        }
+        final List<Promise> out = List.copyOf(brokenNow);
+        brokenNow.clear();
+        return out;
     }
 
     /** Hands over and forgets the denouncement news since the last call (the server tells the players). */
