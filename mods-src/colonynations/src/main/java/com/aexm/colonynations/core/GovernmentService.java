@@ -1506,12 +1506,14 @@ public final class GovernmentService
     /** Ticks a player has to press "Confirm" after "Abandon" (Phase 5a part 3). */
     static final long ABANDON_CONFIRM_TICKS = 600;
 
-    /** A pending "Abandon" (Phase 5a part 3): the outpost and the game time until which "Confirm" is accepted. */
-    private record PendingAbandon(String outpost, long until)
+    /**
+     * Pending "Abandon"s (Phase 5a part 3) by player UUID: the outpost and the game time until which "Confirm" is
+     * accepted. Saved with the world (single-player audit SP-4, R-O68 resolved): a reload within the 30 seconds keeps it.
+     */
+    private java.util.Map<String, com.aexm.colonynations.persist.PendingRecord.Abandon> pendingAbandon()
     {
+        return state().pending.abandons;
     }
-
-    private final java.util.Map<java.util.UUID, PendingAbandon> pendingAbandon = new java.util.HashMap<>();
 
     /**
      * Outposts Phase 5a part 3 (design 9.3, 9.4, D-O99): the outpost's charter and abandon rows, on the Government page's
@@ -1546,8 +1548,8 @@ public final class GovernmentService
         final String ab = com.aexm.colonynations.outpost.Fates.playerAbandonBlock(state(), self, uuid, o);
         if (ab == null)
         {
-            final PendingAbandon p = pendingAbandon.get(player.getUUID());
-            if (p != null && p.outpost().equals(o.id) && player.serverLevel().getGameTime() <= p.until())
+            final com.aexm.colonynations.persist.PendingRecord.Abandon p = pendingAbandon().get(player.getStringUUID());
+            if (p != null && p.outpost.equals(o.id) && player.serverLevel().getGameTime() <= p.until)
             {
                 final Settlement home = com.aexm.colonynations.outpost.Fates.home(state(), o);
                 rows.add(Row.line(Component.translatable("colonynations.gov.outposts.abandon_ask." + abandonModeKey(), o.name,
@@ -1621,17 +1623,18 @@ public final class GovernmentService
         final String block = com.aexm.colonynations.outpost.Fates.playerAbandonBlock(state(), self, player.getStringUUID(), o);
         if (block != null)
         {
-            pendingAbandon.remove(player.getUUID());
+            pendingAbandon().remove(player.getStringUUID());
             return Component.translatable(block.equals("rank") ? "colonynations.gov.outposts.wall.rank" : "colonynations.gov.outposts.abandon_block." + block, o.name);
         }
         final long now = player.serverLevel().getGameTime();
         if (!confirm)
         {
-            pendingAbandon.put(player.getUUID(), new PendingAbandon(o.id, now + ABANDON_CONFIRM_TICKS));
+            pendingAbandon().put(player.getStringUUID(), new com.aexm.colonynations.persist.PendingRecord.Abandon(o.id, now + ABANDON_CONFIRM_TICKS));
+            service.markDirty();
             return Component.translatable("colonynations.gov.outposts.abandon_asked", o.name);
         }
-        final PendingAbandon p = pendingAbandon.remove(player.getUUID());
-        if (p == null || !p.outpost().equals(o.id) || now > p.until())
+        final com.aexm.colonynations.persist.PendingRecord.Abandon p = pendingAbandon().remove(player.getStringUUID());
+        if (p == null || !p.outpost.equals(o.id) || now > p.until)
         {
             return Component.translatable("colonynations.gov.outposts.abandon_expired", o.name);
         }

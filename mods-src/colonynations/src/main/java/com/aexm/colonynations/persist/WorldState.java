@@ -113,6 +113,12 @@ public final class WorldState
      * from 03, later the other module state. Record version 1; the schema stays 2 (an additive field, as {@link #outposts}).
      */
     public com.aexm.colonynations.overhaul.border.OverhaulRecord overhaul = new com.aexm.colonynations.overhaul.border.OverhaulRecord();
+    /**
+     * Single-player audit SP-4 (docs/ledger/single-player-audit.md, F6; R-O68): war captures under way, open
+     * conversations and a pending outpost "Abandon", saved so a reload does not drop them. Record version 1; the schema
+     * stays 2 (an additive field, as {@link #outposts}).
+     */
+    public PendingRecord pending = new PendingRecord();
 
     public String newId(final String prefix)
     {

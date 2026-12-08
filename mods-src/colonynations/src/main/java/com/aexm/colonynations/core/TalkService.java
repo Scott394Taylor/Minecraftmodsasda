@@ -10,6 +10,7 @@ import com.aexm.colonynations.diplomacy.Reputations;
 import com.aexm.colonynations.diplomacy.Standing;
 import com.aexm.colonynations.event.Encounters;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.PendingRecord;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.quest.Quest;
 import com.aexm.colonynations.quest.Quests;
@@ -68,31 +69,22 @@ public final class TalkService
 
     private final NationsService service;
     private final SplittableRandom rng = new SplittableRandom(System.nanoTime());
-    private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
     private final Map<String, Long> lastHurt = new HashMap<>();
-
-    private static final class Session
-    {
-        final int token;
-        final String settlement;
-        final BlockPos at;
-        final long expires;
-        String encounter;
-        Quest offer;
-
-        Session(final int token, final String settlement, final BlockPos at, final long expires)
-        {
-            this.token = token;
-            this.settlement = settlement;
-            this.at = at;
-            this.expires = expires;
-        }
-    }
 
     TalkService(final NationsService service)
     {
         this.service = service;
+    }
+
+    /**
+     * Open conversations by player UUID. Saved with the world (single-player audit SP-4,
+     * {@link com.aexm.colonynations.persist.PendingRecord}): a conversation's buttons still work after a reload until it
+     * expires in game time.
+     */
+    private Map<String, PendingRecord.Talk> sessions()
+    {
+        return service.state().pending.talks;
     }
 
     private static boolean enabled()
@@ -227,7 +219,7 @@ public final class TalkService
     {
         final long now = gameTime();
         final Long last = lastClick.put(player.getUUID(), now);
-        if (last != null && now - last < CLICK_COOLDOWN && sessions.containsKey(player.getUUID()))
+        if (last != null && now - last < CLICK_COOLDOWN && sessions().containsKey(player.getStringUUID()))
         {
             return;
         }
@@ -235,8 +227,9 @@ public final class TalkService
         final long day = state.day;
         final Reputation r = Reputations.get(state, s, player.getStringUUID(), player.getGameProfile().getName(), day);
         expireQuest(player, s, r, day);
-        final Session session = new Session(rng.nextInt(1, Integer.MAX_VALUE), s.id, citizen.blockPosition(), now + SESSION_TICKS);
-        sessions.put(player.getUUID(), session);
+        final BlockPos at = citizen.blockPosition();
+        final PendingRecord.Talk session = new PendingRecord.Talk(rng.nextInt(1, Integer.MAX_VALUE), s.id, at.getX(), at.getY(), at.getZ(), now + SESSION_TICKS);
+        sessions().put(player.getStringUUID(), session);
         service.markDirty();
 
         final String culture = cultureId(s);
@@ -297,7 +290,7 @@ public final class TalkService
             String.valueOf(Math.max(0, q.dueDay - day))).withStyle(ChatFormatting.YELLOW);
     }
 
-    private static MutableComponent button(final Session session, final String action, final String arg, final Component label,
+    private static MutableComponent button(final PendingRecord.Talk session, final String action, final String arg, final Component label,
                                            final String hoverKey, final ChatFormatting colour)
     {
         final String command = "/colonynations talk " + session.token + " " + action + (arg == null ? "" : " " + arg);
@@ -313,12 +306,12 @@ public final class TalkService
             && !Diplomacy.nationsOf(service.state(), player.getStringUUID()).isEmpty();
     }
 
-    private static Component menu(final Session session, final Reputation r, final Standing standing, final boolean diplomacy)
+    private static Component menu(final PendingRecord.Talk session, final Reputation r, final Standing standing, final boolean diplomacy)
     {
         return menu(session, r, standing, diplomacy, TradeService.enabled() && standing.atLeast(Standing.UNFRIENDLY));
     }
 
-    private static Component menu(final Session session, final Reputation r, final Standing standing, final boolean diplomacy, final boolean trade)
+    private static Component menu(final PendingRecord.Talk session, final Reputation r, final Standing standing, final boolean diplomacy, final boolean trade)
     {
         final List<Component> parts = new ArrayList<>();
         if (standing.atLeast(Standing.UNFRIENDLY))
@@ -373,7 +366,7 @@ public final class TalkService
         {
             return 0;
         }
-        final Session session = sessions.get(player.getUUID());
+        final PendingRecord.Talk session = sessions().get(player.getStringUUID());
         final WorldState state = service.state();
         final Settlement s = session == null ? null : state.settlement(session.settlement);
         if (session == null || session.token != token || gameTime() > session.expires || s == null || s.state != SettlementState.REAL)
@@ -381,9 +374,9 @@ public final class TalkService
             player.sendSystemMessage(Component.translatable("colonynations.talk.expired").withStyle(ChatFormatting.GRAY));
             return 0;
         }
-        if (player.distanceToSqr(session.at.getX() + 0.5, session.at.getY(), session.at.getZ() + 0.5) > MAX_DISTANCE * MAX_DISTANCE)
+        if (player.distanceToSqr(session.x + 0.5, session.y, session.z + 0.5) > MAX_DISTANCE * MAX_DISTANCE)
         {
-            sessions.remove(player.getUUID());
+            sessions().remove(player.getStringUUID());
             player.sendSystemMessage(Component.translatable("colonynations.talk.too_far").withStyle(ChatFormatting.GRAY));
             return 0;
         }
@@ -408,7 +401,7 @@ public final class TalkService
             case "trade" -> tradeMenu(player, session, s, before);
             case "tbuy", "tsell" -> tradeAct(player, session, s, before, action.equals("tbuy"), arg);
             case "leave" -> {
-                sessions.remove(player.getUUID());
+                sessions().remove(player.getStringUUID());
                 player.sendSystemMessage(Component.translatable("colonynations.talk.bye." + cultureId(s)).withStyle(ChatFormatting.GRAY));
             }
             default -> {
@@ -430,7 +423,7 @@ public final class TalkService
         }
     }
 
-    private void talk(final ServerPlayer player, final Session session, final Settlement s, final Reputation r, final Standing standing,
+    private void talk(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Reputation r, final Standing standing,
                       final long day)
     {
         if (!standing.atLeast(Standing.UNFRIENDLY))
@@ -455,7 +448,7 @@ public final class TalkService
         }
     }
 
-    private void answer(final ServerPlayer player, final Session session, final Settlement s, final Reputation r, final String arg, final long day)
+    private void answer(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Reputation r, final String arg, final long day)
     {
         final Content content = service.content();
         final EncounterDef e = session.encounter == null ? null : content.encounters.get(session.encounter);
@@ -490,7 +483,7 @@ public final class TalkService
         }
     }
 
-    private void work(final ServerPlayer player, final Session session, final Settlement s, final Reputation r, final Standing standing,
+    private void work(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Reputation r, final Standing standing,
                       final long day)
     {
         if (r.quest != null)
@@ -525,7 +518,7 @@ public final class TalkService
                 ChatFormatting.GRAY)));
     }
 
-    private static MutableComponent button(final Session session, final String action, final String arg, final Component label,
+    private static MutableComponent button(final PendingRecord.Talk session, final String action, final String arg, final Component label,
                                            final Component hover, final ChatFormatting colour)
     {
         final String command = "/colonynations talk " + session.token + " " + action + (arg == null ? "" : " " + arg);
@@ -538,7 +531,7 @@ public final class TalkService
      * In-person diplomacy (spec B1, "Visit: speak to the settlement leader in person"): the nation answers at once,
      * no envoy needed. Breaking a treaty is only done from the Town Hall.
      */
-    private void diplomacyMenu(final ServerPlayer player, final Session session, final Settlement s, final Standing standing)
+    private void diplomacyMenu(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Standing standing)
     {
         final WorldState state = service.state();
         final Nation ai = state.nation(s.nation);
@@ -578,7 +571,7 @@ public final class TalkService
         }
     }
 
-    private void diplomacyAct(final ServerPlayer player, final Session session, final Settlement s, final Standing standing, final String arg)
+    private void diplomacyAct(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Standing standing, final String arg)
     {
         final List<Nation> mine = Diplomacy.nationsOf(service.state(), player.getStringUUID());
         if (arg == null || mine.isEmpty() || !canNegotiate(player, standing) || arg.startsWith("break"))
@@ -594,7 +587,7 @@ public final class TalkService
      * In-person trade (Phase 4, spec B4 "Spot trade: buy/sell at a settlement's market"): goods and money change
      * hands at once with the player's inventory. Prices follow what this town thinks of the player.
      */
-    private void tradeMenu(final ServerPlayer player, final Session session, final Settlement s, final Standing standing)
+    private void tradeMenu(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Standing standing)
     {
         if (!TradeService.enabled() || !standing.atLeast(Standing.UNFRIENDLY))
         {
@@ -662,7 +655,7 @@ public final class TalkService
         player.sendSystemMessage(Component.translatable("colonynations.talk.trade.note").withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private void tradeAct(final ServerPlayer player, final Session session, final Settlement s, final Standing standing, final boolean buy,
+    private void tradeAct(final ServerPlayer player, final PendingRecord.Talk session, final Settlement s, final Standing standing, final boolean buy,
                           final String arg)
     {
         final int dot = arg == null ? -1 : arg.lastIndexOf('.');
@@ -685,7 +678,7 @@ public final class TalkService
             Reputations.get(service.state(), s, player.getStringUUID(), player.getGameProfile().getName(), service.state().day), service.state().day));
     }
 
-    private void accept(final ServerPlayer player, final Session session, final Reputation r)
+    private void accept(final ServerPlayer player, final PendingRecord.Talk session, final Reputation r)
     {
         if (session.offer == null || r.quest != null)
         {
@@ -815,7 +808,7 @@ public final class TalkService
             }
         }
         final long now = gameTime();
-        sessions.values().removeIf(x -> now > x.expires);
+        sessions().values().removeIf(x -> now > x.expires);
     }
 
     private void offense(final ServerPlayer player, final AbstractEntityCitizen citizen, final boolean killed)
