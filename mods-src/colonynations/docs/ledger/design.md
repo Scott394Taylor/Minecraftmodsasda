@@ -582,3 +582,25 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
 - **Not built yet** (Phase 5 part 3): per-chapter "since you last looked" marks, unread dots and cover status lines
   (D-L41).
 
+## 21. As built: Phase 5 part 3, "since you last looked" per chapter (0.129.0-ledger5c, provisional)
+
+- **Markers** (D-L45): each player's Ledger memory keeps, per chapter, the Ledger clock's tick when they last left it
+  (`LedgerMemory.looked`, saved as `looked` = "chapter|tick" strings, an extra key that older builds ignore, so the
+  format stays 1). The book leaves a chapter when it asks for a page of another chapter, shows a page of its own (the
+  contents, the Settings cover) or closes, and when the player logs out (`LedgerPages.left`). Everything raised in the
+  chapter up to that tick counts as seen; while the book stays in a chapter nothing changes, so the cover keeps saying
+  what was new when the player arrived.
+- **Counts** (`ledger/track/Unread`, pure): a chapter's count is its alerts raised after its marker, 0 for a muted
+  chapter, at most 99. The Chronicle's count is its own "since you last looked" (entries since `chronicleSeen` that the
+  reader may see, D-L37, D-L39). `LedgerTracking.unread(player)` builds them; `LedgerTracking.sendUnread` sends
+  `LedgerUnreadPayload` (one count per chapter) once a second when they changed, and again after a log-in.
+- **Shown** as text as well as a mark (spec 5.3: never colour alone): the contents row of a chapter with something new
+  ends with "3 new"; its ribbon has a white dot at its end (not on the open chapter) and its hover label adds "(3 new)";
+  a chapter cover served by the server shows "3 new alerts in this chapter since you last looked (Today lists them)" in
+  its status line (not on Today, where every alert is, or the Chronicle, whose page says what is new itself).
+- **Tests**: `UnreadTest` (pure, 3: counting after the marker and muting, markers round trip, the cap); GameTest
+  `LedgerUnreadGameTests.ledgerChaptersCountWhatIsNewSinceYouLastLooked`: a War alert counts in War only and the War
+  cover says so; opening War keeps the count, moving to Diplomacy clears it and the cover's line; a later alert counts
+  again, muting War hides it; closing the book marks Diplomacy; the markers survive a save and reload.
+- With it Phase 5 is complete.
+

@@ -65,6 +65,12 @@ public class RibbonPane extends Pane
             g.pose().scale(0.5f, 0.5f, 1f);
             g.drawString(mc.font, mark, 0, 0, 0xFFFFFFFF, false);
             g.pose().popPose();
+            if (c != open && LedgerClient.unread(c) > 0)
+            {
+                // Phase 5 part 3: a dot at the ribbon's end for something new; the label and the contents say how much.
+                g.fill(x + WIDTH - 5, top + 2, x + WIDTH - 1, top + 6, OUTLINE);
+                g.fill(x + WIDTH - 4, top + 3, x + WIDTH - 2, top + 5, 0xFFFFFFFF);
+            }
         }
     }
 
@@ -76,7 +82,9 @@ public class RibbonPane extends Pane
         {
             return;
         }
-        final Component title = WindowLedger.chapterTitle(hovered);
+        final Component fresh = BookPages.unreadLabel(hovered);
+        final Component title = fresh == null ? WindowLedger.chapterTitle(hovered)
+            : WindowLedger.chapterTitle(hovered).copy().append(Component.literal(" (")).append(fresh).append(Component.literal(")"));
         final int w = mc.font.width(title) + 6;
         final int top = y + hovered.ordinal() * STEP;
         g.fill(x - w - 2, top, x - 2, top + RIBBON, LABEL_BACK);
