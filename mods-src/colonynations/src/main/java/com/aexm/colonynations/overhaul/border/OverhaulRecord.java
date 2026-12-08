@@ -34,6 +34,8 @@ public final class OverhaulRecord
     public Map<String, Long> orderRebellions = new LinkedHashMap<>();
     /** Phase 3 part 4 (design 6.2): governors by target key ({@code province:<province key>} or {@code settlement:<id>}). */
     public Map<String, com.aexm.colonynations.overhaul.order.GovernorRecord> governors = new LinkedHashMap<>();
+    /** Phase 3 part 5 (design 3.4): walls of walled AI capitals by settlement id. */
+    public Map<String, com.aexm.colonynations.overhaul.tier.CapitalWallRecord> walls = new LinkedHashMap<>();
 
     public void repair()
     {
@@ -69,5 +71,8 @@ public final class OverhaulRecord
         governors.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().equals(e.getValue().target)
             || !e.getValue().valid());
         governors.values().forEach(com.aexm.colonynations.overhaul.order.GovernorRecord::repair);
+        if (walls == null) walls = new LinkedHashMap<>();
+        walls.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        walls.values().forEach(com.aexm.colonynations.overhaul.tier.CapitalWallRecord::repair);
     }
 }

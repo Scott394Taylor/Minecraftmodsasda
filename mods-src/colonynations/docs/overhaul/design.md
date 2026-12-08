@@ -617,6 +617,97 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
   same town grows past it uncapped, remembered ranks after a save); GameTest `TierGameTests#theBuildingCapIsEnforcedPerTier`
   (batch `colonynations_tier`, X 830000, Z -60000; tiers from the hook `SiteTiers.testTiers`, D-V38).
 
+### 3.4 As built (Phase 3 part 5a, 0.121.0-overhaul9): walls of AI capitals
+
+3.1 gives walls to both capital tiers and says AI province capitals get one "from Outposts' wall code (05 wall styles
+per government) when they reach Town size". Part 5a does this for towns Colony Nations simulates; part 5b pastes the
+blocks into AI capitals that are real colonies (D-V54, R-V42).
+
+- **Who** (`overhaul/tier/CapitalWalls.maxLevel`): a standing settlement of an AI faction, Free Cities included, that
+  is not an outpost (05 keeps its own walls) and not player-owned, of size Town or City, whose site tier's
+  `settlement_tiers/` file has `walls` and `wallMaxLevel` above 0. Shipped data (`tools/textgen/overhaul.py`, game
+  balance, D-V55): `faction_capital` level 3 (05's towers), `province_capital` level 2 (05's stone wall), both
+  `wallPiecesPerDay` 4; `minor` and `outpost` 0. Schema and validator: a level above 0 needs `walls` and at least one
+  piece a day; the outpost tier's level is 0. Off with config `overhaul.tiers.capitalWalls` (default true), with the
+  tiers (`overhaul.tiers.enabled`) or with regions.
+- **Plan** (`CapitalWalls.plan`): 05's `WallPlanner` on flat ground at the town's height. A simulated town's buildings
+  have no positions, so the planner gets a nominal square of side 2 x radius in 5-block cells (at least 4, at most 36
+  cells), one cell of margin and the loop outside it: a grid of 8 to 40 cells (D-V54). The gate faces the faction
+  capital when that stands in the same dimension, else south (05's default); `gateTarget` "capital" or "none". The plan
+  is made once, the first day walls apply, at most one new plan a server tick (`planBudget`, R-V44).
+- **Raising** (`CapitalWalls.decide`): 05's AI rule (D-O54) up to the tier's level: one level at a time, when nothing
+  is being raised and the funds cover 05's reserve (1, 2, 2) x the fee. The fee is 05's (10, 25, 40) x the loop's
+  length over 36 cells (05's worked-example outpost, outposts design 7.5), at least x 1, paid from the treasury through
+  `Treasury.spend` with `Category.CONSTRUCTION`.
+- **Building** (`CapitalWalls.build`): `wallPiecesPerDay` pieces a simulated day in 05's build order, each paid from
+  the town's stock with the pinned style level's materials (05's `WallBuild.simulateDay`, called until the tier's number
+  of pieces or the stock runs out). The style is pinned as 05's D-O105 pins it, so a reform or a capture does not change
+  a standing wall's look.
+- **Rating** (`CapitalWalls.rate`): 05's rating (outposts design 7.8) with the town's guards (`WallDay.guards`), its
+  morale and readiness 1, added to `Settlement.defense` each simulated day by `WorldSim.catchUp` (the tier is read once a
+  catch-up; outposts keep `WallDay.day`). `Wars.power` reads that defence. A town that is no longer a walled capital (a
+  lost site tier, a capture, a fall below Town size) keeps its wall and rating; nothing more is raised (D-V56).
+- **Record**: `overhaul/tier/CapitalWallRecord` in `OverhaulRecord.walls` by settlement id (additive, record version 1,
+  schema 2): the plan with each piece's built level, the level being raised, the level, the pinned style, the rating,
+  the radius it was planned for and the overhaul day.
+- **Shown**: a line on the Realm Ledger's `settlements/settlement` page and under the settlement's row of
+  `/colonynations overhaul tier` ("Wall: being raised to stone wall, 40 of 92 pieces built; defence +3.20", "Wall: stone
+  wall; defence +6.40", "Wall: planned around the town (92 pieces), none built yet").
+- **Capital transfer** (3.1, D-V57): while site tiers are on, `Factions.nextCapital` (02/08) first tries the faction's
+  free full settlements that hold their province capital (`SiteTiers.provinceCapital` through the hook
+  `Factions.preferredCapital`, set each tick by `TierCapService`, cleared at stop and with tiers off), in 08's order
+  (`Capitals.best` with the same old capital); then 08's four groups unchanged. An occupied province capital waits
+  behind every free town; outposts still come last (05's D-O19). Agreed with the Capitals and Outposts threads.
+- **Worked example** (a Town of radius 48 at the faction capital, morale 60, no guards, valeborn style): grid 24 x 24
+  cells, 92 loop pieces, 12 tower slots, one gate. Fees 25.56, 63.89 and 102.22 emeralds (x 92 / 36). The palisade takes
+  23 days (4 pieces a day) and 552 wood, the stone wall 23 days and 1,104 stone, the towers 3 days and 360 stone with 72
+  wood. Rating 4 x 0.8 = 3.20 with the palisade, 8 x 0.8 = 6.40 with the stone wall, (8 + 1.5 x 12) x 0.8 = 20.80 with
+  the towers. Radius 32, 64 and 96 give 68, 116 and 156 pieces. The planner took 2.5 to 15 ms a plan in the sandbox
+  (the first, cold, the slowest).
+- **Tests**: `CapitalWallsTest` (8: who raises walls; the plan's size, gate and fee; an AI capital pays, builds and is
+  rated day by day up to towers; a province capital stops at the stone wall and keeps 05's reserve; a town that stops
+  being a capital keeps its wall, one plan per tick; `WorldSim` adds the rating; a lost capital passes to a held province
+  capital first, not to an occupied one; the record after a save). `CapitalsTest` unchanged and green. No GameTest:
+  nothing in this part reaches the world.
+
+### 3.5 As built (Phase 3 part 5b, 0.121.0-overhaul9): walls of AI capitals on real ground
+
+Part 5b places the wall of an AI capital that is a real colony (materialized, a player nearby) in the world, the way 05
+places a simulated AI outpost's wall (outposts design 7.6, 7.9; D-O60). The code is `overhaul/server/CapitalWallWorks`,
+ticked by `RegionService` while the site tiers run, after `TierCapService`; it copies 05's server steps
+(`OutpostWalls.Job.read`, `OutpostWallWorks` paste and `Tracked`) into this module at the Outposts thread's wish, so
+05's files are unchanged (D-V58).
+
+- **Which**: every 100 ticks each `OverhaulRecord.walls` entry whose settlement is REAL, not player-owned, of a living
+  AI faction, with its colony and level loaded. A player's capital is never touched.
+- **Plan on real ground**: a plan made in simulation (`real` false) is planned again around the colony: the footprint is
+  the box of every building's corners (`IBuilding#getCorners`; a building without corners 7 blocks each way, 05's D-O42)
+  and the colony centre 7 blocks each way, 3 cells of margin on each side (the planner's margin, the loop and one spare),
+  square, in 5-block cells. Wider than 40 cells (200 blocks) it is too large for the planner's grid: the simulated plan
+  is kept and never pasted (05's `KEPT`, D-V59). Only when every chunk of the footprint is loaded (`getChunkNow`, never
+  loads one) a job reads one chunk a tick as 05 does (ground through trees, fluid depth, outside the colony's claim or a
+  block entity that is not a hut blocked), then runs 05's planner in 300 microsecond slices; one job at a time. The gate
+  faces the faction capital (a faction capital: its nearest other settlement in the dimension).
+- **Keeping the level** (05's `WallPlace.carry`): the new plan keeps every level the simulation finished. If the real
+  ground gives no plan that holds it, the simulated plan is kept and never pasted (D-O60's rule). A real plan with
+  nothing built is planned again when the colony's buildings change (`buildingsHash`); a level being raised goes on on
+  the new plan (its fee was paid; pieces built towards it on the old plan are not carried).
+- **Paste**: pieces the simulation built that do not stand yet (`WallPlace.toPlace`) are pasted one at a time with
+  Structurize's `CreativeStructureHandler` and `PlaceStructureOperation` on `Manager.addToQueue`, in the pinned style,
+  on cells whose chunks are loaded; a paste not done in 2,400 ticks is tried again later. The simulation keeps building
+  (`CapitalWalls.build` from `WorldSim` while no player is near), and each new piece is pasted the next time the town is
+  loaded. Nothing is charged twice: the simulation paid the materials.
+- **Log**: "[colonynations] capital <name>: wall planned on real terrain, ..." and "... wall piece N pasted at level L
+  (K still to paste)"; "no wall plan on real terrain (<reason>); the simulated plan is kept and not pasted".
+- **Not built**: no wall check or self-repair for capitals (05's D-O62 dawn check); a broken piece stays broken and
+  still counts in the rating (R-V46). AI towns' own construction knows nothing of the wall (R-V45).
+- **Tests**: GameTest `CapitalWallGameTests#anAiCapitalsWallIsPlannedOnRealGroundAndPasted` (batch
+  `colonynations_capitalwall`, X 890000, Z -60000): an AI faction ("cnw_ai", its faction capital an abstract town 800
+  blocks east) holds a real colony with four huts 12 blocks from its centre and a palisade built in simulation; the
+  wall is planned again on real ground (closed, every hut inside, palisade carried, gate facing east towards the
+  capital), four pieces are pasted and stand, and it stops between pastes. The test checks only this town every tick
+  (`CapitalWallWorks.testOnly`) and sleeps 25 ms a tick while it waits.
+
 ---
 
 ## 4. Allegiance (per settlement)

@@ -1806,3 +1806,25 @@ paths:
   `Governors.seatsAway` in 01's `GovernmentDay`. Server `OrderService` holders/news, hook `testStores`; command
   `overhaul governor [appoint|dismiss]` (op 2, R-V41); Ledger settlement line. Config `overhaul.governors`.
   `GovernorsTest` (9); GameTest `GovernorGameTests` (X 880000). D-V49..D-V53, R-V39..R-V41.
+- Spec 10 Phase 3 part 5a (0.121.0-overhaul9; overhaul design 3.4): walls of AI capitals in simulated towns. Data
+  `settlement_tiers/` `wallMaxLevel` (faction capital 3, province capital 2) and `wallPiecesPerDay` 4 (schema,
+  `SettlementTierDef`, validator `tier_checks`). Pure `overhaul/tier/CapitalWalls` (`maxLevel`: AI, not outpost or
+  player, Town+, tier data; `plan` = 05's `WallPlanner` on flat ground around a 2 x radius square, gate to the faction
+  capital; `decide` = 05's D-O54 with fee x loop/36 via `Category.CONSTRUCTION`; `build` = `WallBuild.simulateDay`
+  repeated to the tier's pieces; `rate` = 05's rating; `planBudget` one plan a server tick) + `CapitalWallRecord` in
+  `OverhaulRecord.walls`. `WorldSim.catchUp` reads the tier once and adds `CapitalWalls.day` to defence for
+  non-outposts. Config `overhaul.tiers.capitalWalls` (set in `TierCapService.tick`). Ledger settlement line and `tier`
+  command line (`SettlementPage.wallLine`). Capital transfer: hook `Factions.preferredCapital` (null by default; set to
+  `SiteTiers::provinceCapital` in `TierCapService.tick`, cleared in `off`, `clear` and `NationsService.clear`) makes
+  `nextCapital` try free held province capitals first (agreed with Capitals and Outposts, D-V57). `CapitalWallsTest`
+  (8). D-V54..D-V57, R-V42..R-V44.
+- Spec 10 Phase 3 part 5b (same PR and version as 5a; overhaul design 3.5): walls of AI capitals that are real
+  colonies. Server `overhaul/server/CapitalWallWorks` (ticked by `RegionService` after `TierCapService` while tiers
+  run; cleared in `RegionService.clear`): every 100 ticks per `OverhaulRecord.walls` entry (REAL, AI, colony loaded) a
+  simulated plan is planned again on real ground (footprint = buildings' corners + centre, 3 cells pad, square, at most
+  40 cells else `KEPT`; one chunk read a tick, planner in 300 us slices; `WallPlace.carry` keeps the level, else the
+  simulated plan is kept unpasted), then simulated pieces are pasted one at a time (`CreativeStructureHandler`, loaded
+  cells only, 2,400-tick timeout). Copied from 05's `OutpostWalls`/`OutpostWallWorks` at the Outposts thread's wish
+  (D-V58; message Outposts before changing `WallSite`/`WallPlace`). GameTest hook `CapitalWallWorks.testOnly`
+  (null in play). GameTest `CapitalWallGameTests` (batch `colonynations_capitalwall`, X 890000). D-V58, D-V59,
+  R-V45..R-V47 (R-V42 resolved).

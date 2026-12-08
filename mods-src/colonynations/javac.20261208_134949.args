@@ -1,0 +1,9 @@
+-nowarn
+-d
+/tmp/cw1
+-cp
+/home/user/jars/junit.jar:/opt/gradle-8.14.3/lib/gson-2.10.jar:/tmp/cw1
+-sourcepath
+src/main/java:src/test/java
+src/test/java/com/aexm/colonynations/overhaul/CapitalWallsTest.java
+src/main/java/com/aexm/colonynations/overhaul/ledger/SettlementPage.java

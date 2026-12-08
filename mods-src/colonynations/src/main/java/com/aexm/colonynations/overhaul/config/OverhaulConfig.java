@@ -50,6 +50,7 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue TIERS;
     public static final ModConfigSpec.BooleanValue PLAYER_SETTLEMENT_CAPS;
     public static final ModConfigSpec.BooleanValue TIER_UNDO;
+    public static final ModConfigSpec.BooleanValue CAPITAL_WALLS;
     public static final ModConfigSpec.BooleanValue ALLEGIANCE;
     public static final ModConfigSpec.BooleanValue PLAYER_FREE_CITIES;
     public static final ModConfigSpec.IntValue FREE_CITY_JOIN_DAYS;
@@ -153,6 +154,11 @@ public final class OverhaulConfig
         TIER_UNDO = b.comment("A hut that still enters a capped player settlement above its cap (placed by the colony's owner, who can switch",
                 "the permission back on, or by creative paste) is taken down one tick later and its item given back.")
             .define("undoExtraHuts", true);
+        CAPITAL_WALLS = b.comment("AI capitals of either kind raise a wall once they reach Town size (design 3.4): Outposts' wall planner,",
+                "styles and rating, up to level 3 around a faction capital and level 2 around a province capital (settlement_tiers/),",
+                "paid from the faction's treasury and built from the town's stock while the town is simulated. Off: no new wall is",
+                "raised; walls already standing keep their rating. Needs the tiers above.")
+            .define("capitalWalls", true);
         b.pop();
         b.push("allegiance");
         ALLEGIANCE = b.comment("Allegiance (design 4): each settlement's loyalty to its faction, 0..100, moved once a game day (24,000 ticks",
@@ -329,6 +335,12 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.order.Governors.Settings(allegiance && GOVERNORS.get(), GOVERNORS_AI.get(),
             GOVERNORS_AI_MAX.get(), GOVERNOR_COST.get());
+    }
+
+    /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */
+    public static boolean capitalWalls()
+    {
+        return !loaded() || CAPITAL_WALLS.get();
     }
 
     /** A hut above a player settlement's cap is taken down (design 3.3). */

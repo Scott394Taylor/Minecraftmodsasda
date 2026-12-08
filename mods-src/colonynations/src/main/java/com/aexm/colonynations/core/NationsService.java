@@ -122,6 +122,8 @@ public final class NationsService
         com.aexm.colonynations.capital.LeaderCitizen.enabled = true;
         com.aexm.colonynations.capital.LeaderLook.reset();
         com.aexm.colonynations.clergy.ClergyLook.reset();
+        // Spec 10 (overhaul design 3.4): the overhaul sets it again each tick while its site tiers are on.
+        com.aexm.colonynations.faction.Factions.preferredCapital = null;
         ServiceKeeper.clear();
         CitizenTradeService.clear();
         if (s != null)

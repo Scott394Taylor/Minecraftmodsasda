@@ -314,6 +314,12 @@ public final class OverhaulCommands
             {
                 say(ctx, "tier_row_open", s.name, n == null ? "-" : n.name, tier, huts);
             }
+            // Phase 3 part 5 (design 3.4): an AI capital's wall.
+            final Component wall = com.aexm.colonynations.overhaul.ledger.SettlementPage.wallLine(svc.content(), svc.state(), s);
+            if (wall != null)
+            {
+                say(ctx, "tier_wall", wall);
+            }
             shown++;
         }
         if (shown == 0)
