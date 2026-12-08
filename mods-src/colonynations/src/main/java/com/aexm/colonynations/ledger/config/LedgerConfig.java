@@ -16,6 +16,7 @@ public final class LedgerConfig
     public static final ModConfigSpec.BooleanValue ENABLED;
     public static final ModConfigSpec.BooleanValue PAUSE_WHILE_OPEN;
     public static final ModConfigSpec.BooleanValue GIVE_BOOK;
+    public static final ModConfigSpec.IntValue CHRONICLE_DAYS;
 
     static
     {
@@ -28,6 +29,8 @@ public final class LedgerConfig
                 "vanilla menus do. Off: the world keeps running behind the book.").define("pauseWhileOpen", true);
         GIVE_BOOK = b.comment("Give each player one Realm Ledger book the first time they belong to a faction (D-L7). The key works without it.")
             .define("giveBook", true);
+        CHRONICLE_DAYS = b.comment("Realm days the Chronicle keeps every entry in full; older entries become one count per chapter and",
+                "30-day month (D-L9).").defineInRange("chronicleDays", 120, 10, 3650);
         b.pop();
         SPEC = b.build();
     }
@@ -44,6 +47,11 @@ public final class LedgerConfig
     public static boolean pauseWhileOpen()
     {
         return !SPEC.isLoaded() || PAUSE_WHILE_OPEN.get();
+    }
+
+    public static int chronicleDays()
+    {
+        return SPEC.isLoaded() ? CHRONICLE_DAYS.get() : 120;
     }
 
     public static boolean giveBook()

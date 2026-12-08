@@ -65,6 +65,8 @@ public final class FactionPages
     {
         final List<LedgerBlock> out = new ArrayList<>();
         out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.today.day", String.valueOf(c.day())), LedgerBlock.HEADER));
+        // Phase 4: the player's alerts first (spec 09 section 4.1: "All alerts appear on Today").
+        TrackPages.today(c, out);
         final Nation own = c.own();
         if (own == null)
         {
@@ -81,6 +83,7 @@ public final class FactionPages
         }
         final int known = com.aexm.colonynations.faction.FactionDirectory.visible(c.state(), c.uuid()).size();
         out.add(LedgerBlock.link(Component.translatable("colonynations.ledger.today.known", String.valueOf(known)), LinkId.cover(Chapter.DIPLOMACY).toString()));
+        TrackPages.latest(c, out);
         out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.today.later"), LedgerBlock.MUTED));
         out.add(LedgerBlock.link(Component.translatable("colonynations.ledger.contents"), LinkId.CONTENTS.toString()));
         return new PageSnapshot(Component.translatable("colonynations.ledger.chapter.today"), out);

@@ -17,12 +17,19 @@ import java.util.Map;
  */
 public final class LedgerMemory
 {
-    /** Save format of one player's entry. */
-    public static final int VERSION = 1;
+    /** Save format of one player's entry (2: alerts and muted chapters, Phase 4). */
+    public static final int VERSION = 2;
 
     private LinkId last = LinkId.CONTENTS;
     private final Map<Chapter, History.Place> places = new EnumMap<>(Chapter.class);
     private boolean bookGiven;
+    private final com.aexm.colonynations.ledger.track.Alerts alerts = new com.aexm.colonynations.ledger.track.Alerts();
+
+    /** The player's alerts and muted chapters (Phase 4). */
+    public com.aexm.colonynations.ledger.track.Alerts alerts()
+    {
+        return alerts;
+    }
 
     public LinkId last()
     {
