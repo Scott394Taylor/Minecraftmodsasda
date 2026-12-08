@@ -398,7 +398,7 @@ Payment comes from the faction treasury of 06 (the player's Treasury for Scott; 
 the same debit the Economy module uses for other faction costs; which call, Phase 2 checks (R-V8). AI factions buy when
 a chunk's score is above 0.5 and the price is under 10% of their treasury. A bought chunk counts in N but not in n.
 
-### 2.4 As built (Phase 2 part 2, 0.112.0-overhaul4 provisional): culture borders and the move from 03
+### 2.4 As built (Phase 2 part 2, 0.113.0-overhaul4 provisional): culture borders and the move from 03
 
 **Switch.** Borders run in a dimension while `overhaul.regions` and the new `overhaul.borders.enabled` (default true) are
 on and Territory 03 (`territory.enabled`) is on. The system property `colonynations.overhaul.cultureBorders=false` turns them

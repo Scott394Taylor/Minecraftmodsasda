@@ -1659,7 +1659,17 @@ paths:
   via `FactionDirectory.mayView`; Settlements cover = panel Settlements tab. GameTest `LedgerTownHallGameTests` (X 720000).
   PR #137 merged (0.109.0). Part 2 (0.110.0-ledger3a2, provisional): `settlements/capital` = panel tab `CoreViews.TAB`
   (panel "capital" buttons -> that link); SP-12 review: no op-only player control in these chapters (D-L24); hut window and
-  Locate building moved to Phase 3c.
+  Locate building moved to Phase 3c. PR #138 merged (0.110.0).
+- Ledger Phase 3b (0.112.0-ledger3b, provisional; design 13): `ledger/pages/BookmarkPages` (module "bookmarks", route
+  table `Route(chapter, page, request, entity)`): Faith = Religion bookmark ("rel:<page>", actions only
+  `rel:setpolicy:`/`rel:convert:`), Economy cover (links) + Nations bookmark trade/projects pages (board, market,
+  contracts, confirmcancel, pboard, pview, projects, pconfirmleave; "nation:<id>" -> diplomacy/talks; actions
+  `TradeService.isAction || ProjectService.isAction`); buttons for pages the book lacks become plain text (D-L28).
+  `ledger/pages/TerritoryPages`: map button = client action `LedgerBlock.TERRITORY_MAP` ("client:" prefix, D-L25,
+  handled in `BookPages.fromSnapshot`), land per dimension, neighbours named only at insight MET (D-L27). IMC receiver
+  `ledger/imc/LedgerImc` + pure `ImcContract` (method `ledger_register`, chapters logistics/people only, BiFunction
+  provider with entity/action/day/faction, D-L26); Logistics/People local covers say installed-but-not-connected or not
+  installed. `LedgerApi.removeForTest`. GameTest `LedgerChaptersGameTests` (X 728000), pure `ImcContractTest`.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1706,7 +1716,7 @@ paths:
   settlement's region is not made); `/colonynations overhaul region` says whether you may found there. D-V24 (readings),
   R-V20 (towns planned before their cell is generated), R-V21 (closed).
   `RegionRulesTest` (7); `RegionGameTests` checks the verdicts on the live store.
-- Spec 10 Phase 2 part 2 (0.112.0-overhaul4 provisional; overhaul design 2.4): culture borders replace 03's influence
+- Spec 10 Phase 2 part 2 (0.113.0-overhaul4 provisional; overhaul design 2.4): culture borders replace 03's influence
   model while `overhaul.regions` and `overhaul.borders.enabled` are on. Additive hook in 03's `TerritoryEngine`
   (`OwnerSource`, `setOwnerSource`; `territory/OwnerWriteJob` copies the source's owners into `TerritoryMap`, no contested
   chunks, D-V30, agreed with the Outposts thread); 03's fields keep running for its terrain cache, `CapitalPath` and the

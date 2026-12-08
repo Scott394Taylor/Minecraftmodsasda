@@ -81,6 +81,12 @@ final class BookPages
         {
             settings(rows, book);
         }
+        else if (c == Chapter.LOGISTICS || c == Chapter.PEOPLE)
+        {
+            // Phase 3b: these chapters are filled by other mods over IMC (ledger_register, D-L13, R-L9). Their cover is
+            // shown here only while none of them has registered it.
+            connect(c, rows);
+        }
         else
         {
             rows.add(Row.text(Component.translatable("colonynations.ledger.cover.phase", c.phase()).withStyle(ChatFormatting.DARK_GRAY)));
@@ -100,13 +106,24 @@ final class BookPages
                 Component.translatable("colonynations.ledger.button.open"), book::openTerritoryMap));
             case GOVERNMENT, ECONOMY -> rows.add(Row.text(Component.translatable("colonynations.ledger.cover.government_tab")));
             case FAITH -> rows.add(Row.text(Component.translatable("colonynations.ledger.cover.religion_tab")));
-            case LOGISTICS -> rows.add(Row.text(Component.translatable("colonynations.ledger.cover.logistics")));
-            case PEOPLE -> rows.add(Row.text(Component.translatable("colonynations.ledger.cover.people")));
             case CHRONICLE -> rows.add(Row.text(Component.translatable("colonynations.ledger.cover.chronicle")));
             default ->
             {
             }
         }
+    }
+
+    /** Logistics and People before their mods connect: which mod fills the chapter, whether it is installed, and where its information is today. */
+    private static void connect(final Chapter c, final List<Row> rows)
+    {
+        final List<String> mods = c == Chapter.LOGISTICS ? List.of("colonyfreight") : List.of("colonyrelations", "colonyminds");
+        for (final String mod : mods)
+        {
+            final boolean installed = net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(mod);
+            rows.add(Row.text(Component.translatable(installed ? "colonynations.ledger.connect.waiting" : "colonynations.ledger.connect.missing",
+                Component.translatable("colonynations.ledger.mod." + mod)).withStyle(installed ? ChatFormatting.BLACK : ChatFormatting.DARK_GRAY)));
+        }
+        rows.add(Row.text(Component.translatable(c == Chapter.LOGISTICS ? "colonynations.ledger.cover.logistics" : "colonynations.ledger.cover.people")));
     }
 
     private static void settings(final List<Row> rows, final WindowLedger book)
@@ -164,6 +181,11 @@ final class BookPages
             {
                 final LinkId to = LinkId.parse(b.link());
                 rows.add(to == null ? Row.text(text) : new Row(text, b.label(), () -> book.open(to)));
+            }
+            else if (b.isClientAction())
+            {
+                // The book's own actions (D-L25): run here, never sent to the server.
+                rows.add(LedgerBlock.TERRITORY_MAP.equals(b.action()) ? new Row(text, b.label(), book::openTerritoryMap) : Row.text(text));
             }
             else if (b.hasAction())
             {
