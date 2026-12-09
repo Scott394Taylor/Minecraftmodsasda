@@ -1136,18 +1136,23 @@ DIPLOMACY_LANG.update(CRISIS_LANG)
 # Spec 10 Phase 7 part 2 (design 12 and 12.1): what a faction does with a town it took in a siege (data
 # capture_options/). Game design (corrected spec: Rule 1 does not apply to spec 10), the corrected spec's table with the
 # design's starting values. when: all, sack (02's Raiding and Tribute goal or a government flagged canSack), liberate
-# (part 2b), subjugate (part 2b). holds: occupy (01's occupation: the town changes hands at the peace), leave (back to its
+# (the town's original owner has ended), subjugate (the town is its owner's last settlement). holds: occupy (01's occupation: the town changes hands at the peace), leave (back to its
 # owner), ruin (burned), liberate, client. ai*: the AI's weights (base + its goals + per grievance point against the owner
 # + when the town is the owner's capital); the highest wins, ties by order.
 CAPTURE_OPTIONS = {
     "occupy": dict(order=1, when="all", holds="occupy", captives="release", aiBase=1.0, aiCapital=0.5),
     "loot": dict(order=2, when="all", holds="occupy", lootShare=0.3, levelLoss=1, orderHarm=-20, orderDays=30, grievance="loot",
                  opinion=-20, captives="take", aiBase=0.6, aiGoals={"raiding_and_tribute": 0.8, "mineral_wealth": 0.3}),
-    "sack": dict(order=3, when="sack", holds="leave", simulatedOnly=True, lootShare=0.3, levelLoss=1, killShare=0.3, orderHarm=-40,
+    "sack": dict(order=3, when="sack", holds="leave", lootShare=0.3, levelLoss=1, killShare=0.3, orderHarm=-40,
                  orderDays=30, grievance="sack", opinion=-30, captives="take", sackGoals=["raiding_and_tribute"],
-                 sackGovernments=["jarldom"], aiBase=0.3, aiGoals={"raiding_and_tribute": 0.9}),
-    "raze": dict(order=4, when="all", holds="ruin", simulatedOnly=True, killShare=1.0, grievance="raze", opinion=-50,
+                 sackGovernments=["jarldom"], aiBase=0.3, aiGoals={"raiding_and_tribute": 1.2}),
+    "raze": dict(order=4, when="all", holds="ruin", killShare=1.0, grievance="raze", opinion=-50,
                  captives="kill", aiBase=0.05, aiGrievance=0.012),
+    # Part 2b (design 12.2): Liberate restores the town's ended original owner;
+    # Subjugate makes the owner of its last town a vassal of the captor and ends the war (01's vassal treaty peace term).
+    "liberate": dict(order=5, when="liberate", holds="liberate", opinion=40, opinionDays=120, captives="free",
+                     aiBase=0.2),
+    "subjugate": dict(order=6, when="subjugate", holds="client", opinion=-20, captives="take", aiBase=1.6),
 }
 _CAPTURE = "colonynations.overhaul.capture."
 CAPTURE_LANG = {
@@ -1162,6 +1167,12 @@ CAPTURE_LANG = {
     _CAPTURE + "modifier.loot": "Looted our town",
     _CAPTURE + "modifier.sack": "Sacked our town",
     _CAPTURE + "modifier.raze": "Razed our town",
+    _CAPTURE + "option.liberate": "Liberate",
+    _CAPTURE + "option.subjugate": "Subjugate",
+    _CAPTURE + "effect.liberate": "Give the town back to the fallen faction that founded it, restored with it; its captives go free and it remembers who freed it.",
+    _CAPTURE + "effect.subjugate": "Leave the town with its owner, who becomes your vassal; the war ends.",
+    _CAPTURE + "modifier.liberate": "Liberated us",
+    _CAPTURE + "modifier.subjugate": "Made us a vassal",
     "colonynations.command.overhaul.capture_head": "Capture choices for %1$s taking %2$s from %3$s (AI picks %4$s):",
     "colonynations.command.overhaul.capture_line": "  %1$s: %2$s, AI weight %3$s",
     "colonynations.command.overhaul.capture_refused": "  %1$s: not offered (%2$s)",

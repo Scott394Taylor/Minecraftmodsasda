@@ -2,7 +2,6 @@
   "order": 3,
   "when": "sack",
   "holds": "leave",
-  "simulatedOnly": true,
   "lootShare": 0.3,
   "levelLoss": 1,
   "killShare": 0.3,
@@ -19,6 +18,6 @@
   ],
   "aiBase": 0.3,
   "aiGoals": {
-    "raiding_and_tribute": 0.9
+    "raiding_and_tribute": 1.2
   }
 }

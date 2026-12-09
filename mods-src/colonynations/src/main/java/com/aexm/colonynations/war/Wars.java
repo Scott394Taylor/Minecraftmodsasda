@@ -796,6 +796,8 @@ public final class Wars
         out.addAll(endSwitchedOff(state, content, day, s));
         state.wars.removeIf(w -> !w.running() && day - w.endDay > KEEP_ENDED_DAYS);
         com.aexm.colonynations.overhaul.siege.SiegeCamps.prune(state);
+        // spec 10 Phase 7 part 2b (overhaul design 12.2): each town's first owner, for Liberate.
+        com.aexm.colonynations.overhaul.capture.Captures.noteOrigins(state);
         for (final Nation n : state.nations.values())
         {
             if (n.gov == null)
@@ -818,6 +820,10 @@ public final class Wars
                 out.add(makePeace(state, content, w, WHITE_PEACE, null, day, s));
                 continue;
             }
+            if (subjugated(state, content, w, day, s, out))
+            {
+                continue;
+            }
             w.score = clampScore(w.score + OCCUPATION_PER_DAY * (w.occupied.size() - w.occupiedByDefender.size()
                 + Sieges.held(state, w, w.attacker) - Sieges.held(state, w, w.defender)));
             final long age = day - w.startDay;
@@ -836,6 +842,10 @@ public final class Wars
             if (age > 0 && age % every == 0)
             {
                 out.add(engage(state, content, w, a, d, day, rng, raider));
+            }
+            if (subjugated(state, content, w, day, s, out))
+            {
+                continue;
             }
             if (age >= s.maxWarDays())
             {
@@ -1149,7 +1159,24 @@ public final class Wars
      * design 11.3, D-V143), by surrender when the siege timer ran out ({@code siege_surrendered}); the same capture, score,
      * losses and captives either way.
      */
-    static News siegeWon(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final Settlement target,
+    /**
+     * spec 10 Phase 7 part 2b (overhaul design 12.2): a Subjugate capture ends the war at once with the vassal treaty
+     * peace term, the captor the winner. True when {@code w} ended here.
+     */
+    private static boolean subjugated(final WorldState state, final Content content, final War w, final long day, final Settings s,
+                                      final List<News> out)
+    {
+        final String lord = w.running() ? com.aexm.colonynations.overhaul.capture.Captures.takeSubjugation(state, w) : null;
+        final Nation winner = lord == null ? null : state.nation(lord);
+        if (winner == null)
+        {
+            return false;
+        }
+        out.add(makePeace(state, content, w, com.aexm.colonynations.diplomacy.Subordination.VASSAL, winner, day, s));
+        return true;
+    }
+
+    public static News siegeWon(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final Settlement target,
                          final long day, final String key)
     {
         // Outposts Phase 5a (docs/outposts/design.md 9.1): an outpost changes hands instead of being occupied.

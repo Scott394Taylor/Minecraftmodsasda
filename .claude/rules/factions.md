@@ -2065,3 +2065,13 @@ paths:
   grievance rule `sack`. Config `[overhaul.capture]` enabled/razeOutcome/razePlayerColonies,
   `DiplomacyService.testCapture`; command `overhaul capture`. `OverhaulCaptureTest` (8), GameTests
   `OverhaulCaptureGameTests` (X 980000; next 990000).
+- Spec 10 Phase 7 part 2b (0.151.0-overhaul27 provisional; overhaul design 12.2, D-V151..D-V153, R-V94/95): Liberate
+  (`OverhaulRecord.origins` filled by `Captures.noteOrigins` in `Wars.day`; restores the ended founder, `Captures.drain()`
+  posted in `WarService.announce`) and Subjugate (`OverhaulRecord.subjugations`; `Wars.day` makes the `vassal_treaty`
+  peace). `Wars.siegeWon` public. `OverhaulRecord.razedBy` + `Captures.razedBy` for 08's loss cause (Capitals maps it).
+  GameTest `lootSackAndSubjugateTakeCaptivesLiberateFreesThem` (ids cncc_*).
+- Spec 10 Phase 7 part 2c (same PR as 2b; overhaul design 12.3, D-V154/155, R-V96): Sack/Raze/Liberate of REAL AI
+  colonies. `Captures.realHands` (set by `DiplomacyService.tick`), `changesColony`, `RealJob` + `drainReal()`;
+  `DiplomacyService.postCaptures(svc)` (from `WarService.announce`) posts `Captures.drain()`, hands liberated REAL
+  colonies over (`handOver`), runs `overhaul/server/CaptureColonies` (kill = removeCivilian; raze = moveSettlers to real
+  receivers + `Removal.emptyOut`, colony kept). GameTest `OverhaulRealCaptureGameTests` (X 1,010,000; next free 1,020,000).

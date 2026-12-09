@@ -82,6 +82,7 @@ public final class DiplomacyService
         com.aexm.colonynations.overhaul.diplomacy.Crises.settings = testCrises != null ? testCrises : OverhaulConfig.crisisSettings();
         com.aexm.colonynations.overhaul.siege.SiegeCamps.settings = testSieges != null ? testSieges : OverhaulConfig.siegeSettings();
         com.aexm.colonynations.overhaul.capture.Captures.settings = testCapture != null ? testCapture : OverhaulConfig.captureSettings();
+        com.aexm.colonynations.overhaul.capture.Captures.realHands = true;
         final WorldState state = svc.state();
         // Part 3d: absorbed towns become the player's once they have a colony, whatever the switches say now.
         settleAbsorbed(svc);
@@ -154,6 +155,51 @@ public final class DiplomacyService
             }
         }
         svc.markDirty();
+    }
+
+    /**
+     * Phase 7 part 2 (design 12.2, 12.3): a capture choice's faction changes (Liberate) reach 02's services and a liberated
+     * REAL colony goes to the restored faction's FakePlayer (as a confederation's); then the real-colony jobs (Sack's dead,
+     * a razed colony's refugees and emptying) run. Called by {@code WarService.announce} after each war news.
+     */
+    public static void postCaptures(final NationsService svc)
+    {
+        final java.util.List<com.aexm.colonynations.faction.Factions.Change> changes = com.aexm.colonynations.overhaul.capture.Captures.drain();
+        if (!changes.isEmpty())
+        {
+            svc.factions().post(changes);
+            for (final com.aexm.colonynations.faction.Factions.Change c : changes)
+            {
+                if (c.type() != com.aexm.colonynations.faction.Factions.Type.SETTLEMENT_JOINED)
+                {
+                    continue;
+                }
+                final com.aexm.colonynations.settlement.Settlement s = svc.state().settlement(c.other());
+                if (s != null && s.colonyId >= 0 && s.state == com.aexm.colonynations.settlement.SettlementState.REAL)
+                {
+                    try
+                    {
+                        handOver(svc, s, svc.state().nation(c.faction()));
+                    }
+                    catch (final RuntimeException e)
+                    {
+                        ColonyNations.LOGGER.error("[colonynations] overhaul: liberation hand-over of {} failed", s.name, e);
+                    }
+                }
+            }
+            svc.markDirty();
+        }
+        for (final com.aexm.colonynations.overhaul.capture.Captures.RealJob job : com.aexm.colonynations.overhaul.capture.Captures.drainReal())
+        {
+            try
+            {
+                CaptureColonies.run(svc, job);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] overhaul: capture job {} on {} failed", job.kind(), job.settlement(), e);
+            }
+        }
     }
 
     /** A real outpost goes through 05's hand-over (its hut cap too), any other colony as a Free City's. */
@@ -430,6 +476,9 @@ public final class DiplomacyService
         testSieges = null;
         testCapture = null;
         com.aexm.colonynations.overhaul.capture.Captures.settings = com.aexm.colonynations.overhaul.capture.Captures.Settings.off();
+        com.aexm.colonynations.overhaul.capture.Captures.drain();
+        com.aexm.colonynations.overhaul.capture.Captures.drainReal();
+        com.aexm.colonynations.overhaul.capture.Captures.realHands = false;
         com.aexm.colonynations.overhaul.siege.SiegeCamps.settings = com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Crises.settings = com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.off();
         com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.off();

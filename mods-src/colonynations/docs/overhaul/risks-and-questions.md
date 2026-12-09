@@ -158,6 +158,11 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V148 | Loot's "extra Conq -20" is a timed public order term on the town (-20 for 30 days), the same term Sack (-40) and refugees (-10 for 20 days) use. | this thread (Phase 7 part 2a), reading of design 12 | 12.1 |
 | D-V149 | Refugees sent to a REAL AI colony are added to its recorded population; no citizens are spawned until the REAL raze rules (part 2b). | this thread (Phase 7 part 2a) | 12.1 |
 | D-V150 | The Jarldom is the government flagged `canSack` (field `sackGovernments` of the Sack option); any datapack can add more. | this thread (Phase 7 part 2a), game design (0.1) | 12.1 |
+| D-V151 | A town's "original owner" (Liberate) is the first faction the overhaul saw holding it (`OverhaulRecord.origins`), not a history replay: 01's faction history records towns by name, which can repeat. | this thread (Phase 7 part 2b), reading of design 12 | 12.2 |
+| D-V152 | Subjugate ends the war with 01's vassal treaty peace term in `Wars.day` the same day, rather than leaving a war running between a lord and its vassal. | this thread (Phase 7 part 2b) | 12.2 |
+| D-V153 | Sack's Raiding and Tribute weight is +1.2 (was +0.9), so raiders sack simulated towns and loot real ones (where Sack is not offered) and occupy capitals. | this thread (Phase 7 part 2b), game design (0.1) | 12.2 |
+| D-V154 | Sack's dead in a real colony are removed as `Removal` removes citizens (no death message, no grave, carried items lost), adults who are not captives, jobless first. | this thread (Phase 7 part 2c) | 12.3 |
+| D-V155 | A razed real colony keeps its MineColonies colony, buildings, containers and claims (RUINS), refugees move as citizens to real receivers only; children and captives are removed with the rest. | this thread (Phase 7 part 2c), ground truth 6 | 12.3 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -255,6 +260,9 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V91 | Food days read the simulated stock; a REAL AI colony's stock is Colony Nations' record of it, not its warehouses, so its timer may not match what is in the town. | in-game check; Phase 7c. |
 | R-V92 | Raze wins an AI's choice only above about 80 grievance points against the owner, and Sack only for Raiding and Tribute factions or the Jarldom, so most AI captures stay Occupy or Loot; razes and their crises will be rare. | Phase 8 soak; AI weights in `capture_options/`. |
 | R-V93 | Loot moves 30% of a town's purse and stock each capture; a war with many captures drains the loser's towns fast (06's ruin rule may follow). | Phase 8 soak; `lootShare`. |
+| R-V94 | An AI liberates only by weight 0.2, so in practice never; Liberate matters for Scott's choice (part 7c). | Phase 8 soak; `aiBase` of `liberate`. |
+| R-V95 | Towns that changed hands before 0.150 have their owner of that day as "original owner", so a faction destroyed earlier cannot be liberated with them. | accepted; only older saves. |
+| R-V96 | A citizen moved as a refugee is a new citizen (05's R-O62: job, home, happiness history and relationships do not go with it); children are not moved. | in-game check; accepted. |
 
 ## Questions for Scott
 

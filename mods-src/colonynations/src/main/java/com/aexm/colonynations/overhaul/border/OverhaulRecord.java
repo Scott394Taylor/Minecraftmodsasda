@@ -54,6 +54,10 @@ public final class OverhaulRecord
     public Map<String, com.aexm.colonynations.overhaul.siege.SiegeRecord> sieges = new LinkedHashMap<>();
     /** Phase 7 part 2a (design 12.1): razed settlement id to the razing faction's id, for 08's loss cause. Additive. */
     public Map<String, String> razedBy = new LinkedHashMap<>();
+    /** Phase 7 part 2b (design 12.2): each settlement's first owner seen, for Liberate. Additive. */
+    public Map<String, String> origins = new LinkedHashMap<>();
+    /** Phase 7 part 2b: wars a Subjugate ended (war id to the captor, the lord), waiting for {@code Wars.day}'s peace. Additive. */
+    public Map<String, String> subjugations = new LinkedHashMap<>();
     /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
     public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
@@ -109,6 +113,10 @@ public final class OverhaulRecord
         sieges.values().forEach(com.aexm.colonynations.overhaul.siege.SiegeRecord::repair);
         if (razedBy == null) razedBy = new LinkedHashMap<>();
         razedBy.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (origins == null) origins = new LinkedHashMap<>();
+        origins.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (subjugations == null) subjugations = new LinkedHashMap<>();
+        subjugations.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
         diplomacy.repair();
     }

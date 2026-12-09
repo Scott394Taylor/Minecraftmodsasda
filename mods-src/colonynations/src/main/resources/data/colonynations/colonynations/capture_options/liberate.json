@@ -1,0 +1,9 @@
+{
+  "order": 5,
+  "when": "liberate",
+  "holds": "liberate",
+  "opinion": 40,
+  "opinionDays": 120,
+  "captives": "free",
+  "aiBase": 0.2
+}
