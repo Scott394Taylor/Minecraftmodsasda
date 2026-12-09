@@ -1,0 +1,12 @@
+<!-- Colony Trade: name entry shown when a player who already owns a colony right-clicks a new town hall. -->
+<window size="260 130" pause="false" lightbox="true">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="260 130" pos="0 0"/>
+    <text id="title" pos="10 10" size="240 12" color="black" textalign="MIDDLE" label="$(colonytrade.found.title)"/>
+    <text id="info" pos="10 26" size="240 30" color="black" textscale="0.8" wrap="true"/>
+    <text id="namelabel" pos="10 62" size="80 12" color="black" label="$(colonytrade.found.name)"/>
+    <input id="colonyname" pos="90 58" size="160 18" maxlength="64"/>
+    <button id="found" pos="20 95" size="100 20" label="$(colonytrade.found.confirm)"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png" color="black"/>
+    <button id="cancel" pos="140 95" size="100 20" label="$(gui.cancel)"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png" color="black"/>
+</window>

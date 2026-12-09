@@ -1,0 +1,10 @@
+<!-- The Trade bookmark added to every MineColonies town hall page. Positions are re-laid out in code
+     (TownHallTabs) so all bookmarks fit on the book. -->
+<window>
+    <image id="colonytrade0" pos="56 241" size="31 14" source="minecolonies:textures/gui/bookmark_short_ribbon_05.png"/>
+    <button id="colonytradeExt" pos="-17 241" size="104 14" source="minecolonies:textures/gui/bookmark_medium_ribbon_05.png" visible="false"
+            label="$(colonytrade.gui.tab)"
+            textalign="MIDDLE_LEFT" textcolor="White" textoffset="8 1"/>
+    <button id="colonytrade" size="17 17" pos="62 239" onHoverId="colonytradeExt"
+            source="minecolonies:textures/gui/red_wax_arrow_round.png"/>
+</window>

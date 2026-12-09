@@ -1,0 +1,43 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/Scott394Taylor/Minecraftmodsasda/issues"
+
+[[mods]]
+modId = "colonytrade"
+version = "${file.jarVersion}"
+displayName = "Colony Trade"
+authors = "Scott (Arcanus Ex Machina personal build)"
+description = '''
+Lets one player found several MineColonies settlements in the same world and trade
+resources between their warehouses from a new Trade tab in the town hall.
+Built only on MineColonies' public API and NeoForge events (no mixins).
+'''
+
+[[dependencies.colonytrade]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.200,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonytrade]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonytrade]]
+modId = "minecolonies"
+type = "required"
+versionRange = "[1.1.1000,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.colonytrade]]
+modId = "blockui"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
