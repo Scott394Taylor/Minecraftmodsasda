@@ -2224,7 +2224,9 @@ colony 400 blocks away, the razed colony stays with nobody, the settlement is a 
 **AI sieges of a player's colony (design 11.1, last item; D-V156, D-V157).** Config `[overhaul.sieges]` gains
 `playerColonies` (true) and `indemnity` (0.2, 0..1). In 01's AI-against-player engagement (`Wars.engage`), when no joint
 project or outpost is the target and the AI side is ahead (p >= 0.5), the AI camps around the player's colony nearest
-its capital (`SiegeCamps.besiegeColony`, 01's raid target; or keeps its camp there). The engagement stays a field
+its capital that is not an outpost (`SiegeCamps.besiegeColony`, target `Wars.campTarget`; or keeps its camp there; a
+player's outpost is besieged and taken only by 05's rules, `Sieges.besiegeOutpost` and `Fates`, D-V160). Like every
+AI-against-player engagement it needs 01's `government.war.againstPlayers` (default off, D-G15). The engagement stays a field
 battle: no assault, no block damage. A raid of that AI on the colony keeps the camp standing (`SiegeCamps.engaged`);
 the camp lapses as any other (11.3) when the AI stops being ahead. Timer = 11.1's with 10 food days (D-V156), so with no
 guards 7 days, a Military governor x 1.2, an unblockaded harbour x 2. When the days reach the timer, `Wars.surrendered`:

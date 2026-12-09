@@ -316,7 +316,9 @@ public final class SiegeCamps
      */
     public static SiegeRecord besiegeColony(final WorldState state, final War w, final Nation ai, final Settlement colony, final long day)
     {
+        // A player's outpost is besieged and taken by the Outposts rules (Sieges.besiegeOutpost, Fates), never camped here.
         if (!settings.enabled() || !settings.playerColonies() || ai == null || colony == null || !ai.isAi() || !playerColony(state, colony)
+            || com.aexm.colonynations.outpost.Outposts.isOutpost(colony)
             || colony.state == SettlementState.RUIN || com.aexm.colonynations.war.Wars.occupied(state, colony.id))
         {
             return null;

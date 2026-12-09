@@ -204,7 +204,15 @@ public final class TownHallPages
         }
         out.add(LedgerBlock.link(Component.translatable("colonynations.gov.title.captives"), new LinkId(Chapter.WAR, "captives", "").toString()));
         // spec 10 Phase 7 part 3 (overhaul design 11.4, 12.4): siege camps and capture choices.
-        com.aexm.colonynations.overhaul.ledger.SiegePage.coverLines(c, out);
+        // Wrapped (Ledger's ask): a failure there must not break the War cover.
+        try
+        {
+            com.aexm.colonynations.overhaul.ledger.SiegePage.coverLines(c, out);
+        }
+        catch (final RuntimeException e)
+        {
+            com.aexm.colonynations.ColonyNations.LOGGER.warn("[colonynations] ledger: siege cover lines skipped: {}", e.toString());
+        }
         out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.war.room"), LedgerBlock.MUTED));
         return new PageSnapshot(Component.translatable("colonynations.ledger.chapter.war"), out);
     }

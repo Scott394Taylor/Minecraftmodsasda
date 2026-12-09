@@ -139,6 +139,31 @@ class OverhaulPlayerSiegeTest
     }
 
     @Test
+    void aPlayersOutpostIsNeverCampedItFollowsTheOutpostRules()
+    {
+        final WorldState state = world();
+        final Nation a = faction(state, "a", 5, 0);
+        final Nation p = PlayerWarsTest.player(state, "p", 2000, 7);
+        final War w = war(state, a, p);
+        // An outpost of the player's, nearer the AI's capital than the player's colony.
+        final Settlement outpost = new Settlement();
+        outpost.id = "p_outpost";
+        outpost.nation = p.id;
+        outpost.name = "Outpost";
+        outpost.dimension = state.settlement(p.capital).dimension;
+        outpost.x = 500;
+        outpost.z = state.settlement(p.capital).z;
+        outpost.state = com.aexm.colonynations.settlement.SettlementState.REAL;
+        outpost.colonyId = 8;
+        outpost.kind = com.aexm.colonynations.outpost.Outposts.KIND;
+        state.settlements.put(outpost.id, outpost);
+        p.settlements.add(outpost.id);
+        SiegeCamps.settings = SiegeCamps.Settings.defaults();
+        assertNull(SiegeCamps.besiegeColony(state, w, a, outpost, DAY + 1), "an outpost is not camped");
+        assertEquals(p.capital, Wars.campTarget(state, p, a).id, "the camp goes to the colony, not the nearer outpost");
+    }
+
+    @Test
     void aPlayersCaptureWaitsForItsChoice()
     {
         Captures.settings = Captures.Settings.defaults();

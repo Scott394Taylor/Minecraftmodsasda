@@ -167,6 +167,7 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V157 | "20% of the faction's 30-day income" = 0.2 x 30 x 06's average daily income over the books' last 30 days (`EconomyDay.income`; fewer days when the books are younger). It is a due the player pays by action (06's design 2.5), not taken from him. | this thread (Phase 7 part 3), reading of design 11.1 | 11.4 |
 | D-V158 | A player's capture takes no captives: 01's captives come from a simulated town's siege casualties, and a real colony loses nobody to them. Occupy still frees the captives its owner held there. | this thread (Phase 7 part 3) | 12.4 |
 | D-V159 | A player's capture choice waits `decideDays` (3) Colony Nations days in the Ledger's War chapter, the town occupied meanwhile; not chosen in time, Occupy applies. Only the Sovereign or a Lord chooses. | this thread (Phase 7 part 3), game design (0.1) | 12.4 |
+| D-V160 | A siege camp never forms around a player's outpost: the camp goes to the player's nearest real colony that is not an outpost (`Wars.campTarget`), and `SiegeCamps.besiegeColony` refuses an outpost, so an outpost keeps 05's `mayTake` and last-settlement rules (`Sieges.besiegeOutpost`, `Fates.capturedInWar`). Asked by the Outposts thread. | Outposts thread, this thread (Phase 7 part 3) | 11.4 |
 ## Risks
 
 | Id | Risk | Mitigation |

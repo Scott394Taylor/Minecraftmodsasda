@@ -1063,7 +1063,7 @@ public final class Wars
             if (besieger.isAi())
             {
                 Settlement colony = com.aexm.colonynations.overhaul.siege.SiegeCamps.camp(state, w, besieger, player);
-                colony = colony != null ? colony : raidTarget(state, player, besieger);
+                colony = colony != null ? colony : campTarget(state, player, besieger);
                 if (colony != null)
                 {
                     com.aexm.colonynations.overhaul.siege.SiegeCamps.besiegeColony(state, w, besieger, colony, day);
@@ -1670,6 +1670,20 @@ public final class Wars
     }
 
     /** The colony an AI raids: the player's real colony nearest the AI's capital, in its dimension. */
+    /** Part 3 (overhaul design 11.4): the player's real colony nearest {@code ai}'s capital that is not an outpost (outposts follow Fates). */
+    static Settlement campTarget(final WorldState state, final Nation player, final Nation ai)
+    {
+        final Settlement home = state.settlement(ai.capital);
+        if (home == null)
+        {
+            return null;
+        }
+        return Factions.holdings(state, player).stream()
+            .filter(x -> x.state == SettlementState.REAL && x.colonyId >= 0 && home.dimension.equals(x.dimension)
+                && !com.aexm.colonynations.outpost.Outposts.isOutpost(x))
+            .min(Comparator.comparingDouble((Settlement x) -> Math.hypot(x.x - home.x, x.z - home.z)).thenComparing(x -> x.id)).orElse(null);
+    }
+
     static Settlement raidTarget(final WorldState state, final Nation player, final Nation ai)
     {
         final Settlement home = state.settlement(ai.capital);
