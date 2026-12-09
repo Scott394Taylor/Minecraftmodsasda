@@ -341,6 +341,36 @@ GameTest "runs off the main thread".
 
 ---
 
+### 1.7 As built (Phase 8 part 4): AI factions settle neighbouring regions (D-V164)
+
+Scott's choice after the in-game soak (decision card 2026-12-09, "Settle neighbouring regions"): under D-V17 a planned
+town joins a faction only in a neutral region bordering one it holds, and the site planner's towns stand about 1,500
+blocks apart, so in the soak 51 factions each kept their one town for 205 days (18.3). Now each AI faction expands
+region by region on its own.
+
+- **Who and when** (pure `overhaul/region/Expansion`): every AI faction that is not a minor faction, has not ended and
+  is under Founding's settlement cap (maxSettlements x its founding reach, the same cap `Founding.joinable` uses), once
+  every `intervalDays` (10) days, staggered by faction id (`Expansion.due`). Each due faction proposes one region a day.
+- **Which region**: of the regions bordering one where the faction has a standing non-outpost settlement (in its
+  capital's dimension), the neutral ones (no holder), not kept for a minor faction (`MinorFactions.candidate`), not
+  planned or rejected for it before, not forbidden by a border promise (`Promises.forbids`): the highest suitability,
+  then the site nearest its capital, then the lower id. One region goes to one faction a day.
+- **Where**: at the region's site (`RegionRecord.siteX/siteZ`, the chunk centre). If the site's own region cell is not
+  generated yet, the site watcher asks for it (`RegionService.request`) and waits up to 48,000 ticks (two days at normal
+  speed); then the proposal is dropped and the faction tries again on its next due day.
+- **Checks** (`worldgen/SiteWatcher.planExpansion`, then `consider`, as for any regional site, keys `x:<dim>|<region>|
+  <faction>`): no other settlement within `minDistance` (200 blocks; regions already keep one settlement each, and
+  neighbouring sites can be 256 blocks apart, so the planner's 600 would refuse many), no colony within
+  `minColonyDistance`, the generator screen (the site may move to better land nearby) and unexplored land
+  (`existingWorldMode`). Before founding, `Expansion.mayStill` checks again that the faction still expands and the final
+  spot is ADJACENT (or its outpost's region); otherwise the key is rejected with "faction".
+- **Founding** (`Founding.foundFor`): the town takes the faction's culture (no biome draw) and joins it without the join
+  roll; tier and template as any town, Capitals' joiner clamp and the government's planned style as in the joining
+  branch, history EXPANDED with the faction's found_settlement goal.
+- Like all site planning it runs only while a player is online (the planner's existing rule). Config section
+  `overhaul.expansion`: `enabled` (true), `intervalDays` (10, 1..200), `minDistance` (200, 64..10,000); off with regions
+  off and on GameTest servers (`autoPlan` false). Tests `ExpansionTest` (8, with the border wait of 18.3).
+
 ## 2. Borders inside regions (culture)
 
 The region is political ownership; the culture border is the land the settlement actually holds: where trespass, entry
@@ -2638,4 +2668,32 @@ regions. No province was ever whole and no Free City formed, so neither Public O
 break-away were exercised here. The soak still shows the region and province rules run every day for 200 days with 12
 factions and 6 minors without breaking the money check, in under 15 ms a day. Expansion, provinces and Free Cities are
 measured in the in-game soak on Scott's PC (roadmap), not tuned from this one.
+
+### 18.3 The in-game soak on Scott's PC (2026-12-09) and what it changed
+
+Scott ran 0.153.0-overhaul29 in MineColonies Addons Test: a new world ("Soak 153") with a repeating command block
+adding 600 ticks of day time every 40 ticks, to day 205 (about seven minutes), then `/colonynations overhaul perf` and
+`/tick query`; the numbers below were read from the world's `latest.log` and save afterwards.
+
+| Measure | Result |
+|---|---|
+| Frame rate (client, Scott's F3) | 190 to 200 fps throughout |
+| Server tick | mean 7.3 ms (P50 7.2, P95 8.5, P99 11.3) |
+| Worst spec 10 tick | 18.5 ms, once (`region.plan`); "Can't keep up" 4 times, all in the first 2.5 minutes |
+| Region generation | 3.86 ms a parcel, about 12.6 s a cell on the worker thread; 136 regions, 68 provinces |
+| Factions | 51 AI factions (3 minor), each one ABSTRACT town |
+| Diplomacy | 207 treaties, 15 wars (2 running), 1 siege, 1 decree, 42 governors, 0 crises, 0 Free Cities |
+| Reliability | 37.6 to 100 |
+| Culture borders | never started: the migration was still waiting for 49 settlement cells |
+
+Two findings changed the code in Phase 8 part 4:
+
+- **No faction grew** (R-V102): see 1.7 (D-V164).
+- **Borders never started** (D-V163): `BorderService.migrate` waited for the region cell of every settlement, and in a
+  fast soak the cells arrive slower than towns are planned. Now it waits at most `overhaul.borders.migrateWaitDays`
+  (1 day; -1 waits forever, the old rule) after it started (`MigrationRecord.waitOver`), then moves the dimension to
+  culture borders with the cells it has. Chunks in cells not generated yet stay with the faction as overflow of its
+  nearest settlement and are sorted into their region when the cell arrives (`BorderMap.update`), so nothing is lost.
+
+Not changed: the one 18.5 ms tick (R-V103); Allegiance and crises (R-V101) wait for a soak in which factions grow.
 

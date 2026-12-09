@@ -59,6 +59,16 @@ public final class MigrationRecord
         return FAILED.equals(status);
     }
 
+    /**
+     * Phase 8 part 4 (design 15, D-V163): the move stops waiting for region cells once {@code waitDays} Colony Nations days
+     * have passed since it started; chunks in cells still not generated are then kept as overflow of their faction's
+     * nearest settlement and sorted into its region when the cell arrives. {@code waitDays} below 0 waits for every cell.
+     */
+    public boolean waitOver(final long today, final int waitDays)
+    {
+        return waitDays >= 0 && startedDay >= 0 && today - startedDay >= waitDays;
+    }
+
     public void repair()
     {
         if (version < 1) version = VERSION;
