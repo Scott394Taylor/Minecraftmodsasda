@@ -67,6 +67,20 @@ class FactionSoakTest
         "jadecourt", Set.of("c:is_jungle", "c:is_wet/overworld"));
     private static final int SPACING = 3000;
     private static final int CAP = 200;
+
+    /**
+     * spec 10 Phase 8 (docs/overhaul/design.md 18): an extra layer of daily rules. {@code setup} runs once after the ten
+     * factions are founded, {@code day} at the end of each day before the money check, so its cost is in the day's time.
+     * Null (the default) changes nothing; {@code OverhaulSoakTest} sets it and puts it back.
+     */
+    interface Layer
+    {
+        void setup(WorldState state, Content content, List<Nation> factions, long seed);
+
+        void day(WorldState state, Content content, long day);
+    }
+
+    static volatile Layer layer;
     private static final int FORCED_WAR_DAY = 31;
     /**
      * Capitals Phase 7 part 1: with forced {@code capture_capital} wars, on this day each of the five attackers also takes
@@ -124,7 +138,7 @@ class FactionSoakTest
     }
 
     /** A capital of {@code culture} at (x, z): the first site roll whose biome draws that culture founds a new faction. */
-    private static Nation capital(final WorldState state, final Content content, final String culture, final String government, final List<String> terrain,
+    static Nation capital(final WorldState state, final Content content, final String culture, final String government, final List<String> terrain,
                                   final int x, final int z, final long salt)
     {
         final Founding.Settings alone = new Founding.Settings(0, 3000, 4, 0.3, 0.1, 100_000);
@@ -280,6 +294,12 @@ class FactionSoakTest
         {
             com.aexm.colonynations.government.Treasury.income(state, leader, HEAD_START_FUNDS, state.day, com.aexm.colonynations.economy.treasury.Category.ADMIN);
             state.settlement(leader.capital).population += HEAD_START_PEOPLE;
+        }
+        if (layer != null)
+        {
+            layer.setup(state, content, factions, seed);
+            // the layer's factions are the soak's own: a town joining one is a join, not a new faction to unclaim
+            ids.addAll(state.nations.keySet());
         }
         // Balance of Power Phase 4: what the pipeline did (only when on)
         final Map<String, Double> powerStats = new TreeMap<>();
@@ -709,6 +729,10 @@ class FactionSoakTest
             if (!"tribute".equals(forcedGoal) || capitals)
             {
                 money(state, day, factions, capitalStats, day == days);
+            }
+            if (layer != null)
+            {
+                layer.day(state, content, day);
             }
             // Emerald Economy (design 2.2): every emerald the factions and towns hold is explained by the ledger, every day
             assertEquals(0, com.aexm.colonynations.economy.treasury.MoneySupply.drift(state), 0.05,

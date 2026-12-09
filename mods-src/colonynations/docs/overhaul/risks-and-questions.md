@@ -168,6 +168,7 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V158 | A player's capture takes no captives: 01's captives come from a simulated town's siege casualties, and a real colony loses nobody to them. Occupy still frees the captives its owner held there. | this thread (Phase 7 part 3) | 12.4 |
 | D-V159 | A player's capture choice waits `decideDays` (3) Colony Nations days in the Ledger's War chapter, the town occupied meanwhile; not chosen in time, Occupy applies. Only the Sovereign or a Lord chooses. | this thread (Phase 7 part 3), game design (0.1) | 12.4 |
 | D-V160 | A siege camp never forms around a player's outpost: the camp goes to the player's nearest real colony that is not an outpost (`Wars.campTarget`), and `SiegeCamps.besiegeColony` refuses an outpost, so an outpost keeps 05's `mayTake` and last-settlement rules (`Sieges.besiegeOutpost`, `Fates.capturedInWar`). Asked by the Outposts thread. | Outposts thread, this thread (Phase 7 part 3) | 11.4 |
+| D-V161 | No Grand Council in Phase 8: Scott chose "Skip it for now" (decision card, 2026-12-09). Design 10.2 stays a documented idea; nothing built. | Scott | 10.2, 18 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -271,6 +272,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V97 | Interdiction's "output x 0.75" for a besieged player colony is not built: Colony Nations has no hook on a player colony's output. Caravans are still stopped by 01's interdiction. | Phase 8, or drop. |
 | R-V98 | An AI camps only around the player's colony nearest its capital (01's raid target); after that colony gives in (held until the peace) no other colony of his is besieged in the same war. | Phase 8 soak; in-game check. |
 | R-V99 | The siege and capture Ledger pages and their alerts are unseen in game; the GameTest builds the pages with no player online. | in-game check. |
+| R-V100 | The unit-test soak (design 18) has no regions or provinces, no real colonies, no player and no client: "regions settled", "provinces completed" and frame time are not measured there. Part 2 (a synthetic region store) and the in-game soak on Scott's PC cover them. | Medium | Part 2; in-game soak with Scott |
+| R-V101 | In 600 soak days (3 seeds x 200): 0 Coalition Crises, 0 Free Cities, 3 or 4 promise requests a run and none kept or broken, 0 to 5 wars. Crises need a raze, and the AI picked Occupy or Subjugate. The lowest Allegiance of a town not a capital was 55.6 (break-away at 0): the formula reaches 0 only for a conquered town with foreign towns within 64 chunks, and the soak's capitals are about 187 chunks apart. Measure on a denser world with regions (part 2) before tuning. Balance pass to decide whether the AI should raze or break away more. | Medium | Phase 8 balance pass |
 
 ## Questions for Scott
 
