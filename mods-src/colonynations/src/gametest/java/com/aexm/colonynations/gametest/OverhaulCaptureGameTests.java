@@ -332,6 +332,8 @@ public final class OverhaulCaptureGameTests
             // Subjugate: e's last town (subjugate 1.6, occupy at a capital 1.5).
             na.goal = "mineral_wealth";
             na.goal2 = null;
+            // A faction runs one war of its own at a time (Wars.check "busy"), so the war with d ends here.
+            w.endDay = day;
             final Wars.Declaration dec2 = Wars.declare(state, content, na, ne, null, "tribute", day, Wars.Settings.defaults(), (k, p, q) -> true);
             check(dec2.refused() == null, "no war with e: " + dec2.refused());
             final War w2 = dec2.war();

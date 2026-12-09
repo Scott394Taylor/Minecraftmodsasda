@@ -74,6 +74,7 @@ public final class OverhaulRealCaptureGameTests
         int wait;
         long nextId = -1;
         final List<IColony> colonies = new ArrayList<>();
+        final List<long[]> forced = new ArrayList<>();
 
         Scenario(final ServerLevel level)
         {
@@ -216,6 +217,21 @@ public final class OverhaulRealCaptureGameTests
             return s;
         }
 
+        private void forceLoad(final int x, final int z, final int radius)
+        {
+            final int cx = x >> 4;
+            final int cz = z >> 4;
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    level.setChunkForced(cx + dx, cz + dz, true);
+                    level.getChunk(cx + dx, cz + dz);
+                    forced.add(new long[] {cx + dx, cz + dz});
+                }
+            }
+        }
+
         private Settlement simulated(final WorldState state, final Nation n, final String id, final int x)
         {
             final Settlement s = settlement(state, n, id, x);
@@ -226,6 +242,9 @@ public final class OverhaulRealCaptureGameTests
 
         private Settlement real(final WorldState state, final Nation n, final String id, final int x, final int people)
         {
+            // MineColonies spawns a citizen only where the chunk is loaded (CitizenManager#spawnOrCreateCivilian,
+            // WorldUtil.isEntityBlockLoaded), so keep the colony's chunks loaded while the test runs.
+            forceLoad(x, Z, 2);
             final BlockPos home = new BlockPos(x, TerrainProbe.baseHeight(level, x, Z), Z);
             final IColony colony = IColonyManager.getInstance().createColony(level, home, FakeOwners.get(level, n), id, "Caledonia");
             check(colony != null, "colony " + id + " was not created");
@@ -265,6 +284,11 @@ public final class OverhaulRealCaptureGameTests
                     ColonyNations.LOGGER.warn("[colonynations-test] real capture: could not delete colony {}: {}", colony.getID(), e.toString());
                 }
             }
+            for (final long[] c : forced)
+            {
+                level.setChunkForced((int) c[0], (int) c[1], false);
+            }
+            forced.clear();
             state.wars.removeIf(w -> ALL.contains(w.attacker) || ALL.contains(w.defender));
             state.grievances.removeIf(g -> ALL.contains(g.holder) || ALL.contains(g.target));
             state.overhaul.diplomacy.grievances.values().removeIf(g -> ALL.contains(g.holder) || ALL.contains(g.target));
