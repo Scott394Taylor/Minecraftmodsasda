@@ -1,4 +1,7 @@
 {
   "parent": "minecolonies:block/blockhutuniversity",
-  "render_type": "minecraft:cutout"
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "transp": "colonynations:block/transparent"
+  }
 }

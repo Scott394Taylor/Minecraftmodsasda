@@ -2000,3 +2000,21 @@ and news of a lost capital. So:
 - Raze (spec 10 PR #181): a capital an enemy razed into a ruin (`Captures.razedBy`, saved in `OverhaulRecord.razedBy`)
   is lost as `destroyed`, by the razer, instead of `abandoned` (D-C95).
 - Tests: `CapitalsTest#aRestoredFactionLosesNothing`, `#aRazedCapitalWasDestroyedByTheRazer` (pure).
+
+### 15.30 Fixes from Scott's soak world "Soak 153" (0.154.0-capitals15, 2026-12-09)
+
+Read from the soak's `latest.log` (MineColonies Addons Test, 0.153.0-overhaul29), reported by the spec 10 thread:
+- **Fortress pack not generated.** `Files.move` of the staged pack folder (`<game folder>/colonynations/capitalgen/...`
+  to `<game folder>/blueprints/...`) failed with `AccessDeniedException`, so the Fortress capital fell back to the
+  shipped packs. Windows refuses to rename a folder while another program (an antivirus or search indexer, most likely;
+  not proven) has a file in it open. `GenPack.place` now tries the move again after 0.1, 0.25, 0.5, 1 and 2 s, then
+  copies the pack file by file with the index last (a folder without it is never taken for a finished pack) and deletes
+  the staged copy as far as it can. All of it runs on the generator thread (15.22), never in a server tick. The staged
+  folder left by the soak is deleted at the next generation of that pack (`deleteTree(tmp)` at the start), R-C79.
+- **Missing texture warnings** for `blockhutobservatory` and `blockhutluxuryworkshop` (4 facings and the item): their
+  MineColonies parents `blockhutuniversity` and `blockhutdyer` use `map/map_icons` as a transparent texture `transp`
+  (MineColonies `models/block/blockhutuniversity.json`:27 and `blockhutdyer.json`:15 at tag v1.21.1-1.1.1420), a
+  texture vanilla 1.21.1 no longer has. Our models now point `transp` at our own empty 16 x 16 texture
+  `colonynations:block/transparent` (`tools/textgen/capitals_core.py` `MAP_ICONS_PARENTS` for the core huts; the
+  Luxury Workshop's hand-written models). MineColonies' own huts of those shapes still log it (upstream, not ours).
+- Tests: `GenPackTest#aRefusedMoveIsRetriedThenCopied` (pure).

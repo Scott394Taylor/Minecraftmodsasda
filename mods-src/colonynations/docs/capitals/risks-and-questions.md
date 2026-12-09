@@ -199,6 +199,7 @@ reviews the blueprints in game himself. Q-C1 to Q-C3 stay open with their defaul
 | R-C76 | Taking a worker for the leader seat leaves that job empty until MineColonies hires someone else; in a small town that can be the farmer or builder for a while | watched in game; the keeper prefers the seat holder and jobless adults first |
 | R-C77 | A future MineColonies may clear `IModelTypeRegistry` or check model ids; then a leader could render without a model. Today the registry is a never-cleared map (`ModelTypeRegistry.java` at tag v1.21.1-1.1.1420) and the look falls back to the aristocrat model while `ModModelTypes.CUSTOM` is unset | watched at each MineColonies bump; `capitals.aiLeaderLook` off returns the stock aristocrat |
 | R-C78 | The skins are unseen in game; the hat layer (crowns, turbans) is drawn 0.5 px proud of the head and may look odd from some angles | in-game check (design 15.27) |
+| R-C79 | A runtime pack folder that Windows will not let us rename is copied instead (design 15.30); the cause of the refusal in Scott's soak (another program holding the folder) is not proven | in-game: Fortress pack generated on the next start; log shows no AccessDeniedException |
 
 ### Generator and content
 
