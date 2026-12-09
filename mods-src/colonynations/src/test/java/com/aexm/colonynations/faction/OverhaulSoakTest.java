@@ -70,6 +70,8 @@ class OverhaulSoakTest
         final Set<String> freeCities = new HashSet<>();
         final Set<String> suzerains = new HashSet<>();
         long worstNanos;
+        double lowestAllegiance = 100;
+        String lowestWhere = "";
         int minorsFounded;
         WorldState last;
 
@@ -123,6 +125,16 @@ class OverhaulSoakTest
                     }
                 }
             }
+            for (final Map.Entry<String, com.aexm.colonynations.overhaul.order.OrderRecord> e : state.overhaul.orders.entrySet())
+            {
+                final Settlement t = state.settlement(e.getKey());
+                final Nation n = t == null || t.nation == null ? null : state.nation(t.nation);
+                if (n != null && !e.getKey().equals(n.capital) && e.getValue().allegiance < lowestAllegiance)
+                {
+                    lowestAllegiance = e.getValue().allegiance;
+                    lowestWhere = "day " + day + (e.getValue().captured >= 0 ? " captured" : "");
+                }
+            }
             for (final Crisis c : state.overhaul.diplomacy.crises)
             {
                 crises.add(c.id);
@@ -172,6 +184,7 @@ class OverhaulSoakTest
             r.put("captures by choice", byChoice);
             r.put("grievance pairs at the end", s.overhaul.diplomacy.grievances.size());
             r.put("worst overhaul day ms (after day 1)", worstNanos / 1e6);
+            r.put("lowest Allegiance of a town not a capital", Math.round(lowestAllegiance * 10) / 10.0 + " (" + lowestWhere + ")");
             return r;
         }
     }

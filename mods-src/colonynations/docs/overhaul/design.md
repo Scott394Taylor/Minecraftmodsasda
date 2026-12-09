@@ -2588,14 +2588,18 @@ emerald explained by the ledger), the overhaul's own day under 50 ms; the same s
 | Suzerain pairs seen | 11 | 12 | 10 |
 | Grievances raised (events) / pairs at the end | 479 / 4 | 746 / 7 | 559 / 8 |
 | AI denouncements | 0 | 30 | 15 |
-| Promises kept / broken | 0 / 0 | 0 / 0 | 0 / 0 |
+| Promises asked / kept / broken | 4 / 0 / 0 | 3 / 0 / 0 | 4 / 0 / 0 |
+| Lowest Allegiance of a town not a capital | 55.9 (day 99) | 56.1 (day 107) | 55.6 (day 17) |
 | Worst spec 10 day after day 1 (ms) | 11.4 | 12.7 | 3.0 |
 | Spec 10 time over 200 days (ms) | 498 | 280 | 268 |
 
 Readings (R-V101): no crisis without a raze (none was chosen: AI captures picked Occupy and Subjugate). No town's
-Allegiance reached the break-away line, so no Free City; why is for the balance pass (this soak has no regions or culture
-borders). No promises: an AI asks only about an outpost near its border, settling near its border or missionaries
-(`Promises.aiAsk`), and this soak runs no outposts, religion or border settling. Wars are 01's rate (D-G21, R-G20). The harness bug found on the way (the base soak unclaimed any
+Allegiance came near the break-away line (0, `OrderDay`; the other way out, a province at Public Order -100, needs
+provinces): the lowest was 55.6. By the formula (4.1) a town falls that far only when conquered (-25 for 30 days) with
+foreign towns pressing within 64 chunks (up to -30), and this soak's capitals stand 3000 blocks (about 187 chunks)
+apart; part 2 measures it on a denser world with regions before any tuning. Promises: AI factions asked 3 or 4 a run
+(`Promises.aiAsk`: an outpost near its border, settling near its border, missionaries); none was promised and then kept
+or broken in 200 days. Wars are 01's rate (D-G21, R-G20). The harness bug found on the way (the base soak unclaimed any
 faction not among its ten, so a town joining an added faction deleted that faction and its money) is fixed in the hook:
 the layer's factions count as the soak's own.
 
