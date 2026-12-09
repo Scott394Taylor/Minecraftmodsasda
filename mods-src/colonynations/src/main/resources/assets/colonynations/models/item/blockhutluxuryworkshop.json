@@ -1,3 +1,6 @@
 {
-  "parent": "minecolonies:item/blockhutdyer"
+  "parent": "minecolonies:item/blockhutdyer",
+  "textures": {
+    "transp": "colonynations:block/transparent"
+  }
 }

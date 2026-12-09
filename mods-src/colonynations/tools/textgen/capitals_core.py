@@ -305,6 +305,13 @@ JOB_NAMES = {
 }
 
 
+# MineColonies 1.1.1420 hut models that use "map/map_icons" (gone from vanilla 1.21.1) as a transparent texture "transp"
+# (models/block/<name>.json at tag v1.21.1-1.1.1420); our models of them point "transp" at our own empty texture, so
+# the game logs no missing texture and draws nothing there.
+MAP_ICONS_PARENTS = {"blockhutbeekeeper", "blockhutcombatacademy", "blockhutdyer", "blockhutfletcher", "blockhutuniversity"}
+TRANSPARENT = {"transp": "colonynations:block/transparent"}
+
+
 def block(b):
     return "blockhut" + b.replace("_", "")
 
@@ -321,10 +328,13 @@ def write_huts(res, lang, write_json):
         write_json(os.path.join(res, "assets", "colonynations", "blockstates", bl + ".json"), {"variants": {
             f"facing={f}": {"model": f"colonynations:block/{bl}", "y": y}
             for f, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270))}})
-        write_json(os.path.join(res, "assets", "colonynations", "models", "block", bl + ".json"),
-                   {"parent": f"minecolonies:block/{model}", "render_type": "minecraft:cutout"})
-        write_json(os.path.join(res, "assets", "colonynations", "models", "item", bl + ".json"),
-                   {"parent": f"minecolonies:item/{model}"})
+        block_model = {"parent": f"minecolonies:block/{model}", "render_type": "minecraft:cutout"}
+        item_model = {"parent": f"minecolonies:item/{model}"}
+        if model in MAP_ICONS_PARENTS:
+            block_model["textures"] = dict(TRANSPARENT)
+            item_model["textures"] = dict(TRANSPARENT)
+        write_json(os.path.join(res, "assets", "colonynations", "models", "block", bl + ".json"), block_model)
+        write_json(os.path.join(res, "assets", "colonynations", "models", "item", bl + ".json"), item_model)
         write_json(os.path.join(res, "data", "colonynations", "recipe", bl + ".json"), {
             "type": "minecraft:crafting_shaped", "category": "misc",
             "key": {"B": {"item": centre}, "T": {"item": "structurize:sceptergold"}, "X": {"tag": "minecraft:planks"}},
