@@ -609,7 +609,8 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
 - **Server budgets measured** (design 8): GameTest `LedgerPerfGameTests.ledgerPagesMeetTheServerBudgets` puts a player
   faction that has met 40 AI factions of 3 settlements each into the save, then builds every registered page without an
   entity, 5 factions' overview and settlements pages, all 26 index letters and two broad searches, once to warm up and
-  once measured. Each page must arrive under 32 KB (`PageSnapshot.MAX_BYTES`; a larger one is trimmed and the test
+  then measured as the best of three builds (since 2026-12-09: one runner pause once made index/letter/j take
+  58.9 ms, run 48199029363). Each page must arrive under 32 KB (`PageSnapshot.MAX_BYTES`; a larger one is trimmed and the test
   reports which) and build in under 50 ms times the runner's speed factor (half the spec's 100 ms for opening the
   book). Measured on CI (PR 157, run 48112598877, runner
   calibration 2,099 us against the 2,900 us reference, limits x 1.00): 104 pages built in 40.34 ms in all; the slowest
