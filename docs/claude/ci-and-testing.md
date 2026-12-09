@@ -20,6 +20,9 @@ workflow at all.
 ## Running CI from a local session (step by step)
 
 Long runs go to GitHub Actions (Scott's choice, 2026-12-05), so this is the normal way to build and test.
+The repo is public since 2026-12-07, so standard GitHub-hosted runners cost nothing. If a job ever shows zero steps
+and a check-run annotation about "recent account payments" or a "spending limit", Actions is blocked by billing: ask
+Scott, because fixing that costs money.
 
 1. Commit on a branch and push it: `git push -u origin <branch>`.
 2. Open a PR to `main` that touches the addon's folder; the addon's workflow starts on its own. To run it on a branch
