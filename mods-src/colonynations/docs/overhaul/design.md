@@ -2603,3 +2603,30 @@ or broken in 200 days. Wars are 01's rate (D-G21, R-G20). The harness bug found 
 faction not among its ten, so a town joining an added faction deleted that faction and its money) is fixed in the hook:
 the layer's factions count as the soak's own.
 
+### 18.2 Part 2: the soak with regions and provinces
+
+`OverhaulSoakTest#twoHundredDaysWithRegionsAndProvinces` lays a synthetic region grid over the soak world
+(`OverhaulSoakTest.grid`: one region per 32 x 32 chunk cell, its site at the cell's centre, a province of 2 x 2 regions;
+46 x 26 cells = 1,196 regions, 299 provinces) and sets it as the region service does (`RegionRules.stores`), so the
+soak's founding follows D-V17 (a faction takes a town only in a neutral region next to one it holds) and the order day
+sees provinces. Each day the layer refreshes ownership from the settlements (`RegionStore.refreshOwnership`, as
+`RegionService.ownership`) before `OrderDay.run`.
+
+| | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| Regions held, most at once (18 at the start: 12 capitals, 6 minors) | 22 | 19 | 20 |
+| Provinces whole, most at once | 0 | 0 | 0 |
+| Free Cities | 0 | 0 | 0 |
+| Lowest Allegiance of a town not a capital | 69.9 | 69.9 | 68.7 |
+| Wars / siege camps / captures | 3 / 3 / subjugate 1 | 7 / 6 / subjugate 4 | 1 / 1 / subjugate 1 |
+| Coalition Crises | 0 | 0 | 0 |
+| Worst spec 10 day after day 1 (ms) | 7.4 | 14.1 | 3.3 |
+
+Reading (R-V100): factions grew by only 1 to 4 regions in 200 days. `FactionSoakTest`'s founding draws one random site a
+day anywhere in a 18,000 x 9,000 block world, and under D-V17 only a site in a region next to a held one can join, so
+few do; the server plans sites per region and screens them (17-founding-sites), so this soak understates expansion under
+regions. No province was ever whole and no Free City formed, so neither Public Order rebellions in a province nor
+break-away were exercised here. The soak still shows the region and province rules run every day for 200 days with 12
+factions and 6 minors without breaking the money check, in under 15 ms a day. Expansion, provinces and Free Cities are
+measured in the in-game soak on Scott's PC (roadmap), not tuned from this one.
+
