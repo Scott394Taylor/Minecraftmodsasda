@@ -106,8 +106,27 @@ public final class Founding
     public static Settlement found(final WorldState state, final Content content, final SitePlanner.Site site,
                                    final String dimension, final int y, final Set<String> biomeTags, final Settings settings)
     {
+        return found(state, content, site, dimension, y, biomeTags, settings, null);
+    }
+
+    /**
+     * Founds a town for AI faction {@code forced} (spec 10 expansion, docs/overhaul/design.md 1.7, D-V164): the town takes
+     * the faction's culture and joins it without the join roll. The caller has checked the region rules and the faction's
+     * cap. Returns null if the faction's culture is unknown.
+     */
+    public static Settlement foundFor(final WorldState state, final Content content, final SitePlanner.Site site,
+                                      final String dimension, final int y, final Set<String> biomeTags, final Settings settings,
+                                      final Nation forced)
+    {
+        return forced == null ? null : found(state, content, site, dimension, y, biomeTags, settings, forced);
+    }
+
+    private static Settlement found(final WorldState state, final Content content, final SitePlanner.Site site,
+                                    final String dimension, final int y, final Set<String> biomeTags, final Settings settings,
+                                    final Nation forced)
+    {
         final SplittableRandom rng = new SplittableRandom(site.roll());
-        final CultureDef culture = chooseCulture(content, biomeTags, rng);
+        final CultureDef culture = forced == null ? chooseCulture(content, biomeTags, rng) : content.cultures.get(forced.culture);
         if (culture == null)
         {
             return null;
@@ -134,7 +153,13 @@ public final class Founding
         applyTemplate(s, content, tier);
 
         Nation nation = null;
-        if (rng.nextDouble() < settings.joinChance())
+        if (forced != null)
+        {
+            nation = forced;
+            final String goal = com.aexm.colonynations.faction.Goals.driver(content, nation, "found_settlement");
+            com.aexm.colonynations.faction.Factions.record(nation, state.day, com.aexm.colonynations.faction.FactionEvent.EXPANDED, s.name, goal);
+        }
+        else if (rng.nextDouble() < settings.joinChance())
         {
             nation = joinable(state, content, culture.id, s, settings);
             final String goal = nation == null ? null : com.aexm.colonynations.faction.Goals.driver(content, nation, "found_settlement");

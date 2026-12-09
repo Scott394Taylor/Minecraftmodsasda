@@ -8,6 +8,7 @@ import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.SiteScreenWorker;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.overhaul.order.MinorFactions;
+import com.aexm.colonynations.overhaul.region.Expansion;
 import com.aexm.colonynations.overhaul.region.RegionRecord;
 import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.overhaul.region.RegionStore;
@@ -88,6 +89,11 @@ public final class SiteWatcher
     private SitePlanner.Settings plannerSettings;
     private long plannerSeed;
     private long tick;
+    /** Expansion proposals waiting for the region cell of their site (design 1.7), by key; value = tick queued. */
+    private final Map<String, Expansion.Proposal> expansionWaiting = new LinkedHashMap<>();
+    private final Map<String, Long> expansionWaitingSince = new HashMap<>();
+    private long expansionDay = Long.MIN_VALUE;
+    private static final long EXPANSION_WAIT_TICKS = 48000;
 
     public int pendingCount()
     {
@@ -179,7 +185,8 @@ public final class SiteWatcher
                 }
             }
         }
-        planMinors(service, dims, mode, started);
+        started = planMinors(service, dims, mode, started);
+        planExpansion(service, dims, mode, started);
     }
 
     /**
@@ -187,13 +194,13 @@ public final class SiteWatcher
      * faction's town, through the same checks as a regional site (distance, colony, screen, explored). Keys start with
      * {@link MinorFactions#KEY}, so their planned and rejected marks stay apart from the planner's regions. Server thread.
      */
-    private void planMinors(final NationsService service, final List<? extends String> dims, final ExistingWorldMode mode, int started)
+    private int planMinors(final NationsService service, final List<? extends String> dims, final ExistingWorldMode mode, int started)
     {
         final MinorFactions.Settings set = MinorFactions.settings;
         final RegionRules.Stores stores = RegionRules.stores;
         if (!set.enabled() || stores == null)
         {
-            return;
+            return started;
         }
         final WorldState state = service.state();
         final long seed = service.server().overworld().getSeed();
@@ -211,7 +218,7 @@ public final class SiteWatcher
             {
                 if (started >= MAX_NEW_PER_SCAN || screening.size() >= MAX_SCREENS_IN_FLIGHT)
                 {
-                    return;
+                    return started;
                 }
                 final String key = MinorFactions.KEY + dim + "|" + r.id;
                 if (state.plannedRegions.contains(key) || state.rejectedRegions.containsKey(key) || pending.containsKey(key)
@@ -228,6 +235,83 @@ public final class SiteWatcher
                 consider(service, level, dim, key, site, mode);
             }
         }
+        return started;
+    }
+
+    /**
+     * Spec 10 Phase 8 part 4 (overhaul design 1.7, D-V164): once a day each due AI faction proposes the best neutral region
+     * bordering its own ({@link Expansion#proposals}). A proposal whose site lies in a region cell not generated yet asks
+     * for that cell and waits (at most 48,000 ticks, two days at normal speed); then the site goes through the same checks as any regional site, and
+     * {@link #plan} founds the town for that faction. Keys start with {@link Expansion#KEY}. Server thread.
+     */
+    private void planExpansion(final NationsService service, final List<? extends String> dims, final ExistingWorldMode mode, int started)
+    {
+        final RegionRules.Stores stores = RegionRules.stores;
+        if (!Expansion.settings.enabled() || stores == null)
+        {
+            expansionWaiting.clear();
+            expansionWaitingSince.clear();
+            return;
+        }
+        final WorldState state = service.state();
+        if (expansionDay != state.day)
+        {
+            expansionDay = state.day;
+            final long seed = service.server().overworld().getSeed();
+            final MinorFactions.Settings minors = MinorFactions.settings;
+            for (final Expansion.Proposal p : Expansion.proposals(state, service.content(), stores, state.day, NationsConfig.foundingSettings(),
+                k -> state.plannedRegions.contains(k) || state.rejectedRegions.containsKey(k) || pending.containsKey(k) || screening.containsKey(k)
+                    || expansionWaiting.containsKey(k),
+                (store, r) -> minors.enabled() && MinorFactions.candidate(seed, store, r, minors)))
+            {
+                expansionWaiting.put(p.key(), p);
+                expansionWaitingSince.put(p.key(), tick);
+            }
+        }
+        final var it = expansionWaiting.entrySet().iterator();
+        while (it.hasNext())
+        {
+            final Expansion.Proposal p = it.next().getValue();
+            if (!dims.contains(p.dimension()))
+            {
+                it.remove();
+                expansionWaitingSince.remove(p.key());
+                continue;
+            }
+            final ServerLevel level = service.server().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.parse(p.dimension())));
+            final RegionStore store = stores.store(p.dimension());
+            if (level == null || store == null)
+            {
+                it.remove();
+                expansionWaitingSince.remove(p.key());
+                continue;
+            }
+            final int cx = store.cellOf(p.blockX() >> 4);
+            final int cz = store.cellOf(p.blockZ() >> 4);
+            if (!store.hasCell(cx, cz))
+            {
+                if (tick - expansionWaitingSince.getOrDefault(p.key(), tick) > EXPANSION_WAIT_TICKS)
+                {
+                    it.remove(); // the cell did not come; the faction tries again on its next due day
+                    expansionWaitingSince.remove(p.key());
+                }
+                else
+                {
+                    com.aexm.colonynations.overhaul.server.RegionService.request(level, cx, cz);
+                }
+                continue;
+            }
+            if (started >= MAX_NEW_PER_SCAN || screening.size() >= MAX_SCREENS_IN_FLIGHT)
+            {
+                return;
+            }
+            it.remove();
+            expansionWaitingSince.remove(p.key());
+            started++;
+            final long roll = service.server().overworld().getSeed() ^ (p.key().hashCode() * 0x9E3779B97F4A7C15L);
+            consider(service, level, p.dimension(), p.key(), new SitePlanner.Site(cx, cz, p.blockX(), p.blockZ(), roll), mode);
+        }
     }
 
     private void consider(final NationsService service, final ServerLevel level, final String dim, final String key,
@@ -238,7 +322,10 @@ public final class SiteWatcher
             reject(service, key, "empty");
             return;
         }
-        if (tooCloseToASettlement(service, dim, site.x(), site.z(), planner(service.server().overworld().getSeed()).settings().minSettlementDistance()))
+        // An expansion town (design 1.7) keeps its own, smaller distance: regions already hold one settlement each.
+        final int min = key.startsWith(Expansion.KEY) ? Expansion.settings.minDistance()
+            : planner(service.server().overworld().getSeed()).settings().minSettlementDistance();
+        if (tooCloseToASettlement(service, dim, site.x(), site.z(), min))
         {
             reject(service, key, "settlement"); // the near-spawn settlement, a moved site or an outpost is already there
             return;
@@ -722,6 +809,13 @@ public final class SiteWatcher
             reject(service, key, "region"); // the region was settled while the site was screened or explored
             return;
         }
+        if (key.startsWith(Expansion.KEY) && !Expansion.mayStill(service.state(), service.content(),
+            service.state().nation(Expansion.factionOf(key)), dim, site.x(), site.z(), NationsConfig.foundingSettings()))
+        {
+            // Design 1.7 (D-V164): the faction must still stand, be under its cap and border the region when the checks end.
+            reject(service, key, "faction");
+            return;
+        }
         if (plan(service, level, dim, key, site) == null)
         {
             reject(service, key, "biome");
@@ -734,10 +828,20 @@ public final class SiteWatcher
         final WorldState state = service.state();
         final int y = TerrainProbe.baseHeight(level, site.x(), site.z());
         final Set<String> tags = TerrainProbe.biomeTags(level, site.x(), y, site.z());
-        final Settlement s = key.startsWith(MinorFactions.KEY)
-            ? MinorFactions.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings().relationRadius(),
-                com.aexm.colonynations.overhaul.OverhaulClock.day())
-            : Founding.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings());
+        final Settlement s;
+        if (key.startsWith(Expansion.KEY))
+        {
+            // (found() checked it with Expansion.mayStill just before.)
+            s = Founding.foundFor(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings(),
+                state.nation(Expansion.factionOf(key)));
+        }
+        else
+        {
+            s = key.startsWith(MinorFactions.KEY)
+                ? MinorFactions.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings().relationRadius(),
+                    com.aexm.colonynations.overhaul.OverhaulClock.day())
+                : Founding.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings());
+        }
         if (s == null)
         {
             return null;

@@ -145,6 +145,7 @@ public final class RegionService
         }
         RegionRules.stores = null;
         com.aexm.colonynations.overhaul.order.MinorFactions.settings = com.aexm.colonynations.overhaul.order.MinorFactions.Settings.off();
+        com.aexm.colonynations.overhaul.region.Expansion.settings = com.aexm.colonynations.overhaul.region.Expansion.Settings.off();
         BorderService.clear();
         TierCapService.clear();
         CapitalWallWorks.clear();
@@ -170,10 +171,13 @@ public final class RegionService
             TierCapService.off(svc);
             OrderService.off();
             com.aexm.colonynations.overhaul.order.MinorFactions.settings = com.aexm.colonynations.overhaul.order.MinorFactions.Settings.off();
+            com.aexm.colonynations.overhaul.region.Expansion.settings = com.aexm.colonynations.overhaul.region.Expansion.Settings.off();
             return;
         }
         // Phase 6 part 1 (design 9.5): the site watcher plans minor factions' towns on chosen minor sites.
         com.aexm.colonynations.overhaul.order.MinorFactions.settings = OverhaulConfig.minorSettings();
+        // Phase 8 part 4 (design 1.7, D-V164): AI factions settle the neutral regions next to their own.
+        com.aexm.colonynations.overhaul.region.Expansion.settings = OverhaulConfig.expansionSettings();
         // Phase 2 part 1 (design 1.6, D-V17): the founding checks of other modules read the stores through RegionRules.
         RegionRules.stores = STORES;
         final Content content = svc.content();

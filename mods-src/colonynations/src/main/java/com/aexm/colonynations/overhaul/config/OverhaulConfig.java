@@ -43,6 +43,7 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue MAP_SYNC_BURST;
     public static final ModConfigSpec.IntValue MAP_SYNC_CHECKS;
     public static final ModConfigSpec.BooleanValue BORDERS;
+    public static final ModConfigSpec.IntValue BORDER_MIGRATE_WAIT;
     public static final ModConfigSpec.BooleanValue BORDER_BUYING;
     public static final ModConfigSpec.IntValue BORDER_RING;
     public static final ModConfigSpec.IntValue BORDER_OUTPOST_RING;
@@ -109,6 +110,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.DoubleValue SIEGE_INDEMNITY;
     public static final ModConfigSpec.IntValue CAPTURE_DECIDE_DAYS;
     public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
+    public static final ModConfigSpec.BooleanValue EXPANSION;
+    public static final ModConfigSpec.IntValue EXPANSION_INTERVAL;
+    public static final ModConfigSpec.IntValue EXPANSION_MIN_DISTANCE;
     public static final ModConfigSpec.BooleanValue ENVOYS;
     public static final ModConfigSpec.BooleanValue AI_ENVOYS;
     public static final ModConfigSpec.BooleanValue LEVIES;
@@ -189,6 +193,10 @@ public final class OverhaulConfig
             .defineInRange("outpostRing", 2, 0, 8);
         BORDER_MAX_PER_DAY = b.comment("Most chunks a settlement acquires by culture in one day; culture left over carries to the next day.")
             .defineInRange("maxChunksPerDay", 24, 1, 256);
+        BORDER_MIGRATE_WAIT = b.comment("The first move of a dimension to culture borders waits for the regions of every settlement and every",
+                "chunk 03 gave a faction (design 15), at most this many days; after that it moves with the cells generated so far,",
+                "keeping the other chunks as overflow until their cells arrive (D-V163). -1 waits for every cell.")
+            .defineInRange("migrateWaitDays", 1, -1, 30);
         BORDER_BUYING = b.comment("Factions may buy a neutral chunk of their region next to a settlement's border, up to 6 chunks from its",
                 "Town Hall (design 2.3): the player from the Realm Ledger's settlement page or /colonynations overhaul buy, AI factions",
                 "on their own. Prices and the AI's rule are data (region_gen/culture.json).")
@@ -373,6 +381,17 @@ public final class OverhaulConfig
                 "answer to Q-V8); its towns become the player's colonies. The AI never absorbs a player's faction.")
             .define("confederationPlayer", true);
         b.pop();
+        b.push("expansion");
+        EXPANSION = b.comment("AI factions settle neutral regions bordering their own (design 1.7, D-V164, Scott's choice of 2026-12-09):",
+                "every intervalDays each AI faction under its settlement cap plans a town at the site of its best neutral neighbour",
+                "region, through the site watcher's usual checks. Needs regions; works while a player is online, like all site planning.")
+            .define("enabled", true);
+        EXPANSION_INTERVAL = b.comment("Days between one AI faction's expansion attempts (staggered by faction).")
+            .defineInRange("intervalDays", 10, 1, 200);
+        EXPANSION_MIN_DISTANCE = b.comment("Least distance in blocks from an expansion town to any other settlement. Regions already keep one",
+                "settlement per region, so this is lower than the planner's minSettlementDistance (neighbouring sites can be 256 blocks apart).")
+            .defineInRange("minDistance", 200, 64, 10000);
+        b.pop();
         b.push("minors");
         WORLD_MINORS = b.comment("Minor factions placed at world generation (design 9.5): about one region in minorPerRegions whose site is not",
                 "a province capital gets a small independent town (Free Town, Clan, Holy Lordship, Polis or Merchant Republic). Needs regions.",
@@ -493,6 +512,12 @@ public final class OverhaulConfig
     public static boolean bordersConfigured()
     {
         return regions() && (!loaded() || BORDERS.get());
+    }
+
+    /** Days the first move to culture borders waits for region cells (design 15, D-V163); -1 = every cell. */
+    public static int migrateWaitDays()
+    {
+        return loaded() ? BORDER_MIGRATE_WAIT.get() : 1;
     }
 
     /** Chunks may be bought next to borders (design 2.3). */
@@ -687,6 +712,20 @@ public final class OverhaulConfig
             return com.aexm.colonynations.overhaul.order.MinorFactions.Settings.defaults();
         }
         return new com.aexm.colonynations.overhaul.order.MinorFactions.Settings(WORLD_MINORS.get(), MINOR_PER_REGIONS.get());
+    }
+
+    /** AI expansion into neighbouring regions (design 1.7), read each tick into {@code Expansion.settings}; off on GameTest servers. */
+    public static com.aexm.colonynations.overhaul.region.Expansion.Settings expansionSettings()
+    {
+        if (!regions() || !autoPlan())
+        {
+            return com.aexm.colonynations.overhaul.region.Expansion.Settings.off();
+        }
+        if (!loaded())
+        {
+            return com.aexm.colonynations.overhaul.region.Expansion.Settings.defaults();
+        }
+        return new com.aexm.colonynations.overhaul.region.Expansion.Settings(EXPANSION.get(), EXPANSION_INTERVAL.get(), EXPANSION_MIN_DISTANCE.get());
     }
 
     /** Envoys, suzerains and levies (design 9.6), read each tick into {@code MinorEnvoys.settings}; off on GameTest servers. */

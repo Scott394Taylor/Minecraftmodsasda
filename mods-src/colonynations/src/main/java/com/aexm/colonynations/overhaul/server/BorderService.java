@@ -290,7 +290,13 @@ public final class BorderService
         }
         if (waiting > 0)
         {
-            return;
+            // D-V163: wait at most migrateWaitDays; then move with the cells generated so far (the rest become overflow).
+            if (!rec.waitOver(state.day, OverhaulConfig.migrateWaitDays()))
+            {
+                return;
+            }
+            ColonyNations.LOGGER.info("[colonynations] overhaul: moving {} to culture borders with {} region cell(s) still generating; "
+                + "their chunks are kept as overflow until the cells arrive", d.id, waiting);
         }
         if (!rec.backedUp)
         {
