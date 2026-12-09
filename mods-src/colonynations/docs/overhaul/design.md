@@ -2552,3 +2552,50 @@ capital sites. **Scott chose (a) at 08:40Z** ("A is correct").
   holds one for each such site it holds. They get walls, no hut cap and the governor's seat, and issue Provincial
   Decrees once the faction owns the whole province (7), but get none of 08's capital huts, Palace or leader. Scott
   asked this on 2026-12-08 and was told so.
+
+## 18. Phase 8: the soak in the unit tests (part 1; no version change)
+
+Scott chose "Skip it for now" for the Grand Council on 2026-12-09 (decision card, D-V161): Phase 8 is the soak, the balance
+pass and the completion report; 10.2 stays a documented idea.
+
+**What runs.** `faction/OverhaulSoakTest` puts spec 10's day on top of `FactionSoakTest`'s world through the new
+`FactionSoakTest.Layer` hook (`setup` once after the ten factions, `day` at the end of each day before the money check,
+so its cost is in the day's time; null by default, so every other soak is unchanged). Setup adds two AI factions (Polis at
+x 9000 z 0, Monarchy at x 9000 z 3000: 12 in all) and six minor factions (`MinorFactions.found`, between the capitals;
+relations within 3000 blocks). Each day: `OrderDay.run` (governors, Allegiance, Public Order, Free Cities, decrees) then
+`DiplomacyDay.run` (visibility, agendas, grievances, promises, Reliability, pacts, alliances, confederation,
+denouncements, envoys and suzerains, Coalition Crises), as `OrderService` and `DiplomacyService` call them; sieges and
+capture choices run inside 01's war day (`Wars.day`). Every switch at its shipped default (all on, `OverhaulConfig`);
+the test saves and restores the static settings. Government events on, territory and Balance of Power off (their own
+soaks cover them). Not in it: regions and provinces (they need the region generator over terrain; part 2), real
+colonies, the player, Public Order's output term on simulated towns (kept by the server's `OrderService`), the client
+and its frame time (the in-game soak, roadmap).
+
+**Checks.** Three seeds x 200 days: six minors founded, at least 12 AI factions, 01's money check every day (every
+emerald explained by the ledger), the overhaul's own day under 50 ms; the same seed twice gives the same report.
+
+**Results** (sandbox, 2026-12-09; "seen" = distinct over the run):
+
+| | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| AI factions / minors standing at the end | 12 / 6 | 12 / 6 | 12 / 6 |
+| Treaties seen | 87 | 65 | 106 |
+| Wars seen | 1 | 5 | 0 |
+| Siege camps seen | 1 | 5 | 0 |
+| Captures by choice | subjugate 1 | occupy 2, subjugate 2 | none |
+| Coalition Crises | 0 | 0 | 0 |
+| Free Cities formed | 0 | 0 | 0 |
+| Suzerain pairs seen | 11 | 12 | 10 |
+| Grievances raised (events) / pairs at the end | 479 / 4 | 746 / 7 | 559 / 8 |
+| AI denouncements | 0 | 30 | 15 |
+| Promises kept / broken | 0 / 0 | 0 / 0 | 0 / 0 |
+| Worst spec 10 day after day 1 (ms) | 11.4 | 12.7 | 3.0 |
+| Spec 10 time over 200 days (ms) | 498 | 280 | 268 |
+
+Readings (R-V101): no crisis without a raze (none was chosen: AI captures picked Occupy and Subjugate). No town's
+Allegiance reached the break-away line, so no Free City; why is for the balance pass (this soak has no regions or culture
+borders). No promises: an AI asks only about an outpost near its border, settling near its border or missionaries
+(`Promises.aiAsk`), and this soak runs no outposts, religion or border settling. Wars are 01's rate (D-G21, R-G20). The harness bug found on the way (the base soak unclaimed any
+faction not among its ten, so a town joining an added faction deleted that faction and its money) is fixed in the hook:
+the layer's factions count as the soak's own.
+
