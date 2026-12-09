@@ -142,6 +142,20 @@ public final class Captures
 
     private static final List<RealJob> REAL = new ArrayList<>();
 
+    /**
+     * Phase 8 part 3 (design 14.4): a capture choice applied to {@code settlement}, which {@code captor} took from
+     * {@code owner}, with {@code option} (occupy, loot, sack, raze, liberate or subjugate); the server posts
+     * {@code SettlementCapturedEvent} for each ({@code DiplomacyService.postCaptures}).
+     */
+    public record Captured(String settlement, String captor, String owner, String option)
+    {
+    }
+
+    /** At most this many captures wait for the server (a pure soak never drains them). */
+    public static final int CAPTURED_MAX = 256;
+
+    private static final List<Captured> CAPTURED = new ArrayList<>();
+
     // ------------------------------------------------------------------------------------------------ choosing
 
     /** The options in their order. */
@@ -259,6 +273,17 @@ public final class Captures
         {
             final List<RealJob> out = new ArrayList<>(REAL);
             REAL.clear();
+            return out;
+        }
+    }
+
+    /** The capture choices applied since the last call, oldest first (the server posts their events). */
+    public static List<Captured> drainCaptured()
+    {
+        synchronized (CAPTURED)
+        {
+            final List<Captured> out = new ArrayList<>(CAPTURED);
+            CAPTURED.clear();
             return out;
         }
     }
@@ -610,6 +635,14 @@ public final class Captures
             s.population = 0;
             state.overhaul.razedBy.put(s.id, captor.id);
             Crises.razed(state, content, captor.id, owner.id, s.id, day);
+        }
+        synchronized (CAPTURED)
+        {
+            if (CAPTURED.size() >= CAPTURED_MAX)
+            {
+                CAPTURED.remove(0);
+            }
+            CAPTURED.add(new Captured(s.id, captor.id, owner.id, o.id));
         }
         return new Result(o.id, goods, MathUtil.round2(emeralds), killed, levels, refugees, ruin, left, freed, dead,
             restored == null ? null : restored.id, subjugated);

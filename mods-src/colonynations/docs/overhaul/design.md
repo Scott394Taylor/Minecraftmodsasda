@@ -2434,6 +2434,15 @@ All player-facing text uses translation keys in the generated `en_us.json` (Rule
   `CrisisStartedEvent`, `CrisisResolvedEvent`, and `SettlementCapturedEvent` with its outcome (occupied, looted,
   sacked, razed, liberated, subjugated). Notifications only; none is cancellable.
 
+*As built (Phase 8 part 3, 0.153.0-overhaul29, D-V162):* queries `OverhaulApi.regionAt`, `region`, `province`,
+`reliability`, `grievance`, `denounces`, `friends`, `visibility`, `agendas`, `promises`, and now `allegiance` and
+`publicOrder` (records `OverhaulOrders.AllegianceInfo`: Allegiance, target, foreign pressure by faction;
+`OverhaulOrders.OrderInfo`: order, target, province key, the province's Public Order, output factor). Events posted:
+`RegionClaimedEvent`, `ProvinceCompletedEvent`, `GrievanceAddedEvent`, `PromiseBrokenEvent`, `CrisisStartedEvent`,
+`CrisisResolvedEvent`, and now `AllegianceCollapsedEvent`, `DecreeIssuedEvent` and `SettlementCapturedEvent` (outcome =
+the `capture_options/` id); a chunk gained by culture or purchase is 03's `ChunkOwnerChangedEvent`. Not built: the
+registration calls (datapack entries add or change every one of those types).
+
 ### 14.5 Commands
 
 Under the existing root `/colonynations` (`command/NationsCommands`), permission level 2: `overhaul region` (the region

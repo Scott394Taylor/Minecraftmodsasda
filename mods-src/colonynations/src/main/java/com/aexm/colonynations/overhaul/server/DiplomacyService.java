@@ -191,6 +191,18 @@ public final class DiplomacyService
             }
             svc.markDirty();
         }
+        // Phase 8 part 3 (design 14.4): the API event for each capture choice applied since the last call.
+        for (final com.aexm.colonynations.overhaul.capture.Captures.Captured k : com.aexm.colonynations.overhaul.capture.Captures.drainCaptured())
+        {
+            try
+            {
+                NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.SettlementCapturedEvent(k.settlement(), k.captor(), k.owner(), k.option()));
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.warn("[colonynations] overhaul: a SettlementCapturedEvent listener failed", e);
+            }
+        }
         for (final com.aexm.colonynations.overhaul.capture.Captures.RealJob job : com.aexm.colonynations.overhaul.capture.Captures.drainReal())
         {
             try

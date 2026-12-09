@@ -319,6 +319,17 @@ public final class OrderService
         {
             ColonyNations.LOGGER.info("[colonynations] decrees: {} issued {} in {}", name(n), d.decree, province.getString());
             news(svc, n, Component.translatable("colonynations.overhaul.decree.issued", name(n), decree, province));
+            // Phase 8 part 3 (design 14.4): the API event; the key is "dimension|province|faction".
+            final String[] k = d.province.split("\\|", -1);
+            try
+            {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.DecreeIssuedEvent(d.faction, d.decree,
+                    k.length == 3 ? k[0] : null, k.length == 3 ? k[1] : d.province));
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.warn("[colonynations] decrees: a DecreeIssuedEvent listener failed", e);
+            }
         }
         else
         {
@@ -426,6 +437,16 @@ public final class OrderService
                     s.name, name(from), name(to),
                     to == null ? "?" : to.government, handed ? ", colony handed over" : "");
                 news(svc, from, Component.translatable("colonynations.overhaul.allegiance.free_city", s.name, name(from), name(to)));
+                // Phase 8 part 3 (design 14.4): the API event.
+                try
+                {
+                    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.AllegianceCollapsedEvent(s.id, e.from(),
+                        e.to(), e.order()));
+                }
+                catch (final RuntimeException ex)
+                {
+                    ColonyNations.LOGGER.warn("[colonynations] allegiance: an AllegianceCollapsedEvent listener failed", ex);
+                }
             }
             case JOINED -> {
                 final boolean handed = handOver(svc, s, to);

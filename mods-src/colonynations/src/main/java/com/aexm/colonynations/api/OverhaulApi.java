@@ -190,6 +190,24 @@ public final class OverhaulApi
         return out;
     }
 
+    /**
+     * Phase 8 part 3 (design 4.3, 14.4): a settlement's Allegiance and the foreign pressure on it, while the rule runs;
+     * empty when off, unknown, or a settlement the rule skips (a ruin, an outpost). See {@link OverhaulOrders}.
+     */
+    public static Optional<OverhaulOrders.AllegianceInfo> allegiance(final String settlementId)
+    {
+        return OverhaulOrders.allegiance(state(), settlementId);
+    }
+
+    /**
+     * Phase 8 part 3 (design 5.3, 14.4): a settlement's order and its province's Public Order, while the rule runs; empty
+     * when off, unknown, or before its first day. See {@link OverhaulOrders}.
+     */
+    public static Optional<OverhaulOrders.OrderInfo> publicOrder(final String settlementId)
+    {
+        return OverhaulOrders.publicOrder(state(), settlementId);
+    }
+
     private static RegionInfo info(final String dimension, final RegionRecord r)
     {
         return new RegionInfo(dimension, r.id, r.name, r.province, r.island, r.siteX, r.siteZ, r.climate, r.settlement, RegionService.owner(r),

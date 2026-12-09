@@ -307,6 +307,32 @@ class OverhaulCaptureTest
     }
 
     @Test
+    void eachAppliedChoiceWaitsForItsApiEvent()
+    {
+        Captures.settings = Captures.Settings.defaults();
+        Captures.drainCaptured();
+        final WorldState state = WarsTest.world();
+        final Nation a = WarsTest.faction(state, "a", 1, 0);
+        final Nation d = WarsTest.faction(state, "d", 2, 2000);
+        final War w = Wars.declare(state, C, a, d, null, "tribute", DAY, S, (k, x, y) -> true).war();
+        final Settlement town = state.settlement(d.settlements.get(1));
+        town.population = 20;
+        w.occupied.add(town.id);
+        Captures.apply(state, C, w, a, d, town, opt("sack"), DAY + 5);
+        final java.util.List<Captures.Captured> got = Captures.drainCaptured();
+        assertEquals(java.util.List.of(new Captures.Captured(town.id, a.id, d.id, "sack")), got);
+        assertTrue(Captures.drainCaptured().isEmpty(), "drained once");
+        // A world nobody drains (a pure soak) keeps only the newest CAPTURED_MAX.
+        for (int i = 0; i < Captures.CAPTURED_MAX + 10; i++)
+        {
+            town.population = 20;
+            w.occupied.add(town.id);
+            Captures.apply(state, C, w, a, d, town, opt("loot"), DAY + 6);
+        }
+        assertEquals(Captures.CAPTURED_MAX, Captures.drainCaptured().size());
+    }
+
+    @Test
     void razeFollowsRazeOutcome()
     {
         // Casualties (the default): the people die, the town is a ruin, captives the owner held there die, a crisis starts.
