@@ -1,3 +1,6 @@
 {
-  "parent": "minecolonies:item/blockhutuniversity"
+  "parent": "minecolonies:item/blockhutuniversity",
+  "textures": {
+    "transp": "colonynations:block/transparent"
+  }
 }

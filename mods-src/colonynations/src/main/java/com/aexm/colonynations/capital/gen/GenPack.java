@@ -335,15 +335,116 @@ public final class GenPack
         // the index last: a folder without it is never taken for a finished pack
         Files.writeString(tmp.resolve(INDEX), GSON.toJson(index) + "\n", StandardCharsets.UTF_8);
         deleteTree(dir);
+        place(tmp, dir, GenPack::rename, MOVE_RETRY_MS);
+        return new Report(pack, dir, count, fallbacks, built, false, System.nanoTime() - t0);
+    }
+
+    /** Waits between tries of the folder move (design 15.22): Windows may hold a just-written folder for a moment. */
+    static final long[] MOVE_RETRY_MS = {100, 250, 500, 1000, 2000};
+
+    /** Moves a folder; the operation {@link #place} retries. */
+    @FunctionalInterface
+    interface Mover
+    {
+        void move(Path from, Path to) throws IOException;
+    }
+
+    static void rename(final Path from, final Path to) throws IOException
+    {
         try
         {
-            Files.move(tmp, dir, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(from, to, StandardCopyOption.ATOMIC_MOVE);
         }
         catch (final java.nio.file.AtomicMoveNotSupportedException e)
         {
-            Files.move(tmp, dir);
+            Files.move(from, to);
         }
-        return new Report(pack, dir, count, fallbacks, built, false, System.nanoTime() - t0);
+    }
+
+    /**
+     * Puts the staged pack {@code tmp} in place at {@code dir} (which no longer exists). Windows can refuse to rename a
+     * folder another program still has open (an antivirus or search indexer reading the files just written:
+     * AccessDeniedException, seen in Scott's soak on 2026-12-09 with the style pack Fortress), so the move is tried again
+     * after each wait in {@code waits}, and when it still fails the pack is copied file by file, the index last (a folder
+     * without it is never taken for a finished pack), and the staged copy deleted as far as Windows lets it. Runs on the
+     * generator's background thread, so the waits never hold a server tick.
+     */
+    static void place(final Path tmp, final Path dir, final Mover mover, final long[] waits) throws IOException
+    {
+        IOException last = null;
+        for (int attempt = 0; attempt <= waits.length; attempt++)
+        {
+            try
+            {
+                mover.move(tmp, dir);
+                return;
+            }
+            catch (final java.nio.file.FileSystemException e)
+            {
+                last = e;
+                if (Files.exists(dir.resolve(INDEX)))
+                {
+                    return; // the move went through after all
+                }
+            }
+            if (attempt < waits.length)
+            {
+                try
+                {
+                    Thread.sleep(waits[attempt]);
+                }
+                catch (final InterruptedException e)
+                {
+                    Thread.currentThread().interrupt();
+                    throw last;
+                }
+            }
+        }
+        try
+        {
+            copyTree(tmp, dir);
+        }
+        catch (final IOException e)
+        {
+            e.addSuppressed(last);
+            throw e;
+        }
+        try
+        {
+            deleteTree(tmp);
+        }
+        catch (final IOException e)
+        {
+            // the pack is in place; a staged copy left behind is deleted at the next generation of this pack
+        }
+    }
+
+    /** Copies every file of {@code from} into the new folder {@code to}, the index last. */
+    static void copyTree(final Path from, final Path to) throws IOException
+    {
+        final List<Path> files;
+        try (Stream<Path> walk = Files.walk(from))
+        {
+            files = walk.filter(Files::isRegularFile).sorted().toList();
+        }
+        Files.createDirectories(to);
+        Path index = null;
+        for (final Path f : files)
+        {
+            final Path rel = from.relativize(f);
+            if (rel.toString().equals(INDEX))
+            {
+                index = f;
+                continue;
+            }
+            final Path out = to.resolve(rel.toString());
+            Files.createDirectories(out.getParent());
+            Files.copy(f, out, StandardCopyOption.REPLACE_EXISTING);
+        }
+        if (index != null)
+        {
+            Files.copy(index, to.resolve(INDEX), StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     /** Deletes a folder and everything in it (nothing if it does not exist). */

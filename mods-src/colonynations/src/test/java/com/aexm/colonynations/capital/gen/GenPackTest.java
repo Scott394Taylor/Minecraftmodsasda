@@ -149,4 +149,44 @@ class GenPackTest
         assertEquals(null, GenPack.refusal("Caledonia"));
         assertEquals("Colony Nations Capitals: Caledonia", GenPack.packName("Caledonia"));
     }
+
+    @Test
+    void aRefusedMoveIsRetriedThenCopied() throws IOException
+    {
+        final Path root = Files.createTempDirectory("cn-genmove");
+        final Path tmp = root.resolve("stage").resolve("colonynations_capitals_fortress_abc123");
+        final Path dir = root.resolve("blueprints").resolve("colonynations_capitals_fortress_abc123");
+        Files.createDirectories(tmp.resolve("core/palace/default"));
+        Files.writeString(tmp.resolve("pack.json"), "{}");
+        Files.writeString(tmp.resolve("core/palace/default/palace1.blueprint"), "bp");
+        Files.writeString(tmp.resolve(GenPack.INDEX), "{\"key\":\"k\"}");
+        Files.createDirectories(dir.getParent());
+        final int[] tries = {0};
+        // Windows refusing the rename every time (Scott's soak, 2026-12-09): retried, then copied
+        GenPack.place(tmp, dir, (a, b) -> {
+            tries[0]++;
+            throw new java.nio.file.AccessDeniedException(a + " -> " + b);
+        }, new long[] {0, 0, 0});
+        assertEquals(4, tries[0], "first try and one per wait");
+        assertEquals("bp", Files.readString(dir.resolve("core/palace/default/palace1.blueprint")));
+        assertEquals("{\"key\":\"k\"}", Files.readString(dir.resolve(GenPack.INDEX)));
+        assertFalse(Files.exists(tmp), "the staged copy is deleted");
+
+        // refused once, then the move goes through: no copy
+        final Path tmp2 = root.resolve("stage").resolve("colonynations_capitals_fortress_def456");
+        final Path dir2 = root.resolve("blueprints").resolve("colonynations_capitals_fortress_def456");
+        Files.createDirectories(tmp2);
+        Files.writeString(tmp2.resolve(GenPack.INDEX), "{}");
+        tries[0] = 0;
+        GenPack.place(tmp2, dir2, (a, b) -> {
+            if (tries[0]++ == 0)
+            {
+                throw new java.nio.file.AccessDeniedException(a.toString());
+            }
+            GenPack.rename(a, b);
+        }, new long[] {0, 0});
+        assertEquals(2, tries[0]);
+        assertTrue(Files.exists(dir2.resolve(GenPack.INDEX)));
+        assertFalse(Files.exists(tmp2));
+    }
 }
