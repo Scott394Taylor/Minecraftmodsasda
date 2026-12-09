@@ -2071,6 +2071,7 @@ paths:
   peace). `Wars.siegeWon` public. `OverhaulRecord.razedBy` + `Captures.razedBy` for 08's loss cause (Capitals maps it).
   GameTest `lootSackAndSubjugateTakeCaptivesLiberateFreesThem` (ids cncc_*).
 - Spec 10 Phase 7 part 2c (same PR as 2b; overhaul design 12.3, D-V154/155, R-V96): Sack/Raze/Liberate of REAL AI
+- Spec 10 Phase 7 part 3 (0.152.0-overhaul28 provisional; overhaul design 12.4, D-V156..159, R-V97..99): AI sieges of player colonies (SiegeCamps.besiegeColony, nearest colony only; config overhaul sieges.playerColonies, indemnity 0.2) end in the surrender term Wars.surrendered (Kind SURRENDERED: indemnity = 30-day income x indemnity paid as REPARATIONS due, town held by the AI); player's capture choice (CaptureChoice in OverhaulRecord.choices, Captures.offer/decide/expire, Occupy after capture.decideDays 3; no captives for players) on Ledger page war/captures (CapturePage), sieges page war/sieges + tracker kind siege (SiegePage, cover lines in TownHallPages.war); DiplomacyService.tellSieges raises one CRITICAL alert per camp (SiegeRecord.told). Tests OverhaulPlayerSiegeTest (4), GameTest OverhaulPlayerSiegeGameTests X 1,020,000 (next 1,030,000).
   colonies. `Captures.realHands` (set by `DiplomacyService.tick`), `changesColony`, `RealJob` + `drainReal()`;
   `DiplomacyService.postCaptures(svc)` (from `WarService.announce`) posts `Captures.drain()`, hands liberated REAL
   colonies over (`handOver`), runs `overhaul/server/CaptureColonies` (kill = removeCivilian; raze = moveSettlers to real

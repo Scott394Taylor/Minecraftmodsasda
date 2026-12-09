@@ -105,6 +105,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue CAPTURE;
     public static final ModConfigSpec.ConfigValue<String> RAZE_OUTCOME;
     public static final ModConfigSpec.BooleanValue RAZE_PLAYER_COLONIES;
+    public static final ModConfigSpec.BooleanValue SIEGE_PLAYER_COLONIES;
+    public static final ModConfigSpec.DoubleValue SIEGE_INDEMNITY;
+    public static final ModConfigSpec.IntValue CAPTURE_DECIDE_DAYS;
     public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
     public static final ModConfigSpec.BooleanValue ENVOYS;
     public static final ModConfigSpec.BooleanValue AI_ENVOYS;
@@ -401,6 +404,11 @@ public final class OverhaulConfig
             .define("enabled", true);
         SIEGE_LAPSE_DAYS = b.comment("A camp is lifted when no engagement went for the town for the war's engagement interval plus this many days.")
             .defineInRange("lapseDays", 3, 1, 30);
+        SIEGE_PLAYER_COLONIES = b.comment("AI factions ahead in a war with a player's faction camp around his colony (design 11.4): no assault and no",
+                "block damage; when the timer runs out the colony pays the surrender term and counts as occupied until the peace.")
+            .define("playerColonies", true);
+        SIEGE_INDEMNITY = b.comment("The surrender term: this share of the player's faction's last 30 days' income, owed to the besieger.")
+            .defineInRange("indemnity", 0.2, 0.0, 1.0);
         b.pop();
         b.push("capture");
         CAPTURE = b.comment("Capture choices (design 12): an AI faction that takes a town in a siege occupies, loots, sacks or razes it",
@@ -411,6 +419,9 @@ public final class OverhaulConfig
             .define("razeOutcome", "casualties");
         RAZE_PLAYER_COLONIES = b.comment("May a player's colony be razed? Off by default (Q-V4).")
             .define("razePlayerColonies", false);
+        CAPTURE_DECIDE_DAYS = b.comment("Days a player's faction has to pick its capture choice in the Realm Ledger (War chapter) before Occupy",
+                "applies (design 12.4).")
+            .defineInRange("decideDays", 3, 0, 30);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -720,7 +731,8 @@ public final class OverhaulConfig
         {
             return com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.defaults();
         }
-        return new com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings(SIEGES.get(), SIEGE_LAPSE_DAYS.get());
+        return new com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings(SIEGES.get(), SIEGE_LAPSE_DAYS.get(), SIEGE_PLAYER_COLONIES.get(),
+            SIEGE_INDEMNITY.get());
     }
 
     /** Capture choices (design 12.1), read each tick into {@code Captures.settings}; off on GameTest servers. */
@@ -736,7 +748,7 @@ public final class OverhaulConfig
             return com.aexm.colonynations.overhaul.capture.Captures.Settings.defaults();
         }
         return new com.aexm.colonynations.overhaul.capture.Captures.Settings(CAPTURE.get(),
-            com.aexm.colonynations.overhaul.capture.Captures.RazeOutcome.of(RAZE_OUTCOME.get()), RAZE_PLAYER_COLONIES.get());
+            com.aexm.colonynations.overhaul.capture.Captures.RazeOutcome.of(RAZE_OUTCOME.get()), RAZE_PLAYER_COLONIES.get(), CAPTURE_DECIDE_DAYS.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

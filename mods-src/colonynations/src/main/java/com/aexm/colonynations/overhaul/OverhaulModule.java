@@ -38,6 +38,9 @@ public final class OverhaulModule
         com.aexm.colonynations.overhaul.ledger.LeaderPage.register();
         com.aexm.colonynations.overhaul.ledger.DealPage.register();
         com.aexm.colonynations.overhaul.ledger.CrisisPage.register();
+        // Phase 7 part 3 (design 11.4, 12.4): the War chapter's siege page and tracker, and the capture choices.
+        com.aexm.colonynations.overhaul.ledger.SiegePage.register();
+        com.aexm.colonynations.overhaul.ledger.CapturePage.register();
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, OverhaulClientConfig.SPEC, OverhaulClientConfig.FILE);

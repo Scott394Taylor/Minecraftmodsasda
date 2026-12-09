@@ -163,6 +163,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V153 | Sack's Raiding and Tribute weight is +1.2 (was +0.9), so raiders sack simulated towns and loot real ones (where Sack is not offered) and occupy capitals. | this thread (Phase 7 part 2b), game design (0.1) | 12.2 |
 | D-V154 | Sack's dead in a real colony are removed as `Removal` removes citizens (no death message, no grave, carried items lost), adults who are not captives, jobless first. | this thread (Phase 7 part 2c) | 12.3 |
 | D-V155 | A razed real colony keeps its MineColonies colony, buildings, containers and claims (RUINS), refugees move as citizens to real receivers only; children and captives are removed with the rest. | this thread (Phase 7 part 2c), ground truth 6 | 12.3 |
+| D-V156 | An AI camp around a player's colony counts 10 food days (`SiegeCamps.NO_NEED_DAYS`): Colony Nations does not read the player's warehouses, and his settlement record holds no food stock. With no guard towers or barracks the timer is 7 days. | this thread (Phase 7 part 3), game design (0.1) | 11.4 |
+| D-V157 | "20% of the faction's 30-day income" = 0.2 x 30 x 06's average daily income over the books' last 30 days (`EconomyDay.income`; fewer days when the books are younger). It is a due the player pays by action (06's design 2.5), not taken from him. | this thread (Phase 7 part 3), reading of design 11.1 | 11.4 |
+| D-V158 | A player's capture takes no captives: 01's captives come from a simulated town's siege casualties, and a real colony loses nobody to them. Occupy still frees the captives its owner held there. | this thread (Phase 7 part 3) | 12.4 |
+| D-V159 | A player's capture choice waits `decideDays` (3) Colony Nations days in the Ledger's War chapter, the town occupied meanwhile; not chosen in time, Occupy applies. Only the Sovereign or a Lord chooses. | this thread (Phase 7 part 3), game design (0.1) | 12.4 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -263,6 +267,9 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V94 | An AI liberates only by weight 0.2, so in practice never; Liberate matters for Scott's choice (part 7c). | Phase 8 soak; `aiBase` of `liberate`. |
 | R-V95 | Towns that changed hands before 0.150 have their owner of that day as "original owner", so a faction destroyed earlier cannot be liberated with them. | accepted; only older saves. |
 | R-V96 | A citizen moved as a refugee is a new citizen (05's R-O62: job, home, happiness history and relationships do not go with it); children are not moved. | in-game check; accepted. |
+| R-V97 | Interdiction's "output x 0.75" for a besieged player colony is not built: Colony Nations has no hook on a player colony's output. Caravans are still stopped by 01's interdiction. | Phase 8, or drop. |
+| R-V98 | An AI camps only around the player's colony nearest its capital (01's raid target); after that colony gives in (held until the peace) no other colony of his is besieged in the same war. | Phase 8 soak; in-game check. |
+| R-V99 | The siege and capture Ledger pages and their alerts are unseen in game; the GameTest builds the pages with no player online. | in-game check. |
 
 ## Questions for Scott
 

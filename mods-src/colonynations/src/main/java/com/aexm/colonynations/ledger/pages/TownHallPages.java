@@ -203,6 +203,8 @@ public final class TownHallPages
             out.add(link == null ? LedgerBlock.text(text) : LedgerBlock.link(text, link));
         }
         out.add(LedgerBlock.link(Component.translatable("colonynations.gov.title.captives"), new LinkId(Chapter.WAR, "captives", "").toString()));
+        // spec 10 Phase 7 part 3 (overhaul design 11.4, 12.4): siege camps and capture choices.
+        com.aexm.colonynations.overhaul.ledger.SiegePage.coverLines(c, out);
         out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.war.room"), LedgerBlock.MUTED));
         return new PageSnapshot(Component.translatable("colonynations.ledger.chapter.war"), out);
     }

@@ -40,8 +40,17 @@ import java.util.Map;
  */
 public final class SiegeCamps
 {
-    public record Settings(boolean enabled, int lapseDays)
+    /**
+     * {@code playerColonies}: AI factions also camp around a player's colonies (part 3, design 11.4; no assault, the timer
+     * ends in the surrender term); {@code indemnity}: the share of the player's faction's last 30 days' income it owes then.
+     */
+    public record Settings(boolean enabled, int lapseDays, boolean playerColonies, double indemnity)
     {
+        public Settings(final boolean enabled, final int lapseDays)
+        {
+            this(enabled, lapseDays, true, INDEMNITY);
+        }
+
         public static Settings off()
         {
             return new Settings(false, 3);
@@ -71,6 +80,8 @@ public final class SiegeCamps
     public static final String COASTAL = "coastal";
     public static final String PORT_BUILDING = "fisherman";
     public static final String ARSENAL_CORE = "arsenal";
+    /** Design 11.1: a player's colony that gives in owes 20 % of its faction's 30-day income. */
+    public static final double INDEMNITY = 0.2;
 
     public static volatile Settings settings = Settings.off();
 
@@ -285,9 +296,68 @@ public final class SiegeCamps
         r.startDay = day;
         r.lastDay = day;
         r.lastEngaged = day;
-        r.base = timer(foodDays(target), WallDay.guards(target), military(state, target));
+        // Part 3 (D-V156): Colony Nations does not read a player's warehouses, so his colony counts NO_NEED_DAYS of food.
+        r.base = timer(playerColony(state, target) ? NO_NEED_DAYS : foodDays(target), WallDay.guards(target), military(state, target));
         state.overhaul.sieges.put(target.id, r);
         return r;
+    }
+
+    /** A player's colony: built by the player, or a settlement of a player's faction. */
+    public static boolean playerColony(final WorldState state, final Settlement s)
+    {
+        final Nation owner = s.nation == null ? null : state.nation(s.nation);
+        return s.playerOwned || owner != null && !owner.isAi();
+    }
+
+    /**
+     * Part 3 (design 11.4): AI faction {@code ai}, ahead in {@code w}'s engagement, camps around a player's colony (or keeps
+     * its camp there). No assault ever follows: the camp counts its days, and when they reach the timer the colony pays
+     * the surrender term ({@code Wars.surrendered}). Null while off or with {@code playerColonies} off.
+     */
+    public static SiegeRecord besiegeColony(final WorldState state, final War w, final Nation ai, final Settlement colony, final long day)
+    {
+        if (!settings.enabled() || !settings.playerColonies() || ai == null || colony == null || !ai.isAi() || !playerColony(state, colony)
+            || colony.state == SettlementState.RUIN || com.aexm.colonynations.war.Wars.occupied(state, colony.id))
+        {
+            return null;
+        }
+        SiegeRecord r = get(state, colony.id);
+        if (r != null && (!w.id.equals(r.war) || !ai.id.equals(r.besieger)))
+        {
+            state.overhaul.sieges.remove(colony.id);
+            r = null;
+        }
+        if (r == null)
+        {
+            r = start(state, w, ai, colony, day);
+        }
+        r.lastEngaged = day;
+        return r;
+    }
+
+    /** A raid of {@code ai} on {@code settlement} in {@code w} keeps its camp there standing (no camp is started). */
+    public static void engaged(final WorldState state, final War w, final Nation ai, final String settlement, final long day)
+    {
+        final SiegeRecord r = get(state, settlement);
+        if (r != null && w.id.equals(r.war) && ai != null && ai.id.equals(r.besieger))
+        {
+            r.lastEngaged = day;
+        }
+    }
+
+    /** The camps around {@code faction}'s settlements and those it keeps, oldest first. */
+    public static List<SiegeRecord> involving(final WorldState state, final String faction)
+    {
+        final List<SiegeRecord> out = new ArrayList<>();
+        for (final SiegeRecord r : state.overhaul.sieges.values())
+        {
+            if (faction.equals(r.defender) || faction.equals(r.besieger))
+            {
+                out.add(r);
+            }
+        }
+        out.sort(java.util.Comparator.comparingLong((SiegeRecord r) -> r.startDay).thenComparing(r -> r.settlement));
+        return out;
     }
 
     /** The camp is gone (the town was taken, or the siege ended). */

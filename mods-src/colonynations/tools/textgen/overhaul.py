@@ -1181,6 +1181,52 @@ CAPTURE_LANG = {
 }
 DIPLOMACY_LANG.update(CAPTURE_LANG)
 
+# Spec 10 Phase 7 part 3 (design 11.4, 12.4): the player's capture choice, AI sieges of the player's colonies, the
+# Ledger's siege page and tracker.
+_LC = "colonynations.overhaul.ledger.captures."
+_LS = "colonynations.overhaul.ledger.sieges."
+SIEGE_PLAYER_LANG = {
+    _LC + "title": "Capture Choices",
+    _LC + "off": "Capture choices are off in this world: a town you take stays occupied until the peace.",
+    _LC + "no_faction": "You have no faction.",
+    _LC + "none": "No town waits for your decision.",
+    _LC + "not_yours": "Only your faction's Sovereign or a Lord decides what happens to a taken town.",
+    _LC + "head": "%1$s, taken from %2$s",
+    _LC + "deadline": "Decide within %1$s day(s); then the town is simply occupied.",
+    _LC + "closed": "%1$s: not open (%2$s)",
+    _LC + "option": "%1$s: %2$s",
+    _LC + "preview": "Here and now: %1$s emeralds and %2$s goods taken, %3$s people killed, their opinion of you %4$s.",
+    _LC + "choose": "%1$s",
+    _LC + "done": "%1$s: done at %2$s.",
+    _LC + "sieges_link": "Siege camps",
+    _LC + "cover": "Capture choices waiting: %1$s",
+    _CAPTURE + "refusal.invalid": "this choice is not defined",
+    _CAPTURE + "refusal.player": "a player's colony is never razed in this world",
+    _CAPTURE + "refusal.real": "not for this colony",
+    _CAPTURE + "refusal.sack": "only for factions that live by raiding and tribute",
+    _CAPTURE + "refusal.liberate": "the town's founders still stand, or never fell",
+    _CAPTURE + "refusal.subjugate": "the owner holds other towns",
+    _CAPTURE + "refusal.vassal": "the vassal rules do not allow it",
+    _CAPTURE + "refusal.later": "not available",
+    _CAPTURE + "refusal.gone": "the town is no longer yours to decide on",
+    _CAPTURE + "alert.choose": "You took %1$s: decide its fate within %2$s day(s)",
+    "colonynations.overhaul.siege.alert.besieged": "%1$s besieges %2$s: it gives in after %3$s more day(s)",
+    "colonynations.overhaul.siege.news.surrendered": "%2$s gave in to the siege of %1$s: %3$s emeralds owed, the town counts as held by them until the peace.",
+    _LS + "title": "Siege Camps",
+    _LS + "off": "Sieges are off in this world: siege battles are fought at once.",
+    _LS + "no_faction": "You have no faction.",
+    _LS + "none": "No siege camp stands around your towns or before your armies.",
+    _LS + "against_us": "%1$s is besieged by %2$s",
+    _LS + "ours": "Your camp before %1$s of %2$s",
+    _LS + "line": "Day %1$s of %2$s, siege works %3$s of %4$s; %5$s day(s) left",
+    _LS + "term": "If the timer runs out, your faction owes %1$s of its last 30 days' income and the town counts as held by the enemy until the peace. Win battles to lift the camp.",
+    _LS + "tracker": "Siege of %1$s",
+    _LS + "countdown": "%1$s day(s)",
+    _LS + "captures_link": "Capture choices",
+    _LS + "cover": "Siege camps: %1$s",
+}
+DIPLOMACY_LANG.update(SIEGE_PLAYER_LANG)
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
