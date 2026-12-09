@@ -120,6 +120,53 @@ class AllegianceTest
     }
 
     @Test
+    void theApiReadsAllegianceAndPublicOrder()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "n_own", NationKind.AI);
+        final Nation f = faction(st, "n_far", NationKind.AI);
+        town(st, n, "t_capital", 640, 0, 80);
+        final Settlement s = town(st, n, "t_minor", 0, 0, 30);
+        town(st, f, "t_foreign", -320, 0, 120);         // 20 chunks west
+
+        // Before its first day: the starting Allegiance, no target, no order yet.
+        com.aexm.colonynations.api.OverhaulOrders.AllegianceInfo a = com.aexm.colonynations.api.OverhaulOrders.allegiance(st, s.id).orElseThrow();
+        assertEquals(Allegiance.START, a.allegiance(), 1e-9);
+        assertEquals(-1, a.target(), 1e-9);
+        assertEquals("n_own", a.factionId());
+        assertEquals(Allegiance.pressureByFaction(st, s), a.pressure());
+        assertTrue(a.pressure().containsKey("n_far"), a.pressure().toString());
+        assertFalse(a.pressure().containsKey("n_own"));
+        assertTrue(com.aexm.colonynations.api.OverhaulOrders.publicOrder(st, s.id).isEmpty());
+
+        OrderDay.run(st, content(), null, null, SET, 7, 5);
+        final OrderRecord rec = st.overhaul.orders.get(s.id);
+        a = com.aexm.colonynations.api.OverhaulOrders.allegiance(st, s.id).orElseThrow();
+        assertEquals(rec.allegiance, a.allegiance(), 1e-9);
+        assertEquals(rec.target, a.target(), 1e-9);
+        final com.aexm.colonynations.api.OverhaulOrders.OrderInfo o = com.aexm.colonynations.api.OverhaulOrders.publicOrder(st, s.id).orElseThrow();
+        assertEquals(rec.order, o.order(), 1e-9);
+        assertEquals(rec.orderTarget, o.target(), 1e-9);
+        assertEquals(rec.po, o.provincePublicOrder(), 1e-9);
+        assertNull(o.provinceKey(), "no region store: no province");
+        assertEquals(com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(st, s), o.outputFactor(), 1e-9);
+
+        // Unknown settlement, no world, or the rule off: empty.
+        assertTrue(com.aexm.colonynations.api.OverhaulOrders.allegiance(st, "t_nowhere").isEmpty());
+        assertTrue(com.aexm.colonynations.api.OverhaulOrders.allegiance(null, s.id).isEmpty());
+        final Allegiance.Settings before = Allegiance.settings;
+        try
+        {
+            Allegiance.settings = new Allegiance.Settings(false, false, 20, 3, 20);
+            assertTrue(com.aexm.colonynations.api.OverhaulOrders.allegiance(st, s.id).isEmpty());
+        }
+        finally
+        {
+            Allegiance.settings = before;
+        }
+    }
+
+    @Test
     void theCapitalSkipsItsOwnTermsAndNeverFallsBelowThirty()
     {
         final WorldState st = new WorldState();
