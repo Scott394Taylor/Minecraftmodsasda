@@ -210,7 +210,12 @@ public final class Wars
         OBJECTIVE_TAKEN,
         OBJECTIVE_HELD,
         /** Design 20.3: a player's faction held an AI town's Town Hall area ({@code a} the player's faction, {@code detail} the town). */
-        CAPTURED
+        CAPTURED,
+        /**
+         * spec 10 Phase 7 part 3 (overhaul design 11.4): a player's colony gave in to an AI siege camp ({@code a} the AI,
+         * {@code b} the player, {@code detail} "settlement|emeralds owed").
+         */
+        SURRENDERED
     }
 
     /** What became of a peace proposal (Phase 5): {@code refused} is a reason id, {@code peace} set when peace was made. */
@@ -798,6 +803,8 @@ public final class Wars
         com.aexm.colonynations.overhaul.siege.SiegeCamps.prune(state);
         // spec 10 Phase 7 part 2b (overhaul design 12.2): each town's first owner, for Liberate.
         com.aexm.colonynations.overhaul.capture.Captures.noteOrigins(state);
+        // spec 10 Phase 7 part 3 (overhaul design 12.4): a player's capture choice not made in time is Occupy.
+        com.aexm.colonynations.overhaul.capture.Captures.expire(state, content, day);
         for (final Nation n : state.nations.values())
         {
             if (n.gov == null)
@@ -833,7 +840,17 @@ public final class Wars
             for (final String gone : com.aexm.colonynations.overhaul.siege.SiegeCamps.day(state, content, w, day, every))
             {
                 final Settlement town = state.settlement(gone);
-                if (town != null && d.id.equals(town.nation))
+                if (town == null)
+                {
+                    continue;
+                }
+                // spec 10 Phase 7 part 3 (overhaul design 11.4): a player's colony pays the surrender term instead.
+                final Nation owner = state.nation(town.nation);
+                if (owner != null && !owner.isAi() && (owner == a || owner == d))
+                {
+                    out.add(surrendered(state, w, owner == a ? d : a, owner, town, day));
+                }
+                else if (d.id.equals(town.nation))
                 {
                     w.sieges++;
                     out.add(siegeWon(state, content, w, a, d, town, day, "siege_surrendered"));
@@ -1001,6 +1018,8 @@ public final class Wars
             final Settlement colony = raidTarget(state, player, ai);
             if (colony != null)
             {
+                // spec 10 Phase 7 part 3 (overhaul design 11.4): a raid keeps the AI's camp around the colony standing.
+                com.aexm.colonynations.overhaul.siege.SiegeCamps.engaged(state, w, ai, colony.id, day);
                 return raid(state, content, w, a, d, ai, player, colony, day, rng, raider);
             }
         }
@@ -1038,6 +1057,17 @@ public final class Wars
             {
                 return Sieges.besiegeOutpost(state, content, w, besieger, besieger == a ? d : a, outpost, besieger == a ? sa : sd,
                     besieger == a ? sd : sa, u, day);
+            }
+            // spec 10 Phase 7 part 3 (overhaul design 11.4): an AI ahead camps around the player's colony (no assault, no
+            // block damage: the camp's timer ends in the surrender term); the engagement itself is a field battle.
+            if (besieger.isAi())
+            {
+                Settlement colony = com.aexm.colonynations.overhaul.siege.SiegeCamps.camp(state, w, besieger, player);
+                colony = colony != null ? colony : campTarget(state, player, besieger);
+                if (colony != null)
+                {
+                    com.aexm.colonynations.overhaul.siege.SiegeCamps.besiegeColony(state, w, besieger, colony, day);
+                }
             }
         }
         Settlement target = p >= 0.5 && player == null
@@ -1174,6 +1204,35 @@ public final class Wars
         }
         out.add(makePeace(state, content, w, com.aexm.colonynations.diplomacy.Subordination.VASSAL, winner, day, s));
         return true;
+    }
+
+    /**
+     * spec 10 Phase 7 part 3 (overhaul design 11.4): an AI faction's siege camp around a player's colony ran out its timer.
+     * The colony does not change hands (it stays the player's, MineColonies protection on): the player's faction owes
+     * the AI {@code SiegeCamps.Settings#indemnity} (20 %) of its last 30 days' income (06's books; a due paid by action,
+     * Economy design 2.5) and the colony counts as occupied by the AI in the war score until the peace. News
+     * {@link Kind#SURRENDERED}, detail "settlement|owed".
+     */
+    public static News surrendered(final WorldState state, final War w, final Nation ai, final Nation player, final Settlement town, final long day)
+    {
+        // EconomyDay.income is a day's income averaged over the books' last 30 days; x 30 is the 30-day income (D-V157).
+        final double income = com.aexm.colonynations.economy.EconomyDay.income(state, player, day);
+        final double owed = MathUtil.round2(Double.isNaN(income) ? 0 : Math.max(0, income)
+            * com.aexm.colonynations.economy.treasury.FactionBook.DAYS * com.aexm.colonynations.overhaul.siege.SiegeCamps.settings.indemnity());
+        if (owed > 0)
+        {
+            com.aexm.colonynations.government.Treasury.pay(state, player, com.aexm.colonynations.economy.treasury.Account.faction(ai.id), owed, day,
+                com.aexm.colonynations.economy.treasury.Category.REPARATIONS);
+        }
+        if (!w.heldBy(ai.id).contains(town.id))
+        {
+            w.heldBy(ai.id).add(town.id);
+        }
+        final double delta = town.id.equals(player.capital) ? CAPITAL_WON : SIEGE_WON;
+        final double signed = ai.id.equals(w.attacker) ? delta : -delta;
+        w.score = clampScore(w.score + signed);
+        log(w, day, "siege_surrender_term", town.id, signed);
+        return new News(Kind.SURRENDERED, w, ai.id, player.id, town.id + "|" + owed, MathUtil.round2(signed));
     }
 
     public static News siegeWon(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final Settlement target,
@@ -1611,6 +1670,20 @@ public final class Wars
     }
 
     /** The colony an AI raids: the player's real colony nearest the AI's capital, in its dimension. */
+    /** Part 3 (overhaul design 11.4): the player's real colony nearest {@code ai}'s capital that is not an outpost (outposts follow Fates). */
+    static Settlement campTarget(final WorldState state, final Nation player, final Nation ai)
+    {
+        final Settlement home = state.settlement(ai.capital);
+        if (home == null)
+        {
+            return null;
+        }
+        return Factions.holdings(state, player).stream()
+            .filter(x -> x.state == SettlementState.REAL && x.colonyId >= 0 && home.dimension.equals(x.dimension)
+                && !com.aexm.colonynations.outpost.Outposts.isOutpost(x))
+            .min(Comparator.comparingDouble((Settlement x) -> Math.hypot(x.x - home.x, x.z - home.z)).thenComparing(x -> x.id)).orElse(null);
+    }
+
     static Settlement raidTarget(final WorldState state, final Nation player, final Nation ai)
     {
         final Settlement home = state.settlement(ai.capital);
@@ -1958,7 +2031,7 @@ public final class Wars
         return MathUtil.round2(MathUtil.clamp(v, -100, 100));
     }
 
-    static void log(final War w, final long day, final String kind, final String detail, final double delta)
+    public static void log(final War w, final long day, final String kind, final String detail, final double delta)
     {
         w.log.add(day + " " + kind + " " + detail + " " + String.format(Locale.ROOT, "%+.2f", delta));
         while (w.log.size() > LOG_CAP)

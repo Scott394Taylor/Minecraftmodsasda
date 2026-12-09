@@ -2061,7 +2061,7 @@ once, as before Phase 7, and saved camps wait (a camp left over is lifted by the
 - **Command** `/colonynations overhaul sieges`: each camp with besieger, day of today's timer, works of those needed.
 
 Not in this part: capture choices (12, part 7b), Scott's colonies under an AI siege and the Ledger siege tracker (part
-7c), and the Jarldom's ship levy decree as naval capacity (D-V144).
+7c, built in 12.4), and the Jarldom's ship levy decree as naval capacity (D-V144).
 
 Tests: `war/OverhaulSiegesTest` (8: the worked example of 11.1 (11, 22, 13.2, 26.4; blockaded 11), town inputs,
 works before the assault through `Wars.engage`, surrender through `Wars.day`, harbour and blockade, lifting, save
@@ -2218,6 +2218,54 @@ City's or a confederation's colony; an outpost through 05's `OutpostFates.handOv
 GameTest `OverhaulRealCaptureGameTests.sackAndRazeOfARealColony` (batch `colonynations_orealcapture`, X 1,010,000): a
 real AI colony of 10 citizens is sacked (3 leave, 7 stay), then razed with `refugees`: the 7 move to a neutral real
 colony 400 blocks away, the razed colony stays with nobody, the settlement is a RUIN and `razedBy` names the razer.
+
+### 12.4 As built (Phase 7 part 3, 0.152.0-overhaul28 provisional): Scott's capture choice and AI sieges of his colonies
+
+**AI sieges of a player's colony (design 11.1, last item; D-V156, D-V157).** Config `[overhaul.sieges]` gains
+`playerColonies` (true) and `indemnity` (0.2, 0..1). In 01's AI-against-player engagement (`Wars.engage`), when no joint
+project or outpost is the target and the AI side is ahead (p >= 0.5), the AI camps around the player's colony nearest
+its capital that is not an outpost (`SiegeCamps.besiegeColony`, target `Wars.campTarget`; or keeps its camp there; a
+player's outpost is besieged and taken only by 05's rules, `Sieges.besiegeOutpost` and `Fates`, D-V160). Like every
+AI-against-player engagement it needs 01's `government.war.againstPlayers` (default off, D-G15). The engagement stays a field
+battle: no assault, no block damage. A raid of that AI on the colony keeps the camp standing (`SiegeCamps.engaged`);
+the camp lapses as any other (11.3) when the AI stops being ahead. Timer = 11.1's with 10 food days (D-V156), so with no
+guards 7 days, a Military governor x 1.2, an unblockaded harbour x 2. When the days reach the timer, `Wars.surrendered`:
+the colony stays the player's (`colony.nation` unchanged, MineColonies untouched); the player's faction owes the AI
+`indemnity` x 30 x its average daily income of the last 30 days (D-V157) as a due (06), the colony is held by the AI in
+the war (`War.heldBy`, +0.5 a day to the AI's score, returned at the peace), +15 to the AI's score (+25 for the player's
+capital), war log `siege_surrender_term`, news `SURRENDERED` ("Oakvale gave in to the siege of Northfolk: 60 emeralds
+owed ..."). An occupied colony is not besieged again in that war (R-V98). Each new camp around a player's colony raises a
+critical Ledger alert (War chapter, group `siege`) once (`SiegeRecord.told`, checked once a second by
+`DiplomacyService.tellSieges`). Not built: interdiction's output x 0.75 (R-V97).
+
+*Worked example.* The player's books show 300 emeralds in over the last 30 days (10 a day). An AI ahead in the war camps
+around his colony (no guards): T = 2 + 0.5 x 10 + 0 = 7 days. On day 7 the colony gives in: owed 0.2 x 30 x 10 = 60
+emeralds, the colony is held by the AI until the peace (`OverhaulPlayerSiegeTest`).
+
+**The player's capture choice (spec 10 sections 7.2 and 8; D-V158, D-V159).** When the player's faction takes an AI
+town with 01's capture clock (`WarService` CAPTURED, after `Sieges.captured` and 05's `Fates.capturedInWar`),
+`DiplomacyService.playerCaptured` records a `CaptureChoice` (`OverhaulRecord.choices`, by settlement id: war, captor,
+owner, day, last day = day + `[overhaul.capture] decideDays` 3) and raises a decision alert (War chapter, group `capture`)
+linking to the new Ledger page `war/captures` (`overhaul/ledger/CapturePage`). The page lists each waiting town and
+every option of `capture_options/`: open ones with their effect text and a preview from the town's record now (emeralds
+and goods taken, people killed, opinion change), closed ones with the reason (`Captures.refusal`: sack, liberate,
+subjugate, vassal, real, player, gone). The Sovereign or a Lord (05's `Outposts.mayCharter`) presses one:
+`Captures.decide` re-checks it and applies it as an AI captor's choice (`Captures.apply`; loot money to the player's
+faction account, 06), logs `capture_<id>`, and `DiplomacyService.postCaptures` runs Liberate's faction changes and a real
+colony's jobs (12.3). Each Colony Nations day `Wars.day` calls `Captures.expire`: a choice past its last day gets Occupy;
+a choice whose war ended or whose town is no longer held is dropped. No captives are taken by a player (D-V158).
+
+**Ledger.** `war/sieges` (`overhaul/ledger/SiegePage`): each camp around the reader's faction's settlements or kept by it,
+"Day d of T, siege works w of n; k day(s) left", the surrender term for a player's colony, a pin button; tracker kind
+`siege` (entity = settlement id; bar = days / timer; null once the camp is gone or the reader is not a side). The War
+chapter's cover (`TownHallPages.war`, agreed with the Ledger thread) links both pages with counts
+(`SiegePage.coverLines`).
+
+Tests: `war/OverhaulPlayerSiegeTest` (4: the camp and the surrender term through `Wars.engage` and `Wars.day`, the
+switches, the capture choice (open and closed options, Loot, expiry to Occupy, save round trip, peace), off); GameTest
+`OverhaulPlayerSiegeGameTests.aiSiegeOfAPlayerColonyAndThePlayersCaptureChoice` (batch `colonynations_oplayersiege`,
+X 1,020,000): the server marks the camp told, the siege page and tracker show it, the surrender term, then the capture
+page with three previews and the Loot button pressed by the faction's owner.
 
 ---
 

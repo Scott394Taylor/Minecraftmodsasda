@@ -58,6 +58,8 @@ public final class OverhaulRecord
     public Map<String, String> origins = new LinkedHashMap<>();
     /** Phase 7 part 2b: wars a Subjugate ended (war id to the captor, the lord), waiting for {@code Wars.day}'s peace. Additive. */
     public Map<String, String> subjugations = new LinkedHashMap<>();
+    /** Phase 7 part 3 (design 12.4): capture choices waiting for a player's faction, by settlement id. */
+    public Map<String, com.aexm.colonynations.overhaul.capture.CaptureChoice> choices = new LinkedHashMap<>();
     /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
     public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
@@ -117,6 +119,8 @@ public final class OverhaulRecord
         origins.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         if (subjugations == null) subjugations = new LinkedHashMap<>();
         subjugations.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (choices == null) choices = new LinkedHashMap<>();
+        choices.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getValue().valid() || !e.getKey().equals(e.getValue().settlement));
         if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
         diplomacy.repair();
     }

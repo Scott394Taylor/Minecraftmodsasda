@@ -22,6 +22,8 @@ public final class SiegeRecord
     public double base;
     /** Siege works (equipment) built. */
     public double works;
+    /** Part 3 (design 11.4): the besieged player's faction has had its Ledger alert. */
+    public boolean told;
 
     public SiegeRecord()
     {

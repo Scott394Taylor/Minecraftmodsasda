@@ -573,6 +573,8 @@ public final class WarService
                     final Wars.News news = Sieges.captured(state, w, own, ai, t, state.day);
                     // Outposts Phase 5a part 2 (docs/outposts/design.md 9.1): an outpost changes hands instead of staying occupied.
                     com.aexm.colonynations.outpost.Fates.capturedInWar(state, content(), w, own, ai, t, state.day);
+                    // spec 10 Phase 7 part 3 (overhaul design 12.4): the player's faction picks its capture choice in the Ledger.
+                    com.aexm.colonynations.overhaul.server.DiplomacyService.playerCaptured(service, w, own, ai, t);
                     announce(news, state.day);
                     service.markDirty();
                 }
@@ -1071,6 +1073,10 @@ public final class WarService
                     an, bn, p == null ? Component.literal("?") : ProjectService.name(p.type), p == null ? Component.literal("?") : town(p.town));
             }
             case CAPTURED -> Component.translatable("colonynations.news.captured", an, bn, town(n.detail()));
+            case SURRENDERED -> {
+                final String[] parts = n.detail().split("\\|", 2);
+                yield Component.translatable("colonynations.overhaul.siege.news.surrendered", an, town(parts[0]), parts.length > 1 ? parts[1] : "0");
+            }
         };
     }
 

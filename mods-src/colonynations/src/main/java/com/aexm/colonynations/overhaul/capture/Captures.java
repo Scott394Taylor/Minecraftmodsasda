@@ -76,8 +76,17 @@ public final class Captures
         }
     }
 
-    public record Settings(boolean enabled, RazeOutcome razeOutcome, boolean razePlayerColonies)
+    /**
+     * {@code decideDays}: Colony Nations days a player's faction has to pick its capture choice before Occupy applies
+     * (part 3, design 12.4).
+     */
+    public record Settings(boolean enabled, RazeOutcome razeOutcome, boolean razePlayerColonies, int decideDays)
     {
+        public Settings(final boolean enabled, final RazeOutcome razeOutcome, final boolean razePlayerColonies)
+        {
+            this(enabled, razeOutcome, razePlayerColonies, DECIDE_DAYS);
+        }
+
         public static Settings off()
         {
             return new Settings(false, RazeOutcome.CASUALTIES, false);
@@ -95,6 +104,8 @@ public final class Captures
     public static final double REFUGEE_CAP = 0.25;
     public static final double REFUGEE_HARM = -10;
     public static final int REFUGEE_DAYS = 20;
+    /** Days a player's faction has to choose (part 3): the default of {@code [overhaul.capture] decideDays}. */
+    public static final int DECIDE_DAYS = 3;
     public static final String OCCUPY = "occupy";
     public static final String LIBERATE = "liberate";
     public static final String SUBJUGATE = "subjugate";
@@ -315,6 +326,139 @@ public final class Captures
     public static boolean takesCaptives(final CaptureOptionDef o)
     {
         return o == null || "take".equals(o.captives);
+    }
+
+    // ------------------------------------------------------------------------------------------------ a player's choice (part 3)
+
+    /** What a player's pick did: {@code refused} (a refusal key, or null) or the effects. */
+    public record Decision(String refused, Result result)
+    {
+    }
+
+    /**
+     * Part 3 (design 12.4): a player's faction {@code captor} took AI {@code owner}'s town {@code s} in {@code w} (01's
+     * capture clock); its choice waits {@code decideDays} Colony Nations days in the Ledger, the town occupied meanwhile.
+     * Null while off, or when the town is not held (an outpost that changed hands at once, 05).
+     */
+    public static CaptureChoice offer(final WorldState state, final War w, final Nation captor, final Nation owner, final Settlement s, final long day)
+    {
+        if (!settings.enabled() || w == null || captor == null || owner == null || s == null || captor.isAi() || !owner.isAi()
+            || !owner.id.equals(s.nation) || !w.heldBy(captor.id).contains(s.id))
+        {
+            return null;
+        }
+        final CaptureChoice c = new CaptureChoice();
+        c.settlement = s.id;
+        c.war = w.id;
+        c.captor = captor.id;
+        c.owner = owner.id;
+        c.day = day;
+        c.until = day + Math.max(0, settings.decideDays());
+        state.overhaul.choices.put(s.id, c);
+        return c;
+    }
+
+    /** The choices waiting for {@code faction}, oldest first. */
+    public static List<CaptureChoice> waiting(final WorldState state, final String faction)
+    {
+        final List<CaptureChoice> out = new ArrayList<>();
+        for (final CaptureChoice c : state.overhaul.choices.values())
+        {
+            if (c.captor.equals(faction) && stale(state, c) == null)
+            {
+                out.add(c);
+            }
+        }
+        out.sort(Comparator.comparingLong((CaptureChoice c) -> c.day).thenComparing(c -> c.settlement));
+        return out;
+    }
+
+    /** "gone" when {@code c} can no longer be chosen (the war ended, the town is no longer held or changed owner), else null. */
+    public static String stale(final WorldState state, final CaptureChoice c)
+    {
+        final War w = war(state, c.war);
+        final Nation captor = state.nation(c.captor);
+        final Nation owner = state.nation(c.owner);
+        final Settlement s = state.settlement(c.settlement);
+        if (w == null || !w.running() || captor == null || owner == null || captor.ended() || owner.ended() || s == null
+            || s.state == SettlementState.RUIN || !owner.id.equals(s.nation) || !w.heldBy(captor.id).contains(s.id))
+        {
+            return "gone";
+        }
+        return null;
+    }
+
+    /** Why option {@code o} is not open for the waiting choice {@code c}, or null (see {@link #refusal}). */
+    public static String refusal(final WorldState state, final Content content, final CaptureChoice c, final CaptureOptionDef o)
+    {
+        final String gone = stale(state, c);
+        return gone != null ? gone : refusal(state, content, state.nation(c.captor), state.nation(c.owner), state.settlement(c.settlement), o);
+    }
+
+    /**
+     * The player's faction picks {@code optionId} for the choice waiting at {@code settlementId}: the option's effects
+     * apply as an AI captor's do ({@link #apply}), logged in the war as {@code capture_<id>}. A player's capture takes no
+     * captives (a real colony loses nobody to 01's siege casualties; D-V158).
+     */
+    public static Decision decide(final WorldState state, final Content content, final String settlementId, final String optionId, final long day)
+    {
+        final CaptureChoice c = settlementId == null ? null : state.overhaul.choices.get(settlementId);
+        if (c == null)
+        {
+            return new Decision("gone", null);
+        }
+        final CaptureOptionDef o = optionId == null ? null : content.captureOptions.get(optionId);
+        final String refused = refusal(state, content, c, o);
+        if ("gone".equals(refused))
+        {
+            state.overhaul.choices.remove(settlementId);
+        }
+        if (refused != null)
+        {
+            return new Decision(refused, null);
+        }
+        state.overhaul.choices.remove(settlementId);
+        final War w = war(state, c.war);
+        final Result r = apply(state, content, w, state.nation(c.captor), state.nation(c.owner), state.settlement(c.settlement), o, day);
+        com.aexm.colonynations.war.Wars.log(w, day, "capture_" + o.id, c.settlement, 0);
+        return new Decision(null, r);
+    }
+
+    /**
+     * Day hook ({@code Wars.day}): a choice past its last day gets Occupy (the town stays occupied; Occupy's order
+     * penalty and captive release apply); choices that went stale are dropped. Returns the settlements given Occupy.
+     */
+    public static List<String> expire(final WorldState state, final Content content, final long day)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final CaptureChoice c : List.copyOf(state.overhaul.choices.values()))
+        {
+            if (stale(state, c) != null)
+            {
+                state.overhaul.choices.remove(c.settlement);
+            }
+            else if (day > c.until && decide(state, content, c.settlement, OCCUPY, day).refused() == null)
+            {
+                out.add(c.settlement);
+            }
+            else if (day > c.until)
+            {
+                state.overhaul.choices.remove(c.settlement);
+            }
+        }
+        return out;
+    }
+
+    private static War war(final WorldState state, final String id)
+    {
+        for (final War w : state.wars)
+        {
+            if (w.id.equals(id))
+            {
+                return w;
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------ effects

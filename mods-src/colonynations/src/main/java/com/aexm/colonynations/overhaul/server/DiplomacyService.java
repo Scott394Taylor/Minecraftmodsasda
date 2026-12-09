@@ -86,6 +86,8 @@ public final class DiplomacyService
         final WorldState state = svc.state();
         // Part 3d: absorbed towns become the player's once they have a colony, whatever the switches say now.
         settleAbsorbed(svc);
+        // Phase 7 part 3 (design 11.4): a player's faction hears of each new camp around its colonies once.
+        tellSieges(svc);
         if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types()
             && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any()
             && !com.aexm.colonynations.overhaul.diplomacy.Confederation.settings.enabled()
@@ -198,6 +200,70 @@ public final class DiplomacyService
             catch (final RuntimeException e)
             {
                 ColonyNations.LOGGER.error("[colonynations] overhaul: capture job {} on {} failed", job.kind(), job.settlement(), e);
+            }
+        }
+    }
+
+    /**
+     * Phase 7 part 3 (design 12.4): a player's faction took an AI town with 01's capture clock ({@code WarService}); its
+     * capture choice waits in the Ledger's War chapter ({@code war/captures}) and its players get a decision alert.
+     */
+    public static void playerCaptured(final NationsService svc, final com.aexm.colonynations.war.War w, final Nation own, final Nation ai,
+                                      final com.aexm.colonynations.settlement.Settlement t)
+    {
+        final WorldState state = svc.state();
+        final com.aexm.colonynations.overhaul.capture.CaptureChoice c = com.aexm.colonynations.overhaul.capture.Captures.offer(state, w, own, ai, t, state.day);
+        if (c == null)
+        {
+            return;
+        }
+        svc.markDirty();
+        try
+        {
+            com.aexm.colonynations.ledger.LedgerTracking.raiseFaction(svc.server(), state, own.id, com.aexm.colonynations.ledger.LedgerTracking.alert(
+                com.aexm.colonynations.ledger.track.Alert.Priority.DECISION, com.aexm.colonynations.ledger.book.Chapter.WAR, "capture",
+                "colonynations.overhaul.capture.alert.choose", java.util.List.of(t.name, String.valueOf(c.until - c.day)),
+                com.aexm.colonynations.overhaul.ledger.CapturePage.link(), state.day));
+        }
+        catch (final RuntimeException e)
+        {
+            ColonyNations.LOGGER.error("[colonynations] overhaul: capture alert for {} failed", t.name, e);
+        }
+    }
+
+    private static int siegeTicks;
+
+    /** Once a second: a critical Ledger alert for each new AI camp around a player's colony (design 11.4). */
+    static void tellSieges(final NationsService svc)
+    {
+        if (++siegeTicks < 20)
+        {
+            return;
+        }
+        siegeTicks = 0;
+        final WorldState state = svc.state();
+        for (final com.aexm.colonynations.overhaul.siege.SiegeRecord r : state.overhaul.sieges.values())
+        {
+            final Nation d = state.nation(r.defender);
+            final Nation a = state.nation(r.besieger);
+            final com.aexm.colonynations.settlement.Settlement s = state.settlement(r.settlement);
+            if (r.told || d == null || d.isAi() || a == null || s == null)
+            {
+                continue;
+            }
+            r.told = true;
+            svc.markDirty();
+            try
+            {
+                com.aexm.colonynations.ledger.LedgerTracking.raiseFaction(svc.server(), state, d.id, com.aexm.colonynations.ledger.LedgerTracking.alert(
+                    com.aexm.colonynations.ledger.track.Alert.Priority.CRITICAL, com.aexm.colonynations.ledger.book.Chapter.WAR, "siege",
+                    "colonynations.overhaul.siege.alert.besieged", java.util.List.of(a.name, s.name,
+                        String.valueOf((long) Math.ceil(com.aexm.colonynations.overhaul.siege.SiegeCamps.timerToday(state, svc.content(), r) - r.days))),
+                    com.aexm.colonynations.overhaul.ledger.SiegePage.link(), state.day));
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] overhaul: siege alert for {} failed", s.name, e);
             }
         }
     }
@@ -489,6 +555,7 @@ public final class DiplomacyService
         wasOn = false;
         last = null;
         errors = 0;
+        siegeTicks = 0;
         DiplomacyRules.settings = DiplomacyRules.Settings.off();
     }
 }
