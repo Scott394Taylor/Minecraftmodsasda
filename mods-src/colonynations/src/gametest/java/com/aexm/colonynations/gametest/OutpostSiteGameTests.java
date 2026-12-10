@@ -41,9 +41,15 @@ import java.util.Set;
  *   <li>{@code OutpostSites.searchNow} without founding: the ring's points are scored and the best reaches 0.40.</li>
  *   <li>The search is queued as a council day queues it ({@code queueForTest}, no roll) and runs in the server tick's
  *       slices of {@code outposts.siteSearchMicros}: it founds a resource outpost (wood) through
- *       {@code OutpostService.found}, whose first hut is a lumberjack; the worst tick spent searching is logged and must
- *       stay under 2 ms on the reference runner (stretched by {@link RunnerSpeed}). The founding has a tick of its own
- *       after the search (R-O61), logged and held under 10 ms.</li>
+ *       {@code OutpostService.found}, whose first hut is a lumberjack. The founding has a tick of its own after the search
+ *       (R-O61). This is done {@link #RUNS} times: after each run the outpost is taken back ({@code Outposts.unfound}) and
+ *       the capital's people and stores are put back, so every run searches and founds the same way.</li>
+ *   <li>Time limits: the median over the runs of the worst tick spent searching must stay under 2 ms on the reference
+ *       runner, and the median founding tick under 10 ms (both stretched by {@link RunnerSpeed}); every run is logged.
+ *       A single wall-clock maximum failed on shared GitHub runners without any change to the code (a 59 ms search tick
+ *       against a usual 0.2 to 0.4 ms; founding ticks of 12.5 and 21.4 ms, the first founding in the JVM, against a usual
+ *       1 to 2.5 ms). A pause of the runner or the JVM hits one run; a search that is not sliced, or a founding that got
+ *       slower, shows in every run, so the median still catches it.</li>
  * </ol>
  * Everything added is removed again and the id counter restored. Lines starting with {@code [colonynations-test] sites}
  * in the log tell what happened.
@@ -58,6 +64,13 @@ public final class OutpostSiteGameTests
     private static final String CAPITAL = AI + "_s";
     /** Chunks around the capital given test terrain: the ring's 30 plus the 7 x 7 window and the defensibility ring. */
     private static final int AREA = 36;
+    /** Sliced searches with a founding, judged by their medians (odd, so the median is one run's value). */
+    static final int RUNS = 5;
+    /** The capital's people and stores, put back after every run. */
+    private static final int CAPITAL_PEOPLE = 30;
+    private static final double CAPITAL_FOOD = 500;
+    private static final double CAPITAL_WOOD = 200;
+    private static final double CAPITAL_STONE = 200;
 
     private OutpostSiteGameTests()
     {
@@ -80,6 +93,10 @@ public final class OutpostSiteGameTests
         long nextId = -1;
         int waited;
         OutpostSites.Report before;
+        /** Finished sliced runs and each run's worst search tick and founding tick, nanoseconds. */
+        int runs;
+        final List<Long> searchTicks = new ArrayList<>();
+        final List<Long> foundTicks = new ArrayList<>();
 
         Scenario(final ServerLevel level)
         {
@@ -141,7 +158,8 @@ public final class OutpostSiteGameTests
             final WorldState state = svc.state();
             nextId = state.nextId;
             final Nation ai = ai(state, svc.content());
-            Treasury.income(state, ai, 500, state.day, Category.OTHER);
+            // Enough for every run's founding (each pays its cost; the gate wants 1.5 x the cost of the nearest site).
+            Treasury.income(state, ai, 500L * RUNS, state.day, Category.OTHER);
             svc.territory().refreshNow();
             final TerritoryService.Dim d = svc.territory().dim(dim);
             check(d != null && d.engine != null, "no territory engine for " + dim);
@@ -172,38 +190,81 @@ public final class OutpostSiteGameTests
             final OutpostSites.Report r = OutpostSites.last(AI);
             if (r == null || r == before)
             {
-                check(++waited < 300, "the queued search did not finish in 300 ticks");
+                check(++waited < 300, "the queued search (run " + (runs + 1) + ") did not finish in 300 ticks");
                 return;
             }
             final WorldState state = svc.state();
             final Nation ai = state.nation(AI);
-            note(String.format(Locale.ROOT, "sliced search: outcome %s after %d ticks, %.2f ms in all, worst search tick %.3f ms (budget %d us), "
-                + "founding tick %.3f ms", r.outcome(), waited, r.nanos() / 1e6, OutpostSites.worstTickNanos() / 1e6, NationsConfig.OUTPOST_SITE_MICROS.get(),
-                OutpostSites.worstFoundNanos() / 1e6));
-            check("founded".equals(r.outcome()), "outcome " + r.outcome() + ", expected founded");
+            final long searchTick = OutpostSites.worstTickNanos();
+            final long foundTick = OutpostSites.worstFoundNanos();
+            runs++;
+            note(String.format(Locale.ROOT, "sliced search run %d of %d: outcome %s after %d ticks, %.2f ms in all, worst search tick %.3f ms (budget %d us), "
+                + "founding tick %.3f ms", runs, RUNS, r.outcome(), waited, r.nanos() / 1e6, searchTick / 1e6, NationsConfig.OUTPOST_SITE_MICROS.get(),
+                foundTick / 1e6));
+            check("founded".equals(r.outcome()), "run " + runs + ": outcome " + r.outcome() + ", expected founded");
             final List<Settlement> held = Outposts.outposts(state, ai);
-            check(held.size() == 1, held.size() + " outposts, expected 1");
+            check(held.size() == 1, "run " + runs + ": " + held.size() + " outposts, expected 1");
             final Settlement o = held.get(0);
-            check(o.id.equals(r.founded()), "report names " + r.founded() + ", the faction holds " + o.id);
+            check(o.id.equals(r.founded()), "run " + runs + ": report names " + r.founded() + ", the faction holds " + o.id);
             final OutpostRecord rec = state.outposts.get(o.id);
             check(rec != null && "resource".equals(rec.purpose) && "wood".equals(rec.resource), "record purpose " + (rec == null ? null : rec.purpose)
                 + " resource " + (rec == null ? null : rec.resource) + ", expected resource / wood");
             check(CAPITAL.equals(rec.parent), "parent " + rec.parent);
             final String first = Outposts.firstHut(state, svc.content(), o, ai.government);
             check("lumberjack".equals(first), "first hut " + first + ", expected lumberjack");
+            check(foundTick > 0, "run " + runs + ": no founding tick was measured");
+            note("outpost " + o.name + " at " + o.x + " " + o.z + ", first hut " + first);
+            searchTicks.add(searchTick);
+            foundTicks.add(foundTick);
+
+            // Take the outpost back and put the capital as it was, so the next run searches and founds the same way.
+            Outposts.unfound(state, ai, o);
+            final Settlement capital = state.settlement(CAPITAL);
+            capital.population = CAPITAL_PEOPLE;
+            capital.setStock(Resource.FOOD, CAPITAL_FOOD);
+            capital.setStock(Resource.WOOD, CAPITAL_WOOD);
+            capital.setStock(Resource.STONE, CAPITAL_STONE);
+            if (runs < RUNS)
+            {
+                waited = 0;
+                before = OutpostSites.last(AI);
+                OutpostSites.queueForTest(AI);
+                return;
+            }
+
             final double speed = RunnerSpeed.micros();
-            final double limit = 2_000_000L * RunnerSpeed.factor(speed);
             note(RunnerSpeed.describe(speed));
-            check(OutpostSites.worstTickNanos() < limit, String.format(Locale.ROOT, "worst search tick %.3f ms is over %.3f ms",
-                OutpostSites.worstTickNanos() / 1e6, limit / 1e6));
+            final long searchMedian = median(searchTicks);
+            final long foundMedian = median(foundTicks);
+            note(String.format(Locale.ROOT, "worst search ticks %s ms, median %.3f ms; founding ticks %s ms, median %.3f ms", millis(searchTicks),
+                searchMedian / 1e6, millis(foundTicks), foundMedian / 1e6));
+            final double limit = 2_000_000L * RunnerSpeed.factor(speed);
+            check(searchMedian < limit, String.format(Locale.ROOT, "median worst search tick %.3f ms is over %.3f ms (runs %s ms)",
+                searchMedian / 1e6, limit / 1e6, millis(searchTicks)));
             // R-O61: the founding (design 3.1's check, the path cost, the new settlement) is one step on a tick of its own, once
             // per council day at most; held to 10 ms on the reference runner (a fifth of a 50 ms tick; a game choice).
             final double foundLimit = 10_000_000L * RunnerSpeed.factor(speed);
-            check(OutpostSites.worstFoundNanos() > 0 && OutpostSites.worstFoundNanos() < foundLimit, String.format(Locale.ROOT,
-                "founding tick %.3f ms is not between 0 and %.3f ms", OutpostSites.worstFoundNanos() / 1e6, foundLimit / 1e6));
-            note("outpost " + o.name + " at " + o.x + " " + o.z + ", first hut " + first);
+            check(foundMedian < foundLimit, String.format(Locale.ROOT, "median founding tick %.3f ms is over %.3f ms (runs %s ms)",
+                foundMedian / 1e6, foundLimit / 1e6, millis(foundTicks)));
             stage = Stage.DONE;
             note("PASSED");
+        }
+
+        static long median(final List<Long> values)
+        {
+            final List<Long> sorted = new ArrayList<>(values);
+            sorted.sort(Long::compare);
+            return sorted.get(sorted.size() / 2);
+        }
+
+        static String millis(final List<Long> values)
+        {
+            final List<String> out = new ArrayList<>();
+            for (final long v : values)
+            {
+                out.add(String.format(Locale.ROOT, "%.3f", v / 1e6));
+            }
+            return out.toString();
         }
 
         /** Forest everywhere around the capital, heights 64 + up to 3 (a test stand-in for real land, stored as real). */
@@ -242,11 +303,11 @@ public final class OutpostSiteGameTests
             s.dimension = dim;
             s.x = X;
             s.z = Z;
-            s.population = 30;
+            s.population = CAPITAL_PEOPLE;
             s.state = SettlementState.ABSTRACT;
-            s.setStock(Resource.FOOD, 500);
-            s.setStock(Resource.WOOD, 200);
-            s.setStock(Resource.STONE, 200);
+            s.setStock(Resource.FOOD, CAPITAL_FOOD);
+            s.setStock(Resource.WOOD, CAPITAL_WOOD);
+            s.setStock(Resource.STONE, CAPITAL_STONE);
             // The town needs wood (WorldSim writes lastNeed at dawn; the test runs within one day). With need 0 the forest's
             // R is only 0.5 and the best site scored 0.390 in the first CI run.
             s.lastNeed.put(Resource.WOOD.id(), 0.8);
@@ -282,7 +343,7 @@ public final class OutpostSiteGameTests
     }
 
     /** Design 11 and 11.6 on the real server: the search scores the ring, runs in tick slices and founds the best site. */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "colonynations_outpostsite")
+    @GameTest(template = "empty", timeoutTicks = 1600, batch = "colonynations_outpostsite")
     public static void anAiFactionFindsAndFoundsAnOutpostSite(final GameTestHelper helper)
     {
         final Scenario sc = new Scenario(helper.getLevel());

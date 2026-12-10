@@ -54,6 +54,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -131,6 +134,16 @@ public final class EventGameTests
         final Set<String> rolled = new HashSet<>();
         final Map<String, Integer> rolledByType = new LinkedHashMap<>();
         final List<Double> dayMillis = new ArrayList<>();
+        /**
+         * Each soak day's cost in CPU time of the server thread, milliseconds (wall time where the JVM cannot measure it).
+         * The time limits judge this: it counts the work the day did on the server thread, and not the time the thread
+         * waited while the runner ran something else or the JVM paused every thread for garbage collection. On shared
+         * GitHub runners those waits made 4 to 6 of 100 days read over 50 ms of wall time (worst 89 to 147 ms) while the
+         * median day stayed at 10 to 20 ms, without any change to the code.
+         */
+        final List<Double> dayCpuMillis = new ArrayList<>();
+        /** Days over a tick of wall time: day, wall ms, CPU ms, garbage collection ms during it. For the log. */
+        final List<String> slowDays = new ArrayList<>();
         /** RunnerSpeed calibration at the start of the soak, microseconds. */
         double soakSpeed;
         int newsSeen;
@@ -517,9 +530,19 @@ public final class EventGameTests
             }
             if (soakDay < SOAK_DAYS)
             {
+                final long cpu0 = cpuNanos();
+                final long gc0 = gcMillis();
                 svc.advanceDays(1);
+                final long cpu1 = cpuNanos();
                 soakDay++;
-                dayMillis.add(svc.stats().lastDayMillis());
+                final double wall = svc.stats().lastDayMillis();
+                final double cpu = cpu0 < 0 || cpu1 < 0 ? wall : (cpu1 - cpu0) / 1e6;
+                dayMillis.add(wall);
+                dayCpuMillis.add(cpu);
+                if (wall > 50)
+                {
+                    slowDays.add(String.format(Locale.ROOT, "day %d: wall %.1f ms, cpu %.1f ms, gc %d ms", soakDay, wall, cpu, gcMillis() - gc0));
+                }
                 for (final GameEvent e : List.copyOf(state.events))
                 {
                     if (self.id.equals(e.playerNation) && e.startDay == state.day && !Events.LEADER_CHANGE.equals(e.type) && rolled.add(e.id))
@@ -542,21 +565,26 @@ public final class EventGameTests
             final TickStats st = svc.stats();
             final double expected = SOAK_DAYS * Events.dailyChance(SOAK_FREQUENCY);
             final double sd = Math.sqrt(SOAK_DAYS * Events.dailyChance(SOAK_FREQUENCY) * (1 - Events.dailyChance(SOAK_FREQUENCY)));
-            final List<Double> sorted = new ArrayList<>(dayMillis);
-            sorted.sort(Double::compare);
-            final double median = sorted.get(sorted.size() / 2);
+            final double median = median(dayMillis);
+            final double cpuMedian = median(dayCpuMillis);
+            final double cpuMean = dayCpuMillis.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+            final double cpuWorst = dayCpuMillis.stream().mapToDouble(Double::doubleValue).max().orElse(0);
             // Time limits hold as written on the reference runner and stretch on a slower one (RunnerSpeed): the slower
             // of the calibrations taken before and after the soak counts.
             final double speed = Math.max(soakSpeed, RunnerSpeed.micros());
             final double stretch = RunnerSpeed.factor(speed);
             final double tickMillis = 50 * stretch;
-            final long over50 = dayMillis.stream().filter(d -> d > tickMillis).count();
+            final long over50 = dayCpuMillis.stream().filter(d -> d > tickMillis).count();
+            final long wallOver50 = dayMillis.stream().filter(d -> d > tickMillis).count();
             note(RunnerSpeed.describe(speed));
             note(String.format(Locale.ROOT, "soak cost: %d ticks of Colony Nations, mean %.1f us, worst %.2f ms, %d over 5 ms; %d new days, mean %.2f ms, "
                     + "median %.2f ms, worst %.2f ms, %d over %.0f ms (%d AI settlements, %d ticks); Balance of Power's last dawn run %.2f ms, spread "
                     + "over the three ticks after the dawn tick", st.ticks(), st.meanMicros(), st.worstMillis(),
-                st.slowTicks(), st.days(), st.meanDayMillis(), median, st.worstDayMillis(), over50, tickMillis, soakSettlements,
+                st.slowTicks(), st.days(), st.meanDayMillis(), median, st.worstDayMillis(), wallOver50, tickMillis, soakSettlements,
                 level.getGameTime() - stageStart, svc.power().lastNanos() / 1e6));
+            note(String.format(Locale.ROOT, "soak day cost in server-thread CPU time (%s): mean %.2f ms, median %.2f ms, worst %.2f ms, %d over %.0f ms "
+                    + "(wall time: %d over %.0f ms); days over 50 ms of wall time %s", cpuNanos() >= 0 ? "measured" : "not available, wall time used", cpuMean,
+                cpuMedian, cpuWorst, over50, tickMillis, wallOver50, tickMillis, slowDays));
             note(String.format(Locale.ROOT, "soak events: %d rolled in %d days (expected %.1f, sd %.1f) %s; answer errors %d", rolled.size(), SOAK_DAYS,
                 expected, sd, rolledByType, answerErrors));
             note("soak AI-to-AI: " + aiSigned + " treaties signed, " + newsSeen + " news entries in the player's ledger, " + aiTreaties(state)
@@ -565,9 +593,12 @@ public final class EventGameTests
             check(answerErrors == 0, answerErrors + " default answers failed");
             check(aiSigned > 0, "no AI nations signed a treaty in " + SOAK_DAYS + " days");
             check(newsSeen > 0, "the player heard no news of AI diplomacy");
-            check(st.meanDayMillis() < 25 * stretch, String.format(Locale.ROOT, "a new day takes %.2f ms on average (limit %.1f ms)",
-                st.meanDayMillis(), 25 * stretch));
-            check(over50 <= 3, String.format(Locale.ROOT, "%d new days took over %.0f ms (a whole tick on the reference runner)", over50, tickMillis));
+            check(cpuMean < 25 * stretch, String.format(Locale.ROOT, "a new day takes %.2f ms of CPU time on average (limit %.1f ms)",
+                cpuMean, 25 * stretch));
+            // A backstop in wall time that a few slow days cannot move: the median day.
+            check(median < 25 * stretch, String.format(Locale.ROOT, "the median new day takes %.2f ms (limit %.1f ms)", median, 25 * stretch));
+            check(over50 <= 3, String.format(Locale.ROOT, "%d new days took over %.0f ms of CPU time (a whole tick on the reference runner): %s", over50,
+                tickMillis, slowDays));
             check(st.meanMicros() < 2000 * stretch, String.format(Locale.ROOT, "Colony Nations' tick takes %.1f us on average (limit %.0f us)",
                 st.meanMicros(), 2000 * stretch));
             // The dawn run is spread over the three ticks after the dawn tick (power design section 5): by now it is done
@@ -578,6 +609,35 @@ public final class EventGameTests
                 "Balance of Power's spread dawn run did not finish for day " + state.day + ": strategies " + state.strategiesDay + ", effects "
                     + state.effectsDay + ", coalitions " + state.coalitionsDay);
             return true;
+        }
+
+        private static double median(final List<Double> values)
+        {
+            final List<Double> sorted = new ArrayList<>(values);
+            sorted.sort(Double::compare);
+            return sorted.isEmpty() ? 0 : sorted.get(sorted.size() / 2);
+        }
+
+        /** CPU time of this (the server) thread, nanoseconds, or -1 where the JVM does not measure it. */
+        private static long cpuNanos()
+        {
+            final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+            if (!threads.isCurrentThreadCpuTimeSupported() || !threads.isThreadCpuTimeEnabled())
+            {
+                return -1;
+            }
+            return threads.getCurrentThreadCpuTime();
+        }
+
+        /** Time every garbage collector has spent collecting since the JVM started, milliseconds (for the log). */
+        private static long gcMillis()
+        {
+            long total = 0;
+            for (final GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans())
+            {
+                total += Math.max(0, gc.getCollectionTime());
+            }
+            return total;
         }
 
         private void answer(final NationsService svc, final GameEvent e)

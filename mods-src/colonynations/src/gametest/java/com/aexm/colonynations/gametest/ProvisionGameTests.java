@@ -66,8 +66,8 @@ import java.util.Map;
  *       its kit does not have) is filled within one provisioning run.</li>
  *   <li><b>Player colonies</b>: the same town marked as player-owned gets nothing.</li>
  *   <li><b>Fields</b>: a farm field is laid out next to the farmer, registered, seeded and claimed by the farmer.</li>
- *   <li><b>Planting</b>: crops grow on that field (the farmer tilled and planted it with seeds handed over on
- *       request).</li>
+ *   <li><b>Planting</b>: crops grow on that field within {@link #CROP_DAYS} colony days (the farmer tilled and
+ *       planted it with seeds handed over on request).</li>
  *   <li><b>Saplings</b>: with oaks grown next to the forester's hut (the test world is flat and treeless), the
  *       forester is handed a sapling of the tree it picks.</li>
  * </ol>
@@ -80,6 +80,18 @@ public final class ProvisionGameTests
     private static final int X = 29000;
     private static final int Z = 3000;
     private static final int FORCE_CHUNKS = 12;
+    /**
+     * WAIT_CROPS: colony days the farmer gets to hoe and plant its new field. MineColonies works a field at most once per
+     * colony day: a finished pass ends the visit and records the day ({@code EntityAIWorkFarmer#workAtField} calls
+     * {@code BuildingExtensionsModule#resetCurrentExtension}), and {@code getBuildingExtensionToWorkOn} skips a field
+     * worked today. Hoeing a fresh field is one pass and planting the next, so planting comes a colony day after hoeing
+     * ends. Hoeing 80 blocks takes most of a working day, and MineColonies' afternoon leisure can stop it, so it may end on
+     * the second day; planting is then on the third (issue 24: every 36000-tick failure since PR 26 was a field hoed
+     * on day 1 and waiting for day 2). Three colony days: day 0 and day 1 to hoe, day 2 to plant.
+     */
+    private static final int CROP_DAYS = 3;
+    /** WAIT_CROPS also ends after this many ticks, in case the colony day stops counting (three days and a margin). */
+    private static final int CROP_TICKS = CROP_DAYS * 24000 + 2000;
 
     private ProvisionGameTests()
     {
@@ -121,6 +133,8 @@ public final class ProvisionGameTests
         int townLifeBefore;
         int newPerRunBefore;
         int saplingsBefore;
+        /** The colony day WAIT_CROPS started on. */
+        int cropsDay;
 
         Scenario(final ServerLevel level)
         {
@@ -205,8 +219,8 @@ public final class ProvisionGameTests
                     rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
                     IMinecoloniesAPI.getInstance().getConfig().getServer().enableColonyRaids.set(false);
                     // Citizens work by day, so how long hoeing and planting take depends on the hour this batch starts at,
-                    // and that depends on the batches that ran before it. Start at dawn, so the 36000-tick limit of
-                    // WAIT_CROPS means the same in every run; the hour found is logged.
+                    // and that depends on the batches that ran before it. Start at dawn, so WAIT_CROPS's limit (CROP_DAYS
+                    // colony days) means the same in every run; the hour found is logged.
                     final long hour = level.getDayTime() % 24000L;
                     level.setDayTime(level.getDayTime() - hour + 24000L);
                     note("day time at batch start was " + hour + " of 24000; set to dawn; " + (level.isRaining() ? "raining" : "clear") + "; handed out by earlier batches "
@@ -222,7 +236,7 @@ public final class ProvisionGameTests
                     Founding.applyTemplate(town, content, SettlementTier.VILLAGE);
                     town.stylePack = "Caledonia";
                     // Religion (spec 07) design 16: on a festival day (a 10-hour custom) adherents spend the working day at the
-                    // service, so the 36000-tick limit of WAIT_CROPS would depend on the religious calendar (it failed twice on
+                    // service, so WAIT_CROPS's limit (colony days of work) would depend on the religious calendar (it failed twice on
                     // PR 76 when day 1 was a festival). This test is about tools and planting: no services in its village.
                     ServiceKeeper.testToday = Map.of(town.id, Services.Today.NONE);
                     svc.markDirty();
@@ -367,6 +381,7 @@ public final class ProvisionGameTests
                         + field.getSeed().getHoverName().getString() + "; fields laid out " + svc.fieldPlots().laid() + ", all fields " + describe(fields));
                     // Caledonia's farmer huts have no field of their own: this one was laid out by FieldPlots.
                     check(svc.fieldPlots().laid() >= 1, "the farmer has a field but FieldPlots laid out none");
+                    cropsDay = colony.getDay();
                     next(Stage.WAIT_CROPS);
                 }
                 case WAIT_CROPS -> {
@@ -378,16 +393,18 @@ public final class ProvisionGameTests
                             note("waiting for crops on " + field.getPosition().toShortString() + ": stage " + field.getFieldStage() + ", handed out "
                                 + Provisioner.totals() + "; " + farmerState());
                         }
-                        if (waited() > 36000)
+                        final int days = colony.getDay() - cropsDay;
+                        if (days >= CROP_DAYS || waited() > CROP_TICKS)
                         {
                             note("citizens at the time of failure: " + citizens());
-                            check(false, "nothing planted on the field after 36000 ticks (stage " + field.getFieldStage() + "), handed out "
-                                + Provisioner.totals() + "; " + farmerState());
+                            check(false, "nothing planted on the field after " + days + " colony day(s), " + waited() + " ticks (stage "
+                                + field.getFieldStage() + "), handed out " + Provisioner.totals() + "; " + farmerState());
                         }
                         return;
                     }
                     final Provisioner.Result t = Provisioner.totals();
-                    note(crops + " crop block(s) on the field after " + waited() + " ticks; handed out " + t + "; " + farmerState());
+                    note(crops + " crop block(s) on the field after " + waited() + " ticks, on colony day " + (colony.getDay() - cropsDay) + " of the stage; handed out "
+                        + t + "; " + farmerState());
                     check(t.plantRequests() > 0, "crops grew but no seed request was filled: " + t);
                     next(Stage.TREES);
                 }
@@ -645,13 +662,13 @@ public final class ProvisionGameTests
     }
 
     /** Tools always on hand and planting in AI towns (Scott, 2026-12-06). */
-    @GameTest(template = "empty", timeoutTicks = 120000, batch = "colonynations_provision")
+    @GameTest(template = "empty", timeoutTicks = 150000, batch = "colonynations_provision")
     public static void toolsAndPlanting(final GameTestHelper helper)
     {
         final ServerLevel level = helper.getLevel();
         final Scenario sc = new Scenario(level);
         NationsGameTests.drive(sc);
-        level.getServer().tickRateManager().requestGameToSprint(120000);
+        level.getServer().tickRateManager().requestGameToSprint(150000);
         helper.succeedWhen(() -> {
             if (sc.stage == Stage.FAILED)
             {
