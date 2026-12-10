@@ -1,0 +1,43 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    name: Parse, manifest and forbidden-file checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/check_repo.py
+
+  build-mods:
+    name: Build and test in-house mods
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build every mods-src project
+        shell: bash
+        run: |
+          set -euo pipefail
+          found=0
+          for dir in mods-src/*/; do
+            [ -f "$dir/gradlew" ] || continue
+            found=1
+            echo "::group::$dir"
+            (cd "$dir" && chmod +x gradlew && ./gradlew --no-daemon build)
+            echo "::endgroup::"
+          done
+          [ "$found" = 1 ] || echo "No in-house mods yet; nothing to build."
