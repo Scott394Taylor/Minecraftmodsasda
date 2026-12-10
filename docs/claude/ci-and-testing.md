@@ -162,6 +162,14 @@ Counted from the job logs; the data is in the cloud project's `kpi/ci-failures/`
   ms (CPU), at most 3 of 100 days over 50 ms (CPU), and a new wall-clock backstop: the median day under 25 ms. Each
   day over 50 ms of wall time is logged with its CPU and garbage-collection time.
 
+Result: PR #192's commit e945238 passed 4 of 4 CI runs (the pull-request run 48442576052 and three manual
+runs 48442656569, 48442664322 and 48442672659; 90 of 90 GameTests each). `toolsandplanting` planted after 49,249 ticks
+on colony day 2 in the first run, the case that failed before, and after about 26,000 ticks on colony day 1 in the
+others. The outpost-site test logged one search tick of 3.045 ms among medians of 0.229 to 0.294 ms, which would have
+failed the old single-maximum check. First founding ticks were 1.8 to 2.7 ms and later ones 0.4 to 1.2 ms. In the soak,
+6 days went over 50 ms of wall time (57 to 192 ms) at 16 to 31 ms of CPU time with 0 ms of garbage collection, so the
+server thread was waiting for the runner, not working or collecting.
+
 ## Colony Freight benchmark
 
 `colonyfreight-bench.yml` runs the same seeded workload on a test colony with the addon off (vanilla couriers) and
