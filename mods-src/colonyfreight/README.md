@@ -59,8 +59,9 @@ Roles change which work a courier gets, not how much it carries (docs/03 section
 **Benchmark (Phase 6b, docs/08):** on GitHub Actions, 10 in-game days, 62 citizens, 8 couriers, 3 runs per mode.
 At normal load a seated Dispatcher now gives the same mean lead time as plain MineColonies (265.8 s vs 268.4 s; the
 first version was 75% slower), and at heavy load it completes 5.4% more orders, with builder orders taking less than
-half as long. The target (30% lower lead time) is missed, and a Dispatcher pass can still take up to 40.8 ms in one
-tick (docs/06), so seating a Dispatcher in a busy colony can cause short lag spikes. A colony without a seated
+half as long. The target (30% lower lead time) is missed. Since 0.6.1 a Dispatcher pass is spread over several ticks to stay
+within Colony Freight's 1 ms budget per tick; in the benchmark 94-99% of ticks with Colony Freight work stay within
+it, and the slowest single tick per run was 4.9-15.0 ms (it was up to 40.8 ms before; docs/06). A colony without a seated
 Dispatcher keeps MineColonies' own courier behaviour. Five GameTests (reservations, preemption, vanilla toggle, addon
 removal, Depot restock) pass.
 

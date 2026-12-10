@@ -11,6 +11,9 @@ on:
       repeats:
         description: "Runs per mode and load (the AI is not deterministic, so one run can be off by 20% or more)"
         default: "1"
+      modes:
+        description: "both, vanilla or dispatch (dispatch alone is enough to check tick cost; lead-time verdicts need both)"
+        default: "both"
   push:
     branches: ["claude/**"]
     paths:
@@ -30,12 +33,14 @@ jobs:
     outputs:
       days: ${{ steps.plan.outputs.days }}
       reps: ${{ steps.plan.outputs.reps }}
+      modes: ${{ steps.plan.outputs.modes }}
     steps:
       - name: Pick the run length and repeat count
         id: plan
         env:
           INPUT_DAYS: ${{ github.event.inputs.days }}
           INPUT_REPEATS: ${{ github.event.inputs.repeats }}
+          INPUT_MODES: ${{ github.event.inputs.modes }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           days="${INPUT_DAYS:-10}"
@@ -51,6 +56,11 @@ jobs:
           if [ "$reps" -gt 5 ]; then reps=5; fi
           echo "days=$days" >> "$GITHUB_OUTPUT"
           echo "reps=$(seq -s, 1 "$reps" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+          case "${INPUT_MODES:-both}" in
+            vanilla) echo 'modes=["vanilla"]' >> "$GITHUB_OUTPUT" ;;
+            dispatch) echo 'modes=["dispatch"]' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'modes=["vanilla","dispatch"]' >> "$GITHUB_OUTPUT" ;;
+          esac
 
   bench:
     needs: plan
@@ -60,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [vanilla, dispatch]
+        mode: ${{ fromJSON(needs.plan.outputs.modes) }}
         # normal: 3 orders per consumer hut per day; heavy: 6 (more than 8 level-1 couriers can keep up with).
         load: [normal, heavy]
         rep: ${{ fromJSON(needs.plan.outputs.reps) }}

@@ -98,4 +98,7 @@ All answered on 2026-12-05.
   normal load, no difference at heavy load. Causes found: queue imbalance from filling courier queues ahead, work
   left in queues at night, and large-order waves throttling builder orders. After the follow-up fix (`fillAhead`
   false, `waveStacks` 16; 3 runs per mode): -1.0% at normal load (within run-to-run variation) and 5.4% more orders
-  completed at heavy load (docs/08). The tick budget is still exceeded (R4).
+  completed at heavy load (docs/08). The tick budget: see D33.
+- **D33** The 1 ms tick budget is held per step, not per instruction: since 0.6.1 a Dispatcher pass is spread over
+  ticks in steps (docs/06), but a step always runs once started, so 1-6% of busy ticks in the benchmark still pass
+  1 ms (99th percentile about 1.2 ms), and a few single steps per run took 5-15 ms (cause not confirmed).
