@@ -92,7 +92,8 @@ cause (sick citizens in AI towns); see `docs/claude/handoff.md`.
 
 Per-addon notes (status, Scott's decisions, verified MineColonies facts, gotchas) are in `.claude/rules/<modid>.md`.
 They load automatically when you open a file under that addon; read them before changing an addon.
-The Factions modules (specs 01 to 08) are built inside `colonynations`: see `.claude/rules/factions.md`.
+The Factions modules (specs 01 to 10) are built inside `colonynations`: see `.claude/rules/factions.md` (short rules and
+an index) and the per-spec notes in `docs/claude/factions/`.
 
 ## Building and testing
 
@@ -106,12 +107,21 @@ The Factions modules (specs 01 to 08) are built inside `colonynations`: see `.cl
   again after 2027-01-04).
 - How to run CI and GameTests from a local session, read the results, and trigger the benchmark:
   `docs/claude/ci-and-testing.md`.
+- What failed in CI up to 2026-12-09 (100 failed runs, counted from the job logs on 2026-12-10): 77 failed in the
+  GameTest step and 12 on Java that did not compile. The cloud sandbox still cannot reach NeoForge's Maven (checked
+  2026-12-10), so CI is the only compiler: before you push Java, re-read the diff for compile errors (imports, renamed
+  or re-typed methods, callers in `src/test` and `src/gametest`), because a failed run costs about 8 minutes and
+  another turn. Three in-game tests were behind 30 of the 77, 13 of them on `main`: `toolsandplanting` (17 times, 15 of
+  them after PR #26) and the wall-clock timing checks in `anaifactionfindsandfoundsanoutpostsite` (8) and
+  `eventsandsoak` (6). When one of these fails alone on a change that does not touch its code, say so in the PR rather
+  than changing unrelated code. Never skip or disable a test to get a green run.
 
 ## Where things are
 
 | Path | What |
 |---|---|
-| `docs/claude/handoff.md` | Per addon: `main` vs installed version, next phase and its spec, open questions |
+| `docs/claude/handoff.md` | Per addon: `main` vs installed version, next phase and its spec, open questions (Colony Nations' detail is in `docs/claude/handoff/colonynations.md`) |
+| `docs/claude/factions/` | As-built notes of each Factions module, one file per spec; read only the one you are changing |
 | `docs/claude/charter.md` | Scott's full charter (rules, workflows for updates, crashes, releases) |
 | `docs/claude/project-status.md` | Snapshot of open PRs, issues, installed builds and decisions waiting on Scott |
 | `docs/claude/pc-instance.md` | The CurseForge instance, backups, and how to install a build safely |
@@ -126,3 +136,5 @@ The Factions modules (specs 01 to 08) are built inside `colonynations`: see `.cl
 Project facts live in this file, `docs/claude/` and `.claude/rules/`, not in any one machine's memory.
 When Scott makes a decision or a fact here changes (a merge, an install, a version), update the matching file
 in the same PR or in a small `docs:` PR.
+Keep the files that load by themselves small, because every session re-reads them on every step: this file and each
+`.claude/rules/*.md` under about 8 KB, with history and as-built detail in `docs/claude/` files that are read on demand.
