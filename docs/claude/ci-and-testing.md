@@ -133,6 +133,43 @@ and `cure()` sets it to 90 minutes of ticks for a citizen cured asleep in a hosp
 The step picked the first healthy citizen every time, the cured farmer, and gave up after 2000 ticks. It now tries
 every healthy citizen.
 
+## The three flaky Colony Nations tests (fixed 2026-12-10)
+
+Up to 2026-12-09 three in-game tests caused 30 of the 77 CI jobs that failed in "Run GameTests" (13 of them on `main`).
+Counted from the job logs; the data is in the cloud project's `kpi/ci-failures/` folder.
+
+- `toolsandplanting` (17 failures, 15 after PR #26): every one since PR #26 ended with the field hoed (stage HOED, 79
+  to 82 farmland), "current field none", colony day 1, at hour about 12,500. Cause, read in MineColonies 1.1.1420: a
+  farmer works a field at most once per colony day. `EntityAIWorkFarmer#workAtField` ends the visit when a pass over
+  the field is done and calls `BuildingExtensionsModule#resetCurrentExtension`, which records the colony day, and
+  `getBuildingExtensionToWorkOn` skips a field worked that day. Hoeing is one pass and planting the next, so planting
+  waits for the next colony day (`Colony#checkDayTime` adds a day at dawn). When hoeing ends on the first day, crops
+  come after about 24,000 ticks (passing runs: 23,203 to 29,734). In the failing runs MineColonies' afternoon leisure
+  (`WANDER_AT_LEISURE_SITE`) stopped hoeing on the first day (for example 43 of 80 blocks by hour 7,462 in job
+  147619761365), hoeing ended on the second day, and planting would have come on the third, about 48,000 ticks in,
+  after the 36,000-tick limit. Nothing was wrong in Colony Nations. The test now gives the farmer three colony days
+  (two to hoe, one to plant) and a tick cap of 74,000 in case the colony day stops counting; its time-out went from
+  120,000 to 150,000 ticks.
+- `anaifactionfindsandfoundsanoutpostsite` (8 failures): 5 were before the R-O61 fix (founding counted in the search
+  tick) or the wood-need pin. After it: one search tick of 59 ms (usual 0.2 to 0.4 ms) and two founding ticks of 12.5
+  and 21.4 ms (usual 1 to 2.5 ms), single wall-clock maxima. The test now runs the sliced search and founding 5 times
+  (the outpost is taken back with `Outposts.unfound` and the capital reset between runs) and judges the medians
+  against the same limits (2 ms and 10 ms, times `RunnerSpeed.factor`). A slicing or founding regression shows in every
+  run; a pause hits one.
+- `eventsandsoak` (6 failures): "4 (or 6) new days took over 50 ms" while the median day was 10 to 20 ms. The day
+  limits now judge each day's CPU time on the server thread (`ThreadMXBean#getCurrentThreadCpuTime` around
+  `advanceDays`), which leaves out time the thread waited for the runner or a garbage-collection pause. Mean under 25
+  ms (CPU), at most 3 of 100 days over 50 ms (CPU), and a new wall-clock backstop: the median day under 25 ms. Each
+  day over 50 ms of wall time is logged with its CPU and garbage-collection time.
+
+Result: PR #192's commit e945238 passed 4 of 4 CI runs (the pull-request run 48442576052 and three manual
+runs 48442656569, 48442664322 and 48442672659; 90 of 90 GameTests each). `toolsandplanting` planted after 49,249 ticks
+on colony day 2 in the first run, the case that failed before, and after about 26,000 ticks on colony day 1 in the
+others. The outpost-site test logged one search tick of 3.045 ms among medians of 0.229 to 0.294 ms, which would have
+failed the old single-maximum check. First founding ticks were 1.8 to 2.7 ms and later ones 0.4 to 1.2 ms. In the soak,
+6 days went over 50 ms of wall time (57 to 192 ms) at 16 to 31 ms of CPU time with 0 ms of garbage collection, so the
+server thread was waiting for the runner, not working or collecting.
+
 ## Colony Freight benchmark
 
 `colonyfreight-bench.yml` runs the same seeded workload on a test colony with the addon off (vanilla couriers) and
