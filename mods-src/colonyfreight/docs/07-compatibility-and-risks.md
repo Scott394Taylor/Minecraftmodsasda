@@ -47,7 +47,7 @@ None is in the pack (docs/00 section 8); their mod ids in `CompatDetector` are U
 | R1 | Phase 1 reordering is too weak: native pick formula subtracts sqrt(distance), so far Critical tasks in short queues still lose (docs/03 3.2) | High | Medium | Fixed in Phase 2: the Dispatcher assigns directly and rushes Critical work in next |
 | R2 | MineColonies changes `WarehouseRequestQueueModule`, `CourierAssignmentModule` or `JobDeliveryman` (core, not API) | Medium | Medium | All use isolated in `DispatchService`; CI compiles against the exact jar; pin version range when MineColonies updates |
 | R3 | Reordering the queue while a courier is mid-pick | Low | Low | Everything runs on the server thread; MineColonies picks in the same thread, so no concurrent modification |
-| R4 | One huge colony scan overruns the 1 ms budget | Low | Low | Scan is linear and runs every 22-200 ticks; measured in `/colonyfreight status`; can be split per Warehouse if needed |
+| R4 | One huge colony scan overruns the 1 ms budget | Low | Low | Since 0.6.1 a scan is a pass of steps spread over ticks within the budget (docs/06); measured: 1-6% of busy ticks still pass 1 ms, a few single steps 5-15 ms. `/colonyfreight status` shows the last pass's time |
 | R5 | Critical boost raises native priority permanently for that request | Certain (by design) | Low | Same field and cap (14) MineColonies' own aging uses; config `boostCritical=false` turns it off |
 | R6 | Dispatcher citizen keeps their job, which may feel odd | Medium | Low | Accepted by Scott (docs/09 Q1); no separate job planned |
 | R7 | Mod ids of overlapping addons wrong | Medium | Low | Only used for a log line in Phase 1 |

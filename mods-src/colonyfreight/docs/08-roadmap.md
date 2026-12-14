@@ -110,7 +110,19 @@ What changed against the first results:
   time is the walk itself, which assignment cannot shorten; gains would have to come from fewer trips (batching,
   backhaul) or from heavier load, where the Dispatcher does finish more work.
 - **Tick budget: worse, still open (R4).** The slowest single Colony Freight tick reached 40.8 ms at heavy load. A
-  Dispatcher pass is not split across ticks (docs/06); this is the next fix.
+  Dispatcher pass is not split across ticks (docs/06); this is the next fix. (Done in 0.6.1, see below.)
+
+### Tick budget, 0.6.1 (2026-12-07)
+
+A Dispatcher pass is now spread over ticks in steps within the 1 ms budget (docs/06 has the design and the per-run
+numbers). In short, with the final code (split plus step clock, 3 runs per load): 94-99% of ticks in which Colony
+Freight works stay within 1 ms, the 99th percentile is 1.07-1.36 ms (1.42-1.75 ms before), and the slowest tick per
+run was 4.9-15.0 ms (6.6-40.8 ms in the 4 runs before). Some single steps still take 5-15 ms once in a while (D33).
+
+Lead time did not get worse: with the split (run 47889956825, 3 runs per mode) normal load was 270.6 s in dispatch
+mode against 329.8 s with the addon off (-18.0%, but the runs overlap: 242.8-316.3 s against 263.4-408.6 s), and
+heavy load completed 691.7 orders against 670.3 (+3.2%). The dispatch-only runs with the step clock (run 47891220244)
+gave 246.8-336.9 s at normal load and 684-713 orders at heavy load, inside the earlier ranges.
 
 ### Earlier runs that were not valid
 
