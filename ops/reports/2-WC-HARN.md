@@ -36,7 +36,7 @@ path inside the swarm's scope. The guard hook did not run (cloud project thread)
 ## Open issues
 - `toolsandplanting` failed on run 48444620367 (head dda999d) after PR 192's fix; `CLAUDE.md` and
   `docs/claude/ci-and-testing.md` still call it fixed. I cannot confirm whether it still fails now.
-- Merge authority stays as `CLAUDE.md` says (Scott merges); PBIB lets WCs merge. Scott's decision.
+- Merge authority: put to Scott on a card; he chose "Let threads merge green PRs" (2026-12-17 22:00 UTC), recorded in ADR 0003, `CLAUDE.md` and `docs/claude/agent-hierarchy.md`. This thread merged PR 193 under it once CI was green.
 - Not built: a source check for Structurize, BlockUI and Domum matching their CurseForge pins; feeding the ledger into
   the KPI dashboard; the guard hook in cloud threads (not possible there).
 - `.gitignore` here holds only harness entries; PR 6 (repo scaffold) adds its own `.gitignore` and will need a merge.

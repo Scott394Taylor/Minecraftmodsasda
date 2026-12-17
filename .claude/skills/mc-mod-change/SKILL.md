@@ -73,7 +73,8 @@ and a turn (CLAUDE.md). Before every push of Java:
 
 ## 5. PR and hand-off
 - PR body: what changed, why, how it was tested (the check lines and the CI run), how to roll it back, and save
-  compatibility. Assign Scott; merging is his unless he gave standing permission (CLAUDE.md).
+  compatibility. Assign Scott. Once every check on the head is green and the PR is mergeable, the thread merges it
+  (ADR 0003), unless it touches the "Stop and ask Scott" list or Scott asked to review it.
 - Close your ledger rows (`mch ledger-end ... --total-tokens N`), write `ops/reports/<your-id>.md`, and update the
   addon's handoff and rules notes in the same PR (CLAUDE.md, "Keeping this current").
 - Installing a build on Scott's PC follows `docs/claude/pc-instance.md` (backup first, `saves/` before launching a new

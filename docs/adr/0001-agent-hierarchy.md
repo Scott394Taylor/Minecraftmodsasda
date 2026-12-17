@@ -30,9 +30,9 @@ Option 1, written out in `docs/claude/agent-hierarchy.md`:
   per run in `ops/agent_ledger.csv` with PBIB's 17 columns, so the KPI tooling of both projects can read it.
 - Escalation one tier at a time; to Scott for everything on the `CLAUDE.md` approval list.
 
-**Not copied:** PBIB ADR 0005 lets tier 2 merge its own PRs. Here Scott merges (except his standing Factions
-permission), so merge authority stays as `CLAUDE.md` states it until Scott decides otherwise. PBIB's data-platform
-rules (provenance on database rows, the `test` schema) have no counterpart here.
+**Merge authority** was put to Scott separately (PBIB ADR 0005 lets tier 2 merge its own PRs); he chose to adopt it,
+see ADR 0003. **Not copied:** PBIB's data-platform rules (provenance on database rows, the `test` schema) have no
+counterpart here.
 
 ## Consequences
 - Every thread writes a brief and ledger rows; a little overhead per spawn, in exchange for auditable work and cost

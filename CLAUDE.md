@@ -81,9 +81,10 @@ Always:
   at the pinned tag (cite the file path) or label the item `UNVERIFIED`.
 - Generated content: several addons generate their JSON data and `en_us.json` from Python in
   `tools/textgen/`. Edit the generator, then rerun it; never hand-edit the generated files.
-- Scott merged every addon PR himself so far (#9 to #23). Open the PR, assign `Scott394Taylor`, and leave merging to
-  him unless he says otherwise. Exception: on 2026-12-06 he gave full permission for the Factions specs 00 to 08,
-  including merging their PRs once every check is green.
+- Merging (Scott's decision, 2026-12-17, `docs/adr/0003-merge-authority.md`): a thread (Workflow Coordinator) merges
+  its own PR once every check on the PR's head is green and GitHub reports it mergeable. Assign `Scott394Taylor`
+  first. Not when the PR touches anything on the "Stop and ask Scott" list, when Scott asked to review it, or when
+  a check was skipped or only re-run into green without a stated cause. Sub-agents never merge.
 - Branch names: the charter asks for `type/short-description` (for example `fix/dispatcher-queue`). Older
   branches are named `claude/project-thread-*`; keep using an existing PR's branch when you add to that PR.
 

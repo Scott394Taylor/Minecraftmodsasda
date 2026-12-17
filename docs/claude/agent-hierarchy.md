@@ -91,9 +91,11 @@ verification, `CI` CI triage, `QA` test or log analysis, `LANG` language files, 
 
 ## 5. Merging
 
-Unchanged by this file: every change reaches `main` through a PR; Scott merges, except where he has given standing
-permission (the Factions specs, `CLAUDE.md`). Tier 3 and 4 agents never commit, push or merge: the WC does.
-(PBIB lets its WCs merge, ADR 0005 there. Adopting that here is Scott's decision, not this file's.)
+Every change reaches `main` through a PR. Since 2026-12-17 a WC (a project thread) merges its own PR once every check
+on the PR's head is green and GitHub reports it mergeable, as PBIB's WCs do (Scott's decision; `docs/adr/0003-merge-authority.md`).
+It still waits for Scott when the PR touches anything on the "Stop and ask Scott" list in `CLAUDE.md`, when he asked
+to review it, or when green came only from a re-run with no stated cause. Tier 3 and 4 agents never commit, push or
+merge: the WC does. `1-CC` may merge too.
 
 ## 6. Usage budget
 
