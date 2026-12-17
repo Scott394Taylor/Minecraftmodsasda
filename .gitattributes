@@ -1,0 +1,2 @@
+# The agent ledger only gets appended rows; union merge keeps parallel threads' rows (run `mch ledger-check` after).
+ops/agent_ledger.csv merge=union

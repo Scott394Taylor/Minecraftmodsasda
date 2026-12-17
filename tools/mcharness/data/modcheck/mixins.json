@@ -1,0 +1,19 @@
+{
+  "_comment": "Allowed Mixin configs and classes per addon. A new Mixin needs Scott's decision (CLAUDE.md: D-T1 and D-R1); add it here only in the PR that records that decision.",
+  "colonynations": {
+    "configs": {
+      "src/main/resources/colonynations.worldmap.mixins.json": {
+        "decision": "D-T1 (Scott, 2026-12-06): client Mixin into the Xaero World Map HighlighterRegistry.end() so faction borders can be drawn",
+        "classes": ["com.aexm.colonynations.mixin.worldmap.WorldMapHighlighterRegistryMixin"]
+      },
+      "src/main/resources/colonynations.minimap.mixins.json": {
+        "decision": "D-T1 (Scott, 2026-12-06): client Mixin into the Xaero Minimap HighlighterRegistry.end()",
+        "classes": ["com.aexm.colonynations.mixin.minimap.MinimapHighlighterRegistryMixin"]
+      },
+      "src/main/resources/colonynations.citizen.mixins.json": {
+        "decision": "D-R1 (Scott, 2026-12-07): Mixin into MineColonies' citizen AI so citizens walk to the temple at service and festival times",
+        "classes": ["com.aexm.colonynations.mixin.citizen.CitizenAIServiceMixin"]
+      }
+    }
+  }
+}

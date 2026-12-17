@@ -1,0 +1,11 @@
+{
+  "_comment": "Existing reflection uses in src/main/java, read from the code on 2026-12-17. Keyed by addon, file and token; a use not listed here FAILS.",
+  "allowed": [
+    {
+      "addon": "colonynations",
+      "file": "src/main/java/com/aexm/colonynations/core/ServiceKeeper.java",
+      "token": "Class.forName(",
+      "reason": "hookActive() looks up MineColonies' CitizenAI class by name only to ask whether the D-R1 Mixin's Hooked interface was applied; it reads no private member and falls back to false on ClassNotFoundException or LinkageError"
+    }
+  ]
+}

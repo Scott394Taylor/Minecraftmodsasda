@@ -50,6 +50,16 @@ Always:
   and in the matching `.claude/rules/` file).
 - Report results first, then evidence. Keep messages short.
 
+## Agent hierarchy and modding harness (since 2026-12-17)
+
+- Roles (copied from Scott's PBIB project): the coordinator is `1-CC`, each project thread is a Workflow Coordinator
+  `2-WC-<DOMAIN>`, its Sonnet sub-agents are `3-AA-*`, its Haiku sub-agents `4-WA-*`. Write a brief in `ops/briefs/`
+  before each spawn, log each run in `ops/agent_ledger.csv`, report in `ops/reports/`. Full rules and domain codes:
+  `docs/claude/agent-hierarchy.md` (ADR `docs/adr/0001-agent-hierarchy.md`).
+- Harness: `python3 tools/mch.py <command>` (ADR `docs/adr/0002-modding-harness.md`). Before pushing Java run
+  `java-risk`, `api-check <modid>` and `preflight <modid>`; after a red CI run, `ci-triage <run-id>`.
+  Workflows: `.claude/skills/mc-mod-change/`, `mc-swarm/`, `mc-crash-triage/`; agent types in `.claude/agents/`.
+
 ## How the addons are built (conventions to keep)
 
 - One folder per addon in `mods-src/<modid>/`, each its own Gradle project, with its own workflow
@@ -71,9 +81,10 @@ Always:
   at the pinned tag (cite the file path) or label the item `UNVERIFIED`.
 - Generated content: several addons generate their JSON data and `en_us.json` from Python in
   `tools/textgen/`. Edit the generator, then rerun it; never hand-edit the generated files.
-- Scott merged every addon PR himself so far (#9 to #23). Open the PR, assign `Scott394Taylor`, and leave merging to
-  him unless he says otherwise. Exception: on 2026-12-06 he gave full permission for the Factions specs 00 to 08,
-  including merging their PRs once every check is green.
+- Merging (Scott's decision, 2026-12-17, `docs/adr/0003-merge-authority.md`): a thread (Workflow Coordinator) merges
+  its own PR once every check on the PR's head is green and GitHub reports it mergeable. Assign `Scott394Taylor`
+  first. Not when the PR touches anything on the "Stop and ask Scott" list, when Scott asked to review it, or when
+  a check was skipped or only re-run into green without a stated cause. Sub-agents never merge.
 - Branch names: the charter asks for `type/short-description` (for example `fix/dispatcher-queue`). Older
   branches are named `claude/project-thread-*`; keep using an existing PR's branch when you add to that PR.
 

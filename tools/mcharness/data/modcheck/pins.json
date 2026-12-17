@@ -1,0 +1,8 @@
+{
+  "_comment": "Project pins from CLAUDE.md (as of 2026-12-06). Change them in the same PR that bumps the pack; `mch preflight --allow-pin-change` turns a mismatch into WARN.",
+  "neo_version": "21.1.238",
+  "minecolonies_file": "9624268",
+  "blockui_file": "7541336",
+  "structurize_file": "9680037",
+  "domum_file": "7789217"
+}

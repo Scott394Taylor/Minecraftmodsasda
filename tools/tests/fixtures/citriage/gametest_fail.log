@@ -1,0 +1,9 @@
+2026-12-09T00:08:28.7653127Z [00:08:28] [Server thread/ERROR] [minecraft/LogTestReporter]: sackandrazeofarealcolony failed at -14111814, -60, 5371969! citizen 0 of cncr_d_town was not created
+2026-12-09T00:09:03.3712803Z [00:09:03] [Server thread/ERROR] [minecraft/LogTestReporter]: lootsackandsubjugatetakecaptivesliberatefreesthem failed at -14111814, -60, 5371976! no war with e: busy
+...
+2026-12-09T00:09:41.7686897Z [00:09:41] [Server thread/INFO] [minecraft/GameTestServer]: ========= 89 GAME TESTS COMPLETE IN 3.341 min ======================
+2026-12-09T00:09:41.7688090Z [00:09:41] [Server thread/INFO] [minecraft/GameTestServer]: 2 required tests failed :(
+2026-12-09T00:09:41.7689159Z [00:09:41] [Server thread/INFO] [minecraft/GameTestServer]:    - sackandrazeofarealcolony
+2026-12-09T00:09:41.7690410Z [00:09:41] [Server thread/INFO] [minecraft/GameTestServer]:    - lootsackandsubjugatetakecaptivesliberatefreesthem
+2026-12-09T00:09:41.7691745Z [00:09:41] [Server thread/INFO] [minecraft/GameTestServer]: ====================================================
+2026-12-09T00:09:41.7693441Z [00:09:41] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server

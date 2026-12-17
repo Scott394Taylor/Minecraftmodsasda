@@ -1,0 +1,15 @@
+2026-12-07T14:19:51.0179578Z ##[endgroup]
+2026-12-07T14:19:51.0571449Z ##[group]Run python -I tools/validate_data.py .
+2026-12-07T14:19:51.0572732Z [36;1mpython -I tools/validate_data.py .[0m
+2026-12-07T14:19:51.0691460Z shell: /usr/bin/bash -e {0}
+2026-12-07T14:19:51.0692449Z env:
+2026-12-07T14:19:51.0693421Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-07T14:19:51.0694850Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-07T14:19:51.0696307Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-07T14:19:51.0697840Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-07T14:19:51.0699178Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-07T14:19:51.0700496Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-07T14:19:51.0701649Z ##[endgroup]
+2026-12-07T14:19:51.1723191Z ERROR ./src/main/resources/data/colonyrelations/relationship_events/grief.json: choice funeral: unknown effect type rite
+2026-12-07T14:19:51.1725970Z checked 268 dialogue keys, 868 lang entries, 49 grouped jobs, 16 events, 209 keys used from Java: 1 errors
+2026-12-07T14:19:51.1791199Z ##[error]Process completed with exit code 1.

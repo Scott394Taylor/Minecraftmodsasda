@@ -1,0 +1,15 @@
+2026-12-08T12:27:41.4161679Z > Task :check
+2026-12-08T12:27:41.4162733Z > Task :build
+2026-12-08T12:27:42.4172816Z 
+2026-12-08T12:27:42.4184439Z /home/runner/work/Minecraftmodsasda/Minecraftmodsasda/mods-src/colonynations/src/gametest/java/com/aexm/colonynations/gametest/LedgerChaptersGameTests.java:306: error: variable seen is already defined in method ledgerTerritoryEconomyFaithAndImcPages(GameTestHelper)
+2026-12-08T12:27:42.4186865Z > Task :compileGametestJava FAILED
+2026-12-08T12:27:42.4206264Z             final PageSnapshot seen = page(level, stranger, LinkId.parse(colonyLink), "");
+2026-12-08T12:27:42.4222992Z                                ^
+2026-12-08T12:27:42.4232906Z Note: Some input files use or override a deprecated API.
+2026-12-08T12:27:42.4233817Z Note: Recompile with -Xlint:deprecation for details.
+2026-12-08T12:27:42.4234555Z 1 error
+2026-12-08T12:27:42.5160116Z 
+2026-12-08T12:27:42.5161344Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_9-1796732621863.json
+2026-12-08T12:27:42.5164028Z FAILURE: Build failed with an exception.
+...
+2026-12-08T12:27:42.5538262Z BUILD FAILED in 4m 4s

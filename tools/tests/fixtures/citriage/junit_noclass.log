@@ -1,0 +1,24 @@
+2026-12-08T18:38:42.5653092Z > Task :test
+2026-12-08T18:38:43.6651153Z 
+2026-12-08T18:38:43.6651980Z DateNoteTest > somethingElseIsNotADate() FAILED
+2026-12-08T18:38:43.6667571Z     java.lang.NoClassDefFoundError: com/minecolonies/api/entity/ai/statemachine/transitions/IStateMachineTransition
+2026-12-08T18:38:43.6668463Z         at com.aexm.colonyrelations.core.romance.DateNoteTest.somethingElseIsNotADate(DateNoteTest.java:31)
+2026-12-08T18:38:43.6668954Z 
+2026-12-08T18:38:43.6669280Z         Caused by:
+2026-12-08T18:38:43.6669874Z         java.lang.ClassNotFoundException: com.minecolonies.api.entity.ai.statemachine.transitions.IStateMachineTransition
+2026-12-08T18:38:43.6671142Z             at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641)
+2026-12-08T18:38:43.6672504Z             at java.base/jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(ClassLoaders.java:188)
+2026-12-08T18:38:43.6673474Z             at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:526)
+2026-12-08T18:38:43.6673898Z             ... 1 more
+2026-12-08T18:38:43.6674053Z 
+2026-12-08T18:38:43.6674218Z DateNoteTest > aDateNotYetPlacedHasNoSpot() FAILED
+2026-12-08T18:38:43.6674867Z     java.lang.NoClassDefFoundError: com/minecolonies/api/entity/ai/statemachine/transitions/IStateMachineTransition
+2026-12-08T18:38:43.6675753Z         at com.aexm.colonyrelations.core.romance.DateNoteTest.aDateNotYetPlacedHasNoSpot(DateNoteTest.java:24)
+2026-12-08T18:38:43.6676247Z 
+2026-12-08T18:38:43.7664023Z Unit tests: 78 run, 75 passed, 3 failed, 0 skipped
+2026-12-08T18:38:43.7670479Z 78 tests completed, 3 failed
+2026-12-08T18:38:43.8672887Z 
+2026-12-08T18:38:43.8672910Z 
+2026-12-08T18:38:43.8714009Z FAILURE: Build failed with an exception.
+2026-12-08T18:38:43.8722461Z > Task :test FAILED
+2026-12-08T18:38:43.8724423Z 

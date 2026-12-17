@@ -1,0 +1,12 @@
+2026-12-07T09:51:17.8998570Z     [gov-soak] 3 seeds x 200 days x 10 factions: wars declared 1 ({declared=1, peace=1, siege_won=1, term:tribute=1}); treaties formed 113; government changes 0 (reforms 0, revolutions 0; coups 0); unrest, reforms and risings {}; successions {elected=3, heir=2, heir_confirmed=1, thing_confirmed=1}; events 98 of 14 kinds {attendance_defied=3, bumper_harvest=15, chapter_dispute=1, corruption_scandal=15, council_feud=19, devshirme_resistance=1, holy_day=13, jizya_dispute=2, mines_flood=6, poor_flood=4, storehouse_shortfall=12, succession_crisis_pharaonic=2, tanistry_contest=1, thing_challenge=4}; answers {attendance_defied:lend_funds=3, bumper_harvest:harvest_feast=15, chapter_dispute:second_ballot=1, corruption_scandal:dismiss_official=5, corruption_scandal:open_inquiry=10, council_feud:reconcile=14, council_feud:side_with_elder=5, devshirme_resistance:skip_levy=1, holy_day:feast=13, jizya_dispute:confirm_exemptions=2, mines_flood:drainage_works=4, mines_flood:shallow_workings=2, poor_flood:open_granaries=4, storehouse_shortfall:audit_accounts=9, storehouse_shortfall:call_labour=3, succession_crisis_pharaonic:proclaim_heir=1, succession_crisis_pharaonic:secret_trial=1, tanistry_contest:brehon_judgement=1, thing_challenge:answer_at_thing=4}; lowest Stability 47.1, faction-days below 35: 0 of 6000; mean Stability 71.3, Legitimacy 61.2 at day 200; mean day 3.87 ms, worst 57.53 ms
+2026-12-07T09:51:17.9351840Z 
+2026-12-07T09:51:17.9353908Z FactionSoakTest > twoHundredDaysWithTenAiFactionsAndGovernmentEvents() FAILED
+2026-12-07T09:51:17.9357559Z     org.opentest4j.AssertionFailedError at FactionSoakTest.java:871
+2026-12-07T09:51:18.1371406Z 
+...
+2026-12-07T09:54:14.8344722Z 617 tests completed, 1 failed
+2026-12-07T09:54:15.0411511Z 
+2026-12-07T09:54:15.0421256Z 
+2026-12-07T09:54:15.0421869Z > Task :test FAILED
+2026-12-07T09:54:15.0422866Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1796637044902.json
+2026-12-07T09:54:15.0423644Z 
