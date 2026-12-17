@@ -1,0 +1,5 @@
+agent_id,parent_id,tier,model,brief_id,task_type,started_at,ended_at,input_tokens,output_tokens,cache_read_tokens,outcome,attempt,gate_id,estimated,total_tokens,model_reason
+2-WC-HARN,1-CC,2,claude-opus-5-5,ops/briefs/2-WC-HARN.md,harness-build,2026-12-17T21:25:36Z,2026-12-17T21:43:40Z,,,,accepted,1,,true,,"project thread; the thread's model is Opus 5.5, set by the project"
+3-AA-HARN-MODCHK,2-WC-HARN,3,claude-sonnet-5-5,ops/briefs/3-AA-HARN-MODCHK.md,harness-build,2026-12-17T21:26:50Z,2026-12-17T21:38:10Z,,,,accepted,1,,true,93783,
+3-AA-HARN-APICHK,2-WC-HARN,3,claude-sonnet-5-5,ops/briefs/3-AA-HARN-APICHK.md,harness-build,2026-12-17T21:26:50Z,2026-12-17T21:38:10Z,,,,accepted,1,,true,96389,
+3-AA-HARN-CIRISK,2-WC-HARN,3,claude-sonnet-5-5,ops/briefs/3-AA-HARN-CIRISK.md,harness-build,2026-12-17T21:26:50Z,2026-12-17T21:38:10Z,,,,accepted,1,,true,172870,

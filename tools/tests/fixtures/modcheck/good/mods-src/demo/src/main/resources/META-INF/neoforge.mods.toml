@@ -1,0 +1,12 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+[[mods]]
+modId = "demo"
+version = "${file.jarVersion}"
+[[dependencies.demo]]
+modId = "minecolonies"
+type = "required"
+versionRange = "[1.1.1420,)"
+ordering = "AFTER"
+side = "BOTH"

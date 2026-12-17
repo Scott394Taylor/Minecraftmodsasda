@@ -1,0 +1,6 @@
+2026-12-08T16:32:22.6451720Z [16:32:22] [Server thread/ERROR] [minecraft/LogTestReporter]: toolsandplanting failed at -14102579, -60, -6343726! wait_crops: nothing planted on the field after 36000 ticks (stage HOED), handed out Result[kits=9, toolRequests=3, plantRequests=0, fieldsRegistered=0, fieldsSeeded=1, saplings=0, cures=1]; hour 12463, colony day 1, farmland 80, current field none, owned 1, farmer 1 Hayes V. Gorney stamina 11 job WORKING ai IDLE food 39.6 leisure 0 at 28980, -60, 3004 mind WANDER_AT_LEISURE_SITE
+...
+2026-12-08T16:33:49.1454493Z [16:33:49] [Server thread/INFO] [minecraft/GameTestServer]: ========= 74 GAME TESTS COMPLETE IN 2.613 min ======================
+2026-12-08T16:33:49.1455252Z [16:33:49] [Server thread/INFO] [minecraft/GameTestServer]: 1 required tests failed :(
+2026-12-08T16:33:49.1455871Z [16:33:49] [Server thread/INFO] [minecraft/GameTestServer]:    - toolsandplanting
+2026-12-08T16:33:49.1456876Z [16:33:49] [Server thread/INFO] [minecraft/GameTestServer]: ====================================================

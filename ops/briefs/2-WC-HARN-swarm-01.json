@@ -1,0 +1,22 @@
+{
+  "plan_id": "2-WC-HARN-swarm-01",
+  "owner": "2-WC-HARN",
+  "question": "Build the modding checks of the harness: addon preflight, MineColonies API verification against the pinned source, compile-risk review and CI failure triage",
+  "complexity": "comparison",
+  "spawn_depth": 1,
+  "fetch_budget": 100,
+  "workers": [
+    {"agent_id": "3-AA-HARN-MODCHK", "parent_id": "2-WC-HARN", "model": "sonnet", "role": "fixer", "task_type": "harness-build",
+     "subquestion": "build mch preflight: static addon checks for pins, versions, jars, Mixins, reflection, JSON, resource names, lang keys, docs",
+     "fetch_cap": 0, "output": "ops/research/2-WC-HARN/3-AA-HARN-MODCHK.md",
+     "write_paths": ["tools/mcharness/modcheck.py", "tools/mcharness/data/modcheck/", "tools/tests/test_modcheck.py", "tools/tests/fixtures/modcheck/"]},
+    {"agent_id": "3-AA-HARN-APICHK", "parent_id": "2-WC-HARN", "model": "sonnet", "role": "fixer", "task_type": "harness-build",
+     "subquestion": "build mch api-check and api-cite: resolve MineColonies imports and members against the pinned v1.21.1-1.1.1420 source",
+     "fetch_cap": 0, "output": "ops/research/2-WC-HARN/3-AA-HARN-APICHK.md",
+     "write_paths": ["tools/mcharness/apicheck.py", "tools/mcharness/data/apicheck/", "tools/tests/test_apicheck.py", "tools/tests/fixtures/apicheck/", ".mc-cache/minecolonies-v1.21.1-1.1.1420/"]},
+    {"agent_id": "3-AA-HARN-CIRISK", "parent_id": "2-WC-HARN", "model": "sonnet", "role": "fixer", "task_type": "harness-build",
+     "subquestion": "build mch java-risk (stale callers, bad imports, package and brace checks) and mch ci-triage (classify failed CI runs, known flaky tests)",
+     "fetch_cap": 0, "output": "ops/research/2-WC-HARN/3-AA-HARN-CIRISK.md",
+     "write_paths": ["tools/mcharness/javarisk.py", "tools/mcharness/citriage.py", "tools/mcharness/data/citriage/", "tools/tests/test_javarisk.py", "tools/tests/test_citriage.py", "tools/tests/fixtures/javarisk/", "tools/tests/fixtures/citriage/"]}
+  ]
+}

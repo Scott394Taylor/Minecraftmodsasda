@@ -1,0 +1,6 @@
+2026-12-10T01:08:02.8175080Z [01:08:02] [Server thread/ERROR] [minecraft/LogTestReporter]: toolsandplanting failed at 2583500, -60, -14817062! wait_crops: nothing planted on the field after 3 colony day(s), 71180 ticks (stage HOED), handed out Result[kits=13, toolRequests=2, plantRequests=1, fieldsRegistered=0, fieldsSeeded=1, saplings=0, cures=1]; hour 19, colony day 3, farmland 81, current field none, owned 1, farmer 1 Hayes N. Asplin stamina 8 job WORKING ai IDLE food 30.5 asleep leisure 0 at 28972, -59, 3000 mind SLEEPING
+...
+2026-12-10T01:09:30.4052981Z [01:09:30] [Server thread/INFO] [minecraft/GameTestServer]: ========= 90 GAME TESTS COMPLETE IN 2.257 min ======================
+2026-12-10T01:09:30.4053818Z [01:09:30] [Server thread/INFO] [minecraft/GameTestServer]: 1 required tests failed :(
+2026-12-10T01:09:30.4054337Z [01:09:30] [Server thread/INFO] [minecraft/GameTestServer]:    - toolsandplanting
+2026-12-10T01:09:30.4054878Z [01:09:30] [Server thread/INFO] [minecraft/GameTestServer]: ====================================================

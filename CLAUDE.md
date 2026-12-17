@@ -50,6 +50,16 @@ Always:
   and in the matching `.claude/rules/` file).
 - Report results first, then evidence. Keep messages short.
 
+## Agent hierarchy and modding harness (since 2026-12-17)
+
+- Roles (copied from Scott's PBIB project): the coordinator is `1-CC`, each project thread is a Workflow Coordinator
+  `2-WC-<DOMAIN>`, its Sonnet sub-agents are `3-AA-*`, its Haiku sub-agents `4-WA-*`. Write a brief in `ops/briefs/`
+  before each spawn, log each run in `ops/agent_ledger.csv`, report in `ops/reports/`. Full rules and domain codes:
+  `docs/claude/agent-hierarchy.md` (ADR `docs/adr/0001-agent-hierarchy.md`).
+- Harness: `python3 tools/mch.py <command>` (ADR `docs/adr/0002-modding-harness.md`). Before pushing Java run
+  `java-risk`, `api-check <modid>` and `preflight <modid>`; after a red CI run, `ci-triage <run-id>`.
+  Workflows: `.claude/skills/mc-mod-change/`, `mc-swarm/`, `mc-crash-triage/`; agent types in `.claude/agents/`.
+
 ## How the addons are built (conventions to keep)
 
 - One folder per addon in `mods-src/<modid>/`, each its own Gradle project, with its own workflow

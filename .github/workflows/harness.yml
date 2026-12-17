@@ -1,0 +1,48 @@
+name: harness
+
+on:
+  pull_request:
+    paths:
+      - "tools/**"
+      - "ops/**"
+      - ".claude/**"
+      - "docs/adr/**"
+      - "docs/claude/agent-hierarchy.md"
+      - "mods-src/**"
+      - ".github/workflows/harness.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - "ops/**"
+      - ".claude/**"
+      - "mods-src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    name: Agent harness tests and addon preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Harness tests
+        run: |
+          python -m pip install --quiet "pytest==8.3.4"
+          python -m pytest -q tools/tests
+      - name: Agent ledger check
+        run: python tools/mch.py ledger-check
+      - name: Addon preflight (pins, versions, jars, Mixins, reflection, JSON, resource names, lang keys)
+        run: python tools/mch.py preflight all
+      - name: MineColonies API check against the pinned source
+        run: python tools/mch.py api-check all --fetch
+      - name: Compile-risk check of the PR's Java changes
+        if: github.event_name == 'pull_request'
+        run: python tools/mch.py java-risk --base "origin/${{ github.base_ref }}"

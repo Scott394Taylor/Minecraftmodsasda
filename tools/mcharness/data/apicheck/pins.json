@@ -1,0 +1,8 @@
+{
+  "minecolonies": {
+    "repo": "https://github.com/ldtteam/minecolonies",
+    "tag": "v1.21.1-1.1.1420",
+    "commit": "eb1f788ed95ae69fe963125237e05cfa57160dbc",
+    "cache_dir": ".mc-cache/minecolonies-v1.21.1-1.1.1420"
+  }
+}

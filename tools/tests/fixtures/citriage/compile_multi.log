@@ -1,0 +1,29 @@
+2026-12-07T15:13:34.3831645Z 
+2026-12-07T15:13:34.3851910Z > Task :check
+2026-12-07T15:13:34.3869232Z > Task :build
+2026-12-07T15:13:35.3813343Z 
+2026-12-07T15:13:35.3818440Z /home/runner/work/Minecraftmodsasda/Minecraftmodsasda/mods-src/colonynations/src/gametest/java/com/aexm/colonynations/gametest/TradeGameTests.java:438: error: incompatible types: ResourceLocation cannot be converted to String
+2026-12-07T15:13:35.3819383Z > Task :compileGametestJava FAILED
+2026-12-07T15:13:35.3820071Z             barter(svc, state, content, player, self, ai, home, town, dim);
+2026-12-07T15:13:35.3820665Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1796656287315.json
+2026-12-07T15:13:35.3821525Z                                                                       ^
+2026-12-07T15:13:35.3822489Z /home/runner/work/Minecraftmodsasda/Minecraftmodsasda/mods-src/colonynations/src/gametest/java/com/aexm/colonynations/gametest/TradeGameTests.java:535: error: incompatible types: String cannot be converted to ResourceLocation
+2026-12-07T15:13:35.3823559Z                 NationsViewPayload view = dip.view(player, home.getID(), dim, "market:" + town.id + ":1");
+2026-12-07T15:13:35.3824109Z                                                                          ^
+2026-12-07T15:13:35.3825362Z /home/runner/work/Minecraftmodsasda/Minecraftmodsasda/mods-src/colonynations/src/gametest/java/com/aexm/colonynations/gametest/TradeGameTests.java:540: error: warehouseGoods(WarehouseStore) is not public in TradeService; cannot be accessed from outside package
+2026-12-07T15:13:35.3826672Z                     com.aexm.colonynations.economy.barter.Barter.rules(content), town, svc.trade().warehouseGoods(store), 1, "iron_ingot", "cod");
+2026-12-07T15:13:35.3827337Z                                                                                                   ^
+2026-12-07T15:13:35.3828297Z /home/runner/work/Minecraftmodsasda/Minecraftmodsasda/mods-src/colonynations/src/gametest/java/com/aexm/colonynations/gametest/TradeGameTests.java:548: error: incompatible types: String cannot be converted to ResourceLocation
+2026-12-07T15:13:35.3829659Z                 final String said = dip.view(player, home.getID(), dim, "barter:" + town.id + ":iron_ingot:cod:1").status().getString();
+2026-12-07T15:13:35.3830293Z                                                                    ^
+2026-12-07T15:13:35.3830745Z Note: Some input files use or override a deprecated API.
+2026-12-07T15:13:35.3831376Z Note: Recompile with -Xlint:deprecation for details.
+2026-12-07T15:13:35.3831918Z Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+2026-12-07T15:13:35.3832417Z 4 errors
+2026-12-07T15:13:35.4813709Z 
+2026-12-07T15:13:35.4831552Z 
+2026-12-07T15:13:35.4832650Z [Incubating] Problems report is available at: file:///home/runner/work/Minecraftmodsasda/Minecraftmodsasda/mods-src/colonynations/build/reports/problems/problems-report.html
+2026-12-07T15:13:35.4861597Z FAILURE: Build failed with an exception.
+2026-12-07T15:13:35.4903420Z 
+2026-12-07T15:13:35.4903606Z 7 actionable tasks: 7 executed
+2026-12-07T15:13:35.4921497Z * What went wrong:

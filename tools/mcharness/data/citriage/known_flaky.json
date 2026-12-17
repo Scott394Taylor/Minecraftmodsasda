@@ -1,0 +1,24 @@
+{
+  "_note": "Seeded from CLAUDE.md (Building and testing) and docs/claude/ci-and-testing.md ('The three flaky Colony Nations tests'). Counts are from the 2026-12-10 audit of 100 failed runs.",
+  "guidance": "A known flaky test failed alone on a change that does not touch its code: say so in the PR, re-run the failed job at most once, do not change unrelated code, and never skip, disable or loosen a test to get a green run.",
+  "tests": {
+    "toolsandplanting": {
+      "failures_to_2026-12-09": 17,
+      "code_paths": ["ProvisionGameTests.java"],
+      "status": "fixed by PR 192 (merged 2026-12-10) but seen again once",
+      "note": "Farmer works a field once per colony day; hoeing and planting take two days when leisure interrupts. PR 192 gave the test three colony days and a 74000-tick cap. After the fix: 4 of 4 PR runs passed, then run 48444620367 (dda999d, the PR's last commit, which includes the fix) failed it again: nothing planted after 3 colony days, 71180 ticks (stage HOED). Issue 24, risk R-G11."
+    },
+    "anaifactionfindsandfoundsanoutpostsite": {
+      "failures_to_2026-12-09": 8,
+      "code_paths": ["OutpostSiteGameTests.java", "RunnerSpeed.java"],
+      "status": "fixed by PR 192 (medians over 5 runs); no failure seen since",
+      "note": "Wall-clock maxima (one 59 ms search tick, 12.5 and 21.4 ms founding ticks). Runner pause, not a regression."
+    },
+    "eventsandsoak": {
+      "failures_to_2026-12-09": 6,
+      "code_paths": ["EventGameTests.java", "RunnerSpeed.java"],
+      "status": "fixed by PR 192 (CPU-time limits); no failure seen since",
+      "note": "Days over 50 ms of wall time while the median day was 10 to 20 ms. Now judged on server-thread CPU time plus a median wall-clock backstop."
+    }
+  }
+}

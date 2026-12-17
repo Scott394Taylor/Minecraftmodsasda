@@ -1,0 +1,5 @@
+# Agent harness (docs/adr/0002-modding-harness.md): pinned-source clones and live swarm state stay local.
+.mc-cache/
+.mc-swarm/
+__pycache__/
+.pytest_cache/
